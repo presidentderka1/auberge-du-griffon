@@ -1,0 +1,236 @@
+@font-face {
+  font-family: 'ManaSeedTitle';
+  src: url('./assets/fonts/ManaSeedTitle.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'ManaSeedBody';
+  src: url('./assets/fonts/ManaSeedBody.ttf') format('truetype');
+  font-display: swap;
+}
+
+:root {
+  --snes-bg-top: #1d2759;
+  --snes-bg-bot: #0c1026;
+  --snes-border: #f6f1dc;
+  --snes-gold: #f2c96b;
+  --snes-text: #f7f4e8;
+  --snes-muted: #b7c2e6;
+  --snes-ok: #3cb371;
+  --font-ui: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+input, pre { user-select: text; }
+
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  overflow: hidden; background: var(--snes-bg-bot);
+  color: var(--snes-text); font-family: var(--font-ui);
+  touch-action: none;
+}
+
+.hidden { display: none !important; }
+
+#game-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+#game-container canvas { display: block; width: 100% !important; height: 100% !important; image-rendering: pixelated; }
+
+.snes-panel {
+  background: linear-gradient(180deg, var(--snes-bg-top) 0%, var(--snes-bg-bot) 100%);
+  border: 3px solid var(--snes-border);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px #5263a8, 0 8px 28px rgba(0, 0, 0, 0.72);
+  color: var(--snes-text);
+}
+
+.error-banner {
+  position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  width: min(94vw, 620px); z-index: 1000; display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 10px 14px; background: #5c1622; border: 2px solid #ff8c9a; border-radius: 8px; font-size: 0.88rem;
+}
+
+/* Top HUD */
+.hud-bar {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 20; display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 8px; pointer-events: none;
+}
+.hud-left, .hud-right { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; pointer-events: auto; }
+
+.hud-status-card {
+  padding: 6px 10px; border-radius: 9px;
+  background: rgba(12, 16, 38, 0.9); border: 2px solid var(--snes-border);
+  min-width: 190px; box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+}
+.hud-region-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+.hud-region-name { font-size: 0.8rem; font-weight: 700; color: var(--snes-gold); }
+.hud-gold { font-size: 0.78rem; font-weight: 700; color: #ffe28a; }
+
+.hud-bars { display: flex; flex-direction: column; gap: 3px; }
+.bar-wrap { display: flex; align-items: center; gap: 5px; font-size: 0.7rem; }
+.bar-lbl { width: 18px; font-weight: 700; color: var(--snes-muted); }
+.bar-track { flex: 1; height: 8px; background: #070a18; border: 1px solid #5969a8; border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; transition: width 0.25s ease; }
+.bar-hp { background: linear-gradient(90deg, #2fb865, #5ee88f); }
+.bar-mp { background: linear-gradient(90deg, #3274d9, #69b4ff); }
+.bar-val { min-width: 34px; text-align: right; font-family: var(--font-mono); font-size: 0.68rem; }
+
+.hud-pill {
+  padding: 5px 8px; border-radius: 8px; background: rgba(12, 16, 38, 0.85);
+  border: 2px solid #7c8cc4; font-size: 0.74rem; color: var(--snes-muted);
+}
+
+.hud-btn {
+  min-width: 44px; min-height: 44px; border-radius: 9px;
+  border: 2px solid var(--snes-border);
+  background: linear-gradient(180deg, #273475, #141a3d);
+  color: var(--snes-text); font-size: 1.15rem; cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+}
+.hud-btn:active { transform: scale(0.95); }
+.hud-btn-accent { border-color: var(--snes-gold); }
+
+/* Mobile SNES Touch Controls */
+.touch-controls {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 22;
+  display: flex; align-items: flex-end; justify-content: space-between;
+  pointer-events: none;
+}
+
+.dpad {
+  display: grid;
+  grid-template-columns: 46px 46px 46px;
+  grid-template-rows: 46px 46px 46px;
+  gap: 2px;
+  pointer-events: auto;
+  opacity: 0.84;
+}
+.dpad-btn {
+  border-radius: 10px; border: 2px solid rgba(246, 241, 220, 0.75);
+  background: rgba(18, 25, 62, 0.82); color: #f6f1dc; font-size: 1.05rem;
+  display: grid; place-items: center; touch-action: none;
+}
+.dpad-btn.active, .dpad-btn:active { background: #3b53b5; border-color: var(--snes-gold); }
+.dpad-up { grid-column: 2; grid-row: 1; }
+.dpad-left { grid-column: 1; grid-row: 2; }
+.dpad-center { grid-column: 2; grid-row: 2; background: rgba(18, 25, 62, 0.45); border-radius: 8px; }
+.dpad-right { grid-column: 3; grid-row: 2; }
+.dpad-down { grid-column: 2; grid-row: 3; }
+
+.action-pad { pointer-events: auto; }
+.action-btn {
+  width: 74px; height: 74px; border-radius: 50%;
+  border: 3px solid var(--snes-border);
+  background: radial-gradient(circle at 35% 30%, #3e57be, #1a2459);
+  color: var(--snes-text); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1px;
+  box-shadow: 0 5px 16px rgba(0,0,0,0.55); cursor: pointer;
+}
+.action-btn.ready {
+  border-color: var(--snes-gold);
+  box-shadow: 0 0 18px rgba(242, 201, 107, 0.65);
+}
+.action-btn:active { transform: scale(0.94); }
+.action-letter { font-size: 1.25rem; font-weight: 800; line-height: 1; color: var(--snes-gold); }
+.action-hint { font-size: 0.68rem; font-weight: 700; }
+
+/* SNES Dialogue Overlay */
+.dialogue-wrap {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 40; display: flex; justify-content: center;
+}
+.dialogue-card { width: min(100%, 620px); padding: 14px 16px; }
+.dialogue-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.dlg-speaker { font-size: 1.05rem; color: var(--snes-gold); margin-right: 8px; }
+.dlg-role { font-size: 0.76rem; color: var(--snes-muted); }
+.dlg-audio-btns { display: flex; gap: 5px; }
+.dlg-text { margin: 0 0 12px; font-size: 0.98rem; line-height: 1.5; min-height: 2.8em; }
+.dlg-hidden-text { color: var(--snes-muted); font-style: italic; }
+.dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg-actions .snes-btn { flex: 1 1 160px; }
+
+/* Title Overlay */
+.overlay-screen {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px;
+  background: radial-gradient(circle at center, rgba(24, 34, 82, 0.75), rgba(7, 9, 22, 0.94));
+}
+.title-card { width: min(92vw, 440px); padding: 26px 22px; text-align: center; }
+.crest-badge {
+  display: inline-block; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--snes-gold); color: var(--snes-gold);
+  font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 10px;
+}
+.game-title { margin: 0; font-family: 'ManaSeedTitle', var(--font-ui); font-size: clamp(1.5rem, 6vw, 2.1rem); color: var(--snes-gold); text-shadow: 0 3px 0 #070916; }
+.game-subtitle { margin: 6px 0 14px; font-size: 1.05rem; font-style: italic; color: #dce4ff; }
+.title-desc { margin: 0 0 20px; font-size: 0.9rem; color: var(--snes-muted); line-height: 1.45; }
+.tiny-hint { margin: 12px 0 0; font-size: 0.76rem; color: var(--snes-muted); }
+
+/* Buttons */
+.snes-btn {
+  min-height: 44px; padding: 9px 14px; border-radius: 8px;
+  border: 2px solid var(--snes-border);
+  background: linear-gradient(180deg, #2d3c85, #19214d);
+  color: var(--snes-text); font-size: 0.9rem; font-weight: 700; cursor: pointer;
+}
+.snes-btn:active { transform: scale(0.97); }
+.snes-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.snes-btn-primary { border-color: var(--snes-gold); background: linear-gradient(180deg, #3c54b8, #202f78); }
+.btn-mini {
+  min-width: 36px; min-height: 36px; border-radius: 6px;
+  border: 2px solid var(--snes-border); background: rgba(255, 255, 255, 0.12);
+  color: var(--snes-text); font-weight: 700; cursor: pointer;
+}
+.btn-icon { min-width: 46px; padding: 0; }
+
+/* Modals */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 12px;
+  background: rgba(4, 6, 16, 0.78);
+}
+.modal-card { width: min(96vw, 520px); max-height: 86dvh; display: flex; flex-direction: column; overflow: hidden; }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 2px solid #475799; }
+.modal-header h2 { margin: 0; font-size: 1.08rem; color: var(--snes-gold); }
+.modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+
+.bag-stats { font-size: 0.85rem; color: var(--snes-gold); font-weight: 700; }
+.item-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px; border-radius: 8px; background: rgba(8, 12, 30, 0.65); border: 1px solid #465799;
+}
+.item-desc { font-size: 0.78rem; color: var(--snes-muted); margin-top: 2px; }
+
+.field-group { display: flex; flex-direction: column; gap: 8px; }
+.field-group label { font-size: 0.85rem; font-weight: 700; color: var(--snes-muted); }
+.input-row, .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.input-row input { flex: 1 1 200px; }
+input[type="password"], input[type="text"], select {
+  min-height: 44px; padding: 8px 12px; border-radius: 8px;
+  border: 2px solid #6c7ec2; background: #090d20; color: var(--snes-text); font-size: 0.92rem;
+}
+.slider-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.slider-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--snes-muted); }
+.snes-divider { border: none; border-top: 1px solid #3c4b87; margin: 2px 0; }
+.diag-box {
+  margin: 0; padding: 10px; border-radius: 8px; background: #070a18;
+  border: 1px solid #4a5ca0; font-family: var(--font-mono); font-size: 0.78rem;
+  line-height: 1.45; white-space: pre-wrap; word-break: break-word; color: #e4ebff;
+}
+
+.toast {
+  position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+  z-index: 90; padding: 8px 14px; border-radius: 999px;
+  background: rgba(14, 20, 48, 0.95); border: 2px solid var(--snes-gold);
+  color: var(--snes-text); font-size: 0.85rem; font-weight: 700;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+}

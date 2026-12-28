@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#14182e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>L'Auberge du Griffon : Le Serment Silencieux</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js" defer></script>
+</head>
+<body>
+  <!-- Global Visible Error Banner -->
+  <div id="error-banner" class="error-banner hidden" role="alert">
+    <span id="error-banner-text"></span>
+    <button id="error-banner-close" class="btn-mini" aria-label="Fermer">✕</button>
+  </div>
+
+  <!-- Main Phaser 4.3 Canvas -->
+  <div id="game-container" aria-label="Monde 16-bit"></div>
+
+  <!-- Top SNES HUD Bar -->
+  <header id="hud-bar" class="hud-bar hidden">
+    <div class="hud-left">
+      <div class="hud-status-card">
+        <div class="hud-region-row">
+          <span id="hud-region" class="hud-region-name">🏰 L'Auberge du Griffon</span>
+          <span id="hud-gold" class="hud-gold">🪙 35</span>
+        </div>
+        <div class="hud-bars">
+          <div class="bar-wrap">
+            <span class="bar-lbl">PV</span>
+            <div class="bar-track"><div id="bar-hp-fill" class="bar-fill bar-hp" style="width:70%"></div></div>
+            <span id="bar-hp-text" class="bar-val">28/40</span>
+          </div>
+          <div class="bar-wrap">
+            <span class="bar-lbl">PM</span>
+            <div class="bar-track"><div id="bar-mp-fill" class="bar-fill bar-mp" style="width:60%"></div></div>
+            <span id="bar-mp-text" class="bar-val">12/20</span>
+          </div>
+        </div>
+      </div>
+      <span id="hud-voices" class="hud-pill hud-pill-muted">🔊 Voix prêtes</span>
+    </div>
+    <div class="hud-right">
+      <button id="btn-map" class="hud-btn" title="Carte du monde">🗺️</button>
+      <button id="btn-bag" class="hud-btn" title="Sac &amp; Soins">🧪</button>
+      <button id="btn-settings" class="hud-btn hud-btn-accent" title="Réglages">⚙️</button>
+    </div>
+  </header>
+
+  <!-- On-Screen SNES Mobile Touch Controls -->
+  <div id="touch-controls" class="touch-controls hidden">
+    <div class="dpad" aria-label="Croix directionnelle">
+      <button class="dpad-btn dpad-up" data-dir="up" aria-label="Haut">▲</button>
+      <button class="dpad-btn dpad-left" data-dir="left" aria-label="Gauche">◀</button>
+      <div class="dpad-center"></div>
+      <button class="dpad-btn dpad-right" data-dir="right" aria-label="Droite">▶</button>
+      <button class="dpad-btn dpad-down" data-dir="down" aria-label="Bas">▼</button>
+    </div>
+    <div class="action-pad">
+      <button id="btn-action" class="action-btn" aria-label="Interagir">
+        <span class="action-letter">A</span>
+        <span id="action-hint" class="action-hint">Parler</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- SNES Dialogue Box Overlay (Audio-First Preview in Phase 1, full Gemini in Phase 2) -->
+  <section id="dialogue-box" class="dialogue-wrap hidden" role="dialog" aria-live="polite">
+    <div class="snes-panel dialogue-card">
+      <div class="dialogue-top">
+        <div>
+          <strong id="dlg-speaker" class="dlg-speaker">Gaspard</strong>
+          <span id="dlg-role" class="dlg-role">Aubergiste</span>
+        </div>
+        <div class="dlg-audio-btns">
+          <button id="btn-dlg-replay" class="btn-mini" title="Réécouter (1x)">🔊</button>
+          <button id="btn-dlg-slow" class="btn-mini" title="Lent (0.8x)">🐢</button>
+          <button id="btn-dlg-reveal" class="btn-mini" title="Afficher/Masquer le texte">👁️</button>
+          <button id="btn-dlg-close" class="btn-mini" title="Fermer">✕</button>
+        </div>
+      </div>
+      <p id="dlg-text" class="dlg-text dlg-hidden-text">🎧 Écoutez d'abord… (touchez 👁️ pour révéler le français)</p>
+      <div id="dlg-actions" class="dlg-actions"></div>
+    </div>
+  </section>
+
+  <!-- Title / Audio Unlock Overlay -->
+  <section id="title-overlay" class="overlay-screen">
+    <div class="snes-panel title-card">
+      <div class="crest-badge">⚔️ PHASE 1 — MONDE 16-BIT VIVANT</div>
+      <h1 class="game-title">L'Auberge du Griffon</h1>
+      <p class="game-subtitle">Le Serment Silencieux</p>
+      <p class="title-desc">
+        Explorez l'Auberge, la Place du Village et la Forêt d'Émeraude en pixel art 16-bit avec musique SNES et voix françaises.
+      </p>
+      <button id="btn-start-audio" class="snes-btn snes-btn-primary">
+        ▶ Toucher pour commencer
+      </button>
+      <p class="tiny-hint">Touchez la carte ou utilisez la croix / WASD pour explorer</p>
+    </div>
+  </section>
+
+  <!-- 🧪 Sac (Overworld Healing Modal) -->
+  <div id="bag-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="snes-panel modal-card">
+      <div class="modal-header">
+        <h2>🧪 Sac d'aventurier</h2>
+        <button id="btn-close-bag" class="btn-mini">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="bag-stats" id="bag-stats-line">PV : 28/40 · PM : 12/20 · Or : 35</div>
+        <div class="item-row">
+          <div>
+            <strong>🧪 Potion de soin</strong>
+            <div class="item-desc">Restaure +25 PV hors combat · Quantité : <span id="qty-potion">2</span></div>
+          </div>
+          <button id="btn-use-potion" class="snes-btn snes-btn-primary">Boire</button>
+        </div>
+        <div class="item-row">
+          <div>
+            <strong>💧 Éther clair</strong>
+            <div class="item-desc">Restaure +15 PM · Quantité : <span id="qty-ether">1</span></div>
+          </div>
+          <button id="btn-use-ether" class="snes-btn">Boire</button>
+        </div>
+        <p class="tiny-hint" style="text-align:left;margin-top:4px;">Astuce : Parlez à Gaspard au comptoir de l'Auberge pour vous reposer gratuitement et restaurer 100% PV/PM.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🗺️ Carte (Fast-Travel Modal) -->
+  <div id="map-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="snes-panel modal-card">
+      <div class="modal-header">
+        <h2>🗺️ Carte du Royaume</h2>
+        <button id="btn-close-map" class="btn-mini">✕</button>
+      </div>
+      <div class="modal-body" id="map-list"></div>
+    </div>
+  </div>
+
+  <!-- ⚙️ Réglages Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="snes-panel modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title">⚙️ Réglages</h2>
+        <button id="btn-close-settings" class="btn-mini" aria-label="Fermer">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label for="input-api-key">Clé API Gemini (stockée uniquement sur cet appareil)</label>
+          <div class="input-row">
+            <input id="input-api-key" type="password" placeholder="AIzaSy..." autocomplete="off" spellcheck="false" />
+            <button id="btn-toggle-key" class="snes-btn btn-icon" type="button">👁️</button>
+          </div>
+          <div class="btn-row">
+            <button id="btn-save-key" class="snes-btn snes-btn-primary" type="button">💾 Enregistrer</button>
+            <button id="btn-test-api" class="snes-btn" type="button">🔌 Tester ma clé API</button>
+          </div>
+          <pre id="api-diag-output" class="diag-box hidden"></pre>
+        </div>
+
+        <hr class="snes-divider" />
+
+        <div class="field-group">
+          <label for="select-tts-quality">Qualité des voix françaises (TTS)</label>
+          <select id="select-tts-quality">
+            <option value="fast">Rapide — gemini-3.8-flash-lite-tts</option>
+            <option value="studio">Studio — gemini-3.8-flash-tts</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="select-pace">Rythme adaptatif (10 paliers)</label>
+          <select id="select-pace">
+            <option value="lent">Lent (plus de QCM, progression douce)</option>
+            <option value="normal">Normal (équilibré)</option>
+            <option value="rapide">Rapide (texte libre plus tôt)</option>
+          </select>
+        </div>
+
+        <div class="slider-grid">
+          <label>Musique <input id="vol-bgm" type="range" min="0" max="1" step="0.05" value="0.55" /></label>
+          <label>Voix <input id="vol-voice" type="range" min="0" max="1" step="0.05" value="1.0" /></label>
+        </div>
+
+        <hr class="snes-divider" />
+
+        <div class="field-group">
+          <label>Sauvegarde locale (v1)</label>
+          <div class="btn-row">
+            <button id="btn-export-save" class="snes-btn" type="button">📤 Exporter JSON</button>
+            <button id="btn-import-save" class="snes-btn" type="button">📥 Importer JSON</button>
+            <input id="input-import-file" type="file" accept="application/json" class="hidden" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
