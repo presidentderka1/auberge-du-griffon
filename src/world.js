@@ -1,0 +1,490 @@
+// Phase 1: Living SNES Overworld Scene (Phaser 4.3, Tiled JSON Maps, Animated Cast, Mobile + WASD, 800ms Portal Guard)
+
+export const REGIONS = {
+  auberge: {
+    id: 'auberge',
+    name: "L'Auberge du Griffon",
+    icon: '🏰',
+    mapUrl: './maps/auberge.json',
+    bgm: 'auberge',
+    defaultSpawn: { x: 9.5, y: 8.5, facing: 'down' },
+    unlocked: true,
+    desc: 'Votre refuge chaleureux : comptoir de Gaspard, panneau de quêtes et cheminée.',
+  },
+  village: {
+    id: 'village',
+    name: 'La Place du Village',
+    icon: '🏘️',
+    mapUrl: './maps/village.json',
+    bgm: 'village',
+    defaultSpawn: { x: 15.5, y: 11.0, facing: 'down' },
+    unlocked: true,
+    desc: 'Place pavée, fontaine centrale, forge de Mireille et herboristerie d\'Hélène.',
+  },
+  foret: {
+    id: 'foret',
+    name: "La Forêt d'Émeraude",
+    icon: '🌲',
+    mapUrl: './maps/foret.json',
+    bgm: 'foret',
+    defaultSpawn: { x: 4.5, y: 11.0, facing: 'right' },
+    unlocked: true,
+    desc: 'Sentiers boisés, ruines moussues et brume mystérieuse à l\'est.',
+  },
+  port: { id: 'port', name: 'Le Port de Brume-Lac', icon: '⚓', unlocked: false, desc: 'Bientôt disponible (Phase 4)' },
+  ruines: { id: 'ruines', name: 'Les Ruines de Val-Sombre', icon: '🏚️', unlocked: false, desc: 'Bientôt disponible (Phase 4)' },
+  cime: { id: 'cime', name: 'La Cime du Griffon', icon: '⛰️', unlocked: false, desc: 'Bientôt disponible (Phase 4)' },
+};
+
+export const CAST = {
+  gaspard: {
+    id: 'gaspard', name: 'Gaspard', role: 'Aubergiste', sprite: 'gaspard', voice: 'Charon', canRest: true,
+    greeting: "Bienvenue à l'Auberge du Griffon ! Si le voyage t'a fatigué, installe-toi près du feu ou prends une chambre pour te reposer.",
+  },
+  leo: {
+    id: 'leo', name: 'Léo', role: 'Barde', sprite: 'leo', voice: 'Puck',
+    greeting: "Salut l'ami ! J'accorde mon luth pour chanter la légende du Serment Silencieux. On dit que la brume s'épaissit déjà vers la forêt.",
+  },
+  pipo: {
+    id: 'pipo', name: 'Pipo', role: 'Chat parlant', sprite: 'pipo', voice: 'Fenrir', isCat: true,
+    greeting: "Miaou ! Ne me regarde pas comme ça, oui je parle français. Jette un œil dehors : la fontaine du village brille drôlement aujourd'hui.",
+  },
+  mireille: {
+    id: 'mireille', name: 'Mireille', role: 'Forgeronne', sprite: 'mireille', voice: 'Kore',
+    greeting: "Hé, voyageur ! Mon enclume ne refroidit jamais. Dès que les monstres de la forêt approcheront, passe me voir pour forger une vraie lame.",
+  },
+  helene: {
+    id: 'helene', name: 'Hélène', role: 'Herboriste', sprite: 'helene', voice: 'Aoede',
+    greeting: "Bonjour ! Je prépare des décoctions avec les herbes de la Forêt d'Émeraude. Pense toujours à garder une potion dans ton sac !",
+  },
+  sybille: {
+    id: 'sybille', name: 'Sybille', role: 'Érudite du village', sprite: 'sybille', voice: 'Leda',
+    greeting: "As-tu remarqué les anciennes pierres à l'est du village ? Elles portent le même blason que celui gravé au-dessus de l'auberge.",
+  },
+  margot: {
+    id: 'margot', name: 'Capitaine Margot', role: 'Éclaireuse', sprite: 'margot', voice: 'Kore',
+    greeting: "Reste sur tes gardes ! Ces slimes ne sont qu'un début : la brume de Seigneur Malakor avance plus vite que prévu dans les sous-bois.",
+  },
+  quest_board: {
+    id: 'quest_board', name: 'Panneau de Quêtes', role: "Auberge du Griffon", voice: 'Aoede',
+    greeting: "Avis aux aventuriers : explorez La Place du Village et parlez à Capitaine Margot dans La Forêt d'Émeraude. (Quêtes dynamiques Gemini en Phase 2 !)",
+  },
+};
+
+function getProp(obj, name, fallback = null) {
+  const found = obj.properties?.find((p) => p.name === name);
+  return found !== undefined ? found.value : fallback;
+}
+
+export function createWorldScene(bridge) {
+  return class WorldScene extends window.Phaser.Scene {
+    constructor() {
+      super('WorldScene');
+      this.regionId = 'auberge';
+      this.spawnOverride = null;
+      this.portalCooldownUntil = 0;
+      this.isTransitioning = false;
+      this.tapTarget = null;
+      this.facing = 'down';
+      this.npcs = [];
+      this.enemies = [];
+      this.portals = [];
+      this.interactables = [];
+      this.nearestTarget = null;
+    }
+
+    init(data = {}) {
+      this.regionId = data.regionId || bridge.saveState.region || 'auberge';
+      this.spawnOverride = data.spawn || null;
+      this.isTransitioning = false;
+      this.tapTarget = null;
+    }
+
+    preload() {
+      if (!this.textures.exists('griffon_tileset')) {
+        this.load.image('griffon_tileset', './assets/tiles/griffon_tileset.png');
+      }
+      if (!this.textures.exists('hero')) {
+        this.load.spritesheet('hero', './assets/sprites/hero.png', { frameWidth: 64, frameHeight: 64 });
+      }
+      for (const key of ['gaspard', 'leo', 'helene', 'mireille', 'sybille', 'margot']) {
+        if (!this.textures.exists(key)) {
+          this.load.spritesheet(key, `./assets/sprites/${key}.png`, { frameWidth: 32, frameHeight: 32 });
+        }
+      }
+      if (!this.textures.exists('pipo')) {
+        this.load.spritesheet('pipo', './assets/sprites/pipo.png', { frameWidth: 32, frameHeight: 32 });
+      }
+      if (!this.textures.exists('slime')) {
+        this.load.spritesheet('slime', './assets/sprites/slime.png', { frameWidth: 64, frameHeight: 64 });
+      }
+      for (const id of ['auberge', 'village', 'foret']) {
+        if (!this.cache.tilemap.exists(id)) {
+          this.load.tilemapTiledJSON(id, REGIONS[id].mapUrl);
+        }
+      }
+    }
+
+    createAnimations() {
+      if (this.anims.exists('hero-walk-down')) return;
+      const dirs = [
+        { k: 'down', row: 4 },
+        { k: 'up', row: 5 },
+        { k: 'right', row: 6 },
+        { k: 'left', row: 7 },
+      ];
+      for (const d of dirs) {
+        this.anims.create({
+          key: `hero-walk-${d.k}`,
+          frames: this.anims.generateFrameNumbers('hero', { start: d.row * 8, end: d.row * 8 + 5 }),
+          frameRate: 8,
+          repeat: -1,
+        });
+      }
+      this.anims.create({
+        key: 'pipo-idle',
+        frames: this.anims.generateFrameNumbers('pipo', { start: 0, end: 1 }),
+        frameRate: 1.8,
+        repeat: -1,
+      });
+      this.anims.create({
+        key: 'slime-hop',
+        frames: this.anims.generateFrameNumbers('slime', { start: 0, end: 3 }),
+        frameRate: 5,
+        repeat: -1,
+      });
+    }
+
+    create() {
+      this.createAnimations();
+      const region = REGIONS[this.regionId] || REGIONS.auberge;
+      bridge.onRegionEntered(region);
+
+      // Build layered Tiled map
+      const map = this.make.tilemap({ key: this.regionId });
+      const tileset = map.addTilesetImage('griffon_tileset', 'griffon_tileset');
+
+      const groundLayer = map.createLayer('ground', tileset, 0, 0);
+      const propsLayer = map.createLayer('props', tileset, 0, 0);
+      const canopyLayer = map.createLayer('canopy', tileset, 0, 0);
+      const colLayer = map.createLayer('collisions', tileset, 0, 0);
+
+      groundLayer.setDepth(0);
+      propsLayer.setDepth(2);
+      canopyLayer.setDepth(20); // Overhead tree canopies render ABOVE hero!
+      colLayer.setVisible(false);
+      colLayer.setCollisionByExclusion([-1, 0]);
+
+      this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+
+      // Spawn Hero well clear of doorways
+      const sp = this.spawnOverride || region.defaultSpawn;
+      this.facing = sp.facing || 'down';
+      this.player = this.physics.add.sprite(sp.x * 16, sp.y * 16, 'hero', this.getIdleFrame(this.facing));
+      this.player.setDepth(10);
+      this.player.setCollideWorldBounds(true);
+      // Crisp foot-level hitbox so hero walks naturally behind tables/trees
+      this.player.body.setSize(12, 10);
+      this.player.body.setOffset(26, 34);
+      this.physics.add.collider(this.player, colLayer);
+
+      // Destination marker for tap-to-walk
+      this.tapMarker = this.add.circle(0, 0, 5, 0xf2c96b, 0.55).setDepth(5).setVisible(false);
+
+      // Spawn NPCs, Enemies, Interactables, Portals from Tiled triggers layer
+      this.npcs = [];
+      this.enemies = [];
+      this.portals = [];
+      this.interactables = [];
+
+      const triggerLayer = map.getObjectLayer('triggers');
+      for (const obj of triggerLayer?.objects || []) {
+        const cx = obj.x + (obj.width || 16) / 2;
+        const cy = obj.y + (obj.height || 16) / 2;
+
+        if (obj.type === 'portal') {
+          const zone = this.add.zone(cx, cy, obj.width || 16, obj.height || 16);
+          this.physics.add.existing(zone, true);
+          this.portals.push({
+            zone,
+            targetMap: getProp(obj, 'targetMap'),
+            spawnX: getProp(obj, 'spawnX', 10),
+            spawnY: getProp(obj, 'spawnY', 10),
+            facing: getProp(obj, 'facing', 'down'),
+          });
+        } else if (obj.type === 'npc') {
+          const npcId = getProp(obj, 'npcId');
+          const info = CAST[npcId];
+          if (!info) continue;
+          const f = getProp(obj, 'facing', 'down');
+          const sprite = this.physics.add.sprite(cx, cy, info.sprite, info.isCat ? 0 : this.getNpcFrame(f));
+          sprite.setImmovable(true);
+          sprite.setDepth(9);
+          sprite.body.setSize(14, 12);
+          sprite.body.setOffset(9, 18);
+          if (info.isCat) sprite.play('pipo-idle');
+          this.physics.add.collider(this.player, sprite);
+
+          const label = this.add.text(cx, cy - 19, info.name, {
+            fontFamily: 'Trebuchet MS, sans-serif', fontSize: '8px', color: '#f6f1dc',
+            backgroundColor: 'rgba(12,16,38,0.72)', padding: { x: 3, y: 1 },
+          }).setOrigin(0.5).setDepth(25);
+
+          this.npcs.push({ id: npcId, info, sprite, label, homeX: cx, homeY: cy });
+        } else if (obj.type === 'interactable') {
+          const interactId = getProp(obj, 'interactId');
+          const info = CAST[interactId];
+          if (info) this.interactables.push({ id: interactId, info, x: cx, y: cy });
+        } else if (obj.type === 'enemy') {
+          const sprite = this.physics.add.sprite(cx, cy, 'slime', 0);
+          sprite.setDepth(9);
+          sprite.setImmovable(true);
+          sprite.body.setSize(16, 12);
+          sprite.body.setOffset(24, 30);
+          sprite.play('slime-hop');
+          this.tweens.add({
+            targets: sprite,
+            x: cx + 22,
+            duration: 1800,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+          this.enemies.push({ sprite, name: 'Slime Émeraude' });
+        }
+      }
+
+      // Atmospheric touches per region
+      this.spawnAtmosphere(map);
+
+      // Camera & crisp pixel zoom
+      this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+      this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
+      this.applyResponsiveZoom();
+      this.scale.on('resize', () => this.applyResponsiveZoom());
+      this.cameras.main.fadeIn(260, 10, 12, 28);
+
+      // NON-NEGOTIABLE: 800ms portal cooldown + cleared input on room entry
+      this.portalCooldownUntil = this.time.now + 800;
+      bridge.clearDpad();
+
+      // Keyboard controls
+      this.cursors = this.input.keyboard.createCursorKeys();
+      this.wasd = this.input.keyboard.addKeys('W,A,S,D,E,SPACE,ENTER');
+      this.input.keyboard.on('keydown-E', () => this.tryInteract());
+      this.input.keyboard.on('keydown-SPACE', () => this.tryInteract());
+
+      // Tap-to-walk (or tap directly on an NPC to talk!)
+      this.input.on('pointerdown', (pointer) => {
+        if (bridge.isModalOpen()) return;
+        const wx = pointer.worldX;
+        const wy = pointer.worldY;
+
+        // Check if player tapped directly on an NPC
+        for (const npc of this.npcs) {
+          if (window.Phaser.Math.Distance.Between(wx, wy, npc.sprite.x, npc.sprite.y) < 22) {
+            if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, npc.sprite.x, npc.sprite.y) < 42) {
+              this.interactWith(npc);
+              return;
+            }
+          }
+        }
+        this.tapTarget = { x: wx, y: wy };
+        this.tapMarker.setPosition(wx, wy).setVisible(true);
+      });
+
+      // Register bridge hooks for external UI actions (A button, Inn Rest, Healing numbers, Fast Travel)
+      bridge.setActiveScene(this);
+
+      // Preload voices for NPCs in this region
+      const preloadItems = this.npcs.map((n) => ({ text: n.info.greeting, voiceName: n.info.voice }));
+      bridge.preloadVoices(preloadItems);
+    }
+
+    spawnAtmosphere(map) {
+      if (this.regionId === 'auberge') {
+        const glow = this.add.circle(10 * 16, 3.2 * 16, 34, 0xff9b38, 0.16).setDepth(18);
+        this.tweens.add({ targets: glow, alpha: 0.27, scale: 1.08, duration: 650, yoyo: true, repeat: -1 });
+      } else if (this.regionId === 'village') {
+        const spray = this.add.circle(16 * 16, 13.7 * 16, 9, 0x9de8ff, 0.35).setDepth(18);
+        this.tweens.add({ targets: spray, scale: 1.5, alpha: 0.08, duration: 900, repeat: -1 });
+      } else if (this.regionId === 'foret') {
+        for (let i = 0; i < 16; i++) {
+          const mote = this.add.circle(
+            Math.random() * map.widthInPixels,
+            Math.random() * map.heightInPixels,
+            1.6, 0xc8ff9e, 0.65
+          ).setDepth(24);
+          this.tweens.add({
+            targets: mote,
+            y: mote.y - 18,
+            x: mote.x + (Math.random() * 20 - 10),
+            alpha: 0.15,
+            duration: 2200 + Math.random() * 1800,
+            yoyo: true,
+            repeat: -1,
+          });
+        }
+      }
+    }
+
+    applyResponsiveZoom() {
+      const w = this.scale.width;
+      const h = this.scale.height;
+      const raw = Math.min(w / 240, h / 190);
+      const zoom = Math.max(2.2, Math.min(3.8, Math.round(raw * 4) / 4));
+      this.cameras.main.setZoom(zoom);
+    }
+
+    getIdleFrame(dir) {
+      return { down: 0, up: 8, right: 16, left: 24 }[dir] ?? 0;
+    }
+
+    getNpcFrame(dir) {
+      // Mana Seed npc sheets: row 0=down, 1=right, 2=up, 3=left (4 cols per row)
+      return { down: 0, right: 4, up: 8, left: 12 }[dir] ?? 0;
+    }
+
+    showFloatingText(text, color = '#7bff9e') {
+      const t = this.add.text(this.player.x, this.player.y - 18, text, {
+        fontFamily: 'Trebuchet MS, sans-serif', fontSize: '11px', fontStyle: 'bold',
+        color, stroke: '#080b18', strokeThickness: 3,
+      }).setOrigin(0.5).setDepth(30);
+      this.tweens.add({
+        targets: t, y: t.y - 24, alpha: 0, duration: 1000,
+        onComplete: () => t.destroy(),
+      });
+    }
+
+    playInnRestFade(onMidpoint) {
+      this.isTransitioning = true;
+      this.tapTarget = null;
+      this.player.setVelocity(0, 0);
+      this.cameras.main.fadeOut(450, 6, 8, 22);
+      this.time.delayedCall(520, () => {
+        onMidpoint?.();
+        this.cameras.main.fadeIn(500, 6, 8, 22);
+        this.time.delayedCall(450, () => {
+          this.isTransitioning = false;
+          this.showFloatingText('PV & PM au max !', '#ffe27a');
+        });
+      });
+    }
+
+    travelTo(targetMap, spawn) {
+      if (this.isTransitioning || !REGIONS[targetMap]?.unlocked) return;
+      this.isTransitioning = true;
+      this.tapTarget = null;
+      this.player.setVelocity(0, 0);
+      bridge.clearDpad();
+      bridge.audio.playSfx('portal');
+      this.cameras.main.fadeOut(220, 8, 10, 24);
+      this.time.delayedCall(240, () => {
+        this.scene.restart({ regionId: targetMap, spawn });
+      });
+    }
+
+    interactWith(target) {
+      this.tapTarget = null;
+      this.tapMarker.setVisible(false);
+      this.player.setVelocity(0, 0);
+
+      // Face each other!
+      if (target.sprite && !target.info.isCat) {
+        const dx = this.player.x - target.sprite.x;
+        const dy = this.player.y - target.sprite.y;
+        const npcDir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+        target.sprite.setFrame(this.getNpcFrame(npcDir));
+      }
+      bridge.openDialogue(target.info);
+    }
+
+    tryInteract() {
+      if (bridge.isModalOpen() || this.isTransitioning) return;
+      if (this.nearestTarget) {
+        if (this.nearestTarget.isEnemy) {
+          bridge.showToast('⚔️ Slime Émeraude — Combats tactiques en français prêts en Phase 3 !');
+          bridge.audio.playSfx('blip');
+        } else {
+          this.interactWith(this.nearestTarget);
+        }
+      }
+    }
+
+    update() {
+      if (this.isTransitioning || bridge.isModalOpen()) {
+        this.player.setVelocity(0, 0);
+        this.player.anims.stop();
+        this.player.setFrame(this.getIdleFrame(this.facing));
+        return;
+      }
+
+      const speed = 78;
+      let vx = 0, vy = 0;
+      const dpad = bridge.dpad;
+
+      if (this.cursors.left.isDown || this.wasd.A.isDown || dpad.left) vx -= 1;
+      if (this.cursors.right.isDown || this.wasd.D.isDown || dpad.right) vx += 1;
+      if (this.cursors.up.isDown || this.wasd.W.isDown || dpad.up) vy -= 1;
+      if (this.cursors.down.isDown || this.wasd.S.isDown || dpad.down) vy += 1;
+
+      if (vx !== 0 || vy !== 0) {
+        this.tapTarget = null;
+        this.tapMarker.setVisible(false);
+      } else if (this.tapTarget) {
+        const dx = this.tapTarget.x - this.player.x;
+        const dy = this.tapTarget.y - this.player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 6) {
+          this.tapTarget = null;
+          this.tapMarker.setVisible(false);
+        } else {
+          vx = dx / dist;
+          vy = dy / dist;
+        }
+      }
+
+      if (vx !== 0 || vy !== 0) {
+        const len = Math.hypot(vx, vy);
+        this.player.setVelocity((vx / len) * speed, (vy / len) * speed);
+        this.facing = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : (vy > 0 ? 'down' : 'up');
+        this.player.play(`hero-walk-${this.facing}`, true);
+      } else {
+        this.player.setVelocity(0, 0);
+        this.player.anims.stop();
+        this.player.setFrame(this.getIdleFrame(this.facing));
+      }
+
+      // Check portals ONLY after 800ms cooldown
+      if (this.time.now >= this.portalCooldownUntil) {
+        for (const p of this.portals) {
+          if (this.physics.overlap(this.player, p.zone)) {
+            this.travelTo(p.targetMap, { x: p.spawnX, y: p.spawnY, facing: p.facing });
+            return;
+          }
+        }
+      }
+
+      // Find nearest interactable NPC / Quest Board / Enemy for A button highlight
+      let best = null;
+      let bestDist = 36;
+      for (const npc of this.npcs) {
+        const d = window.Phaser.Math.Distance.Between(this.player.x, this.player.y, npc.sprite.x, npc.sprite.y);
+        if (d < bestDist) { bestDist = d; best = npc; }
+      }
+      for (const inter of this.interactables) {
+        const d = window.Phaser.Math.Distance.Between(this.player.x, this.player.y, inter.x, inter.y);
+        if (d < bestDist) { bestDist = d; best = inter; }
+      }
+      for (const en of this.enemies) {
+        const d = window.Phaser.Math.Distance.Between(this.player.x, this.player.y, en.sprite.x, en.sprite.y);
+        if (d < 28) { bestDist = d; best = { isEnemy: true, info: { name: en.name } }; }
+      }
+
+      if (best !== this.nearestTarget) {
+        this.nearestTarget = best;
+        bridge.updateActionHint(best ? best.info.name : null);
+      }
+    }
+  };
+}
