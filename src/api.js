@@ -1,4 +1,4 @@
-// Gemini Text + TTS Client with Fallback Chain & Hardened JSON Parsing
+// Gemini Text + TTS Client with Fallback Chains, Sticky Fast-Path, Word Lookup & Dynamic Quests
 
 const STORAGE_API_KEY = 'auberge_griffon_api_key';
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -15,6 +15,10 @@ export const TTS_MODELS = {
   studio: 'gemini-3.8-flash-tts',
 };
 
+// Session sticky cache so working models are tried first (saves latency!)
+let stickyTextModel = null;
+let stickyTtsModel = null;
+
 export function getApiKey() {
   return (localStorage.getItem(STORAGE_API_KEY) || '').trim();
 }
@@ -23,57 +27,112 @@ export function setApiKey(key) {
   const cleaned = (key || '').trim();
   if (cleaned) localStorage.setItem(STORAGE_API_KEY, cleaned);
   else localStorage.removeItem(STORAGE_API_KEY);
+  stickyTextModel = null;
+  stickyTtsModel = null;
 }
 
 export function parseHardenedJson(rawText) {
-  if (typeof rawText !== 'string' || !rawText.trim()) throw new Error('Réponse JSON vide.');
-  let cleaned = rawText.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-  try { return JSON.parse(cleaned); } catch (_) {
-    const a = cleaned.indexOf('{'), b = cleaned.lastIndexOf('}');
-    if (a !== -1 && b > a) return JSON.parse(cleaned.slice(a, b + 1));
+  if (typeof rawText !== 'string' || !rawText.trim()) {
+    throw new Error('Réponse JSON vide.');
+  }
+  let cleaned = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch (_) {
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+    }
     throw new Error('JSON invalide retourné par le modèle.');
   }
 }
 
-export async function generateStructuredJson({ systemInstruction, prompt, responseSchema = null, temperature = 0.7 }) {
-  const apiKey = getApiKey();
-  if (!apiKey) throw new Error('Aucune clé API Gemini configurée (ouvrez ⚙️ Réglages).');
+function orderedChain(baseChain, preferred) {
+  if (!preferred || !baseChain.includes(preferred)) return [...baseChain];
+  return [preferred, ...baseChain.filter((m) => m !== preferred)];
+}
 
+export async function generateStructuredJson({
+  systemInstruction,
+  prompt,
+  responseSchema = null,
+  temperature = 0.7,
+}) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    throw new Error('Aucune clé API Gemini configurée (ouvrez ⚙️ Réglages).');
+  }
+
+  const chain = orderedChain(TEXT_MODEL_CHAIN, stickyTextModel);
   const errors = [];
-  for (const model of TEXT_MODEL_CHAIN) {
+
+  for (const model of chain) {
     const start = performance.now();
     try {
       const body = {
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature, responseMimeType: 'application/json' },
+        generationConfig: {
+          temperature,
+          responseMimeType: 'application/json',
+        },
       };
-      if (systemInstruction) body.systemInstruction = { parts: [{ text: systemInstruction }] };
-      if (responseSchema) body.generationConfig.responseSchema = responseSchema;
+      if (systemInstruction) {
+        body.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+      if (responseSchema) {
+        body.generationConfig.responseSchema = responseSchema;
+      }
 
-      const res = await fetch(`${API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-      });
+      const res = await fetch(
+        `${API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }
+      );
+
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) { errors.push(`${model}: ${payload?.error?.message || `HTTP ${res.status}`}`); continue; }
+      if (!res.ok) {
+        errors.push(`${model}: ${payload?.error?.message || `HTTP ${res.status}`}`);
+        continue;
+      }
 
-      const text = payload?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-      return { data: parseHardenedJson(text), model, latencyMs: Math.round(performance.now() - start) };
+      const text =
+        payload?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+      const data = parseHardenedJson(text);
+      stickyTextModel = model;
+      return {
+        data,
+        model,
+        latencyMs: Math.round(performance.now() - start),
+      };
     } catch (err) {
       errors.push(`${model}: ${err.message}`);
     }
   }
+
   throw new Error(`Tous les modèles texte ont échoué — ${errors.join(' | ')}`);
 }
 
 export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality = 'fast' }) {
   const apiKey = getApiKey();
-  if (!apiKey) throw new Error('Aucune clé API Gemini configurée.');
+  if (!apiKey) {
+    throw new Error('Aucune clé API Gemini configurée.');
+  }
 
-  const chain = quality === 'studio'
-    ? [TTS_MODELS.studio, TTS_MODELS.fast]
-    : [TTS_MODELS.fast, TTS_MODELS.studio];
-
+  const defaultChain =
+    quality === 'studio'
+      ? [TTS_MODELS.studio, TTS_MODELS.fast]
+      : [TTS_MODELS.fast, TTS_MODELS.studio];
+  const chain = orderedChain(defaultChain, stickyTtsModel);
   const errors = [];
+
   for (const model of chain) {
     const start = performance.now();
     try {
@@ -81,32 +140,172 @@ export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality =
         contents: [{ role: 'user', parts: [{ text }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName },
+            },
+          },
         },
       };
-      const res = await fetch(`${API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) { errors.push(`${model}: ${payload?.error?.message || `HTTP ${res.status}`}`); continue; }
 
-      const inlineData = payload?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
-      if (!inlineData?.data) { errors.push(`${model}: aucune piste audio`); continue; }
+      const res = await fetch(
+        `${API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }
+      );
+
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errors.push(`${model}: ${payload?.error?.message || `HTTP ${res.status}`}`);
+        continue;
+      }
+
+      const inlineData = payload?.candidates?.[0]?.content?.parts?.find(
+        (p) => p.inlineData
+      )?.inlineData;
+      if (!inlineData?.data) {
+        errors.push(`${model}: aucune piste audio`);
+        continue;
+      }
 
       const binary = atob(inlineData.data);
       const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      return { bytes, mimeType: inlineData.mimeType || 'audio/L16;rate=24000', model, latencyMs: Math.round(performance.now() - start) };
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+
+      stickyTtsModel = model;
+      return {
+        bytes,
+        mimeType: inlineData.mimeType || 'audio/L16;rate=24000',
+        model,
+        latencyMs: Math.round(performance.now() - start),
+      };
     } catch (err) {
       errors.push(`${model}: ${err.message}`);
     }
   }
+
   throw new Error(`TTS Gemini indisponible — ${errors.join(' | ')}`);
+}
+
+/**
+ * Exact dictionary/idiom lookup via Gemini (zero generic placeholder definitions).
+ */
+export async function defineWordWithGemini({ word, sentence = '' }) {
+  const systemInstruction =
+    'You are an exact French-English dictionary for a fantasy RPG language learner. ' +
+    'Return ONLY valid JSON with a concise, accurate English definition for the exact French word or idiom in context. ' +
+    'Never output vague placeholders like "contextual word" or "French expression".';
+
+  const prompt = JSON.stringify({
+    task: 'define_french_term',
+    term: word,
+    sentenceContext: sentence,
+    requiredOutput: {
+      surface: word,
+      lemma: 'dictionary/infinitive base form in French (include le/la for nouns)',
+      translation: 'exact concise English meaning (2-6 words)',
+      partOfSpeech: 'noun | verb | adj | adv | idiom | expr | pron | prep',
+      isIdiom: 'boolean',
+      note: 'brief helpful nuance or tense note in English (max 14 words, or empty string)',
+    },
+  });
+
+  const { data } = await generateStructuredJson({
+    systemInstruction,
+    prompt,
+    temperature: 0.15,
+  });
+
+  return {
+    surface: data.surface || word,
+    lemma: (data.lemma || word).toLowerCase(),
+    translation: data.translation || '',
+    partOfSpeech: data.partOfSpeech || '',
+    isIdiom: Boolean(data.isIdiom),
+    note: data.note || '',
+  };
+}
+
+/**
+ * Generates a fresh multi-step Tavern Quest Board mission weaving in flagged vocabulary.
+ */
+export async function generateDynamicQuest({
+  unlockedRegions,
+  flaggedWords = [],
+  activeTitles = [],
+  chapter = 1,
+}) {
+  const systemInstruction =
+    'Tu es le maître du jeu du RPG 16-bit "L\'Auberge du Griffon : Le Serment Silencieux". ' +
+    'Crée une quête secondaire vivante en français naturel (niveau enfant francophone 7-8 ans, passé/futur en contexte). ' +
+    'Réponds uniquement en JSON valide.';
+
+  const prompt = JSON.stringify({
+    task: 'create_tavern_quest',
+    chapter,
+    availableRegions: unlockedRegions,
+    availableNpcs: [
+      { id: 'gaspard', name: 'Gaspard', region: 'auberge', role: 'aubergiste' },
+      { id: 'leo', name: 'Léo', region: 'auberge', role: 'barde' },
+      { id: 'pipo', name: 'Pipo', region: 'auberge', role: 'chat parlant' },
+      { id: 'mireille', name: 'Mireille', region: 'village', role: 'forgeronne' },
+      { id: 'helene', name: 'Hélène', region: 'village', role: 'herboriste' },
+      { id: 'sybille', name: 'Sybille', region: 'village', role: 'érudite' },
+      { id: 'margot', name: 'Capitaine Margot', region: 'foret', role: 'éclaireuse' },
+    ],
+    avoidDuplicateTitles: activeTitles,
+    targetVocabToWeaveIn: flaggedWords.slice(0, 4),
+    requiredJsonFormat: {
+      title: 'Titre court et évocateur en français',
+      summary: 'Description claire de 1-2 phrases en français naturel',
+      targetWords: ['mot1', 'mot2'],
+      rewardGold: 25,
+      rewardXp: 35,
+      steps: [
+        { npcId: 'one of the availableNpcs ids', regionId: 'matching region', objective: 'Objectif court en français' },
+        { npcId: 'another npcId', regionId: 'matching region', objective: 'Deuxième étape en français' },
+      ],
+    },
+  });
+
+  const { data } = await generateStructuredJson({
+    systemInstruction,
+    prompt,
+    temperature: 0.85,
+  });
+
+  const steps = Array.isArray(data.steps) && data.steps.length ? data.steps.slice(0, 3) : [
+    { npcId: 'helene', regionId: 'village', objective: "Demander des nouvelles des herbes à Hélène sur la Place du Village." },
+    { npcId: 'margot', regionId: 'foret', objective: "Avertir Capitaine Margot dans la Forêt d'Émeraude." },
+  ];
+
+  return {
+    id: `q_${Date.now()}`,
+    title: data.title || 'Un murmure dans la brume',
+    summary: data.summary || "Plusieurs villageois ont remarqué d'étranges traces près de la forêt.",
+    targetWords: Array.isArray(data.targetWords) ? data.targetWords : flaggedWords.slice(0, 2),
+    rewardGold: Number(data.rewardGold) || 25,
+    rewardXp: Number(data.rewardXp) || 35,
+    steps: steps.map((s) => ({
+      npcId: s.npcId || 'gaspard',
+      regionId: s.regionId || 'auberge',
+      objective: s.objective || 'Parler au personnage indiqué.',
+      done: false,
+    })),
+    completed: false,
+  };
 }
 
 export async function runApiDiagnostics({ quality = 'fast', audioManager = null } = {}) {
   const report = [];
-  if (!getApiKey()) return '❌ Aucune clé enregistrée. Collez votre clé API Gemini puis cliquez sur Enregistrer.';
+  if (!getApiKey()) {
+    return '❌ Aucune clé enregistrée. Collez votre clé API Gemini puis cliquez sur Enregistrer.';
+  }
 
   report.push('🔎 Test 1/2 : Modèle texte & JSON…');
   try {
@@ -123,7 +322,11 @@ export async function runApiDiagnostics({ quality = 'fast', audioManager = null 
 
   report.push('\n🔎 Test 2/2 : Synthèse vocale (TTS) française…');
   try {
-    const tts = await synthesizeGeminiTts({ text: "Bienvenue à l'Auberge du Griffon !", quality });
+    const tts = await synthesizeGeminiTts({
+      text: "Bienvenue à l'Auberge du Griffon !",
+      voiceName: 'Charon',
+      quality,
+    });
     report.push(`✅ TTS OK — ${tts.model} (${tts.latencyMs} ms, ${tts.mimeType})`);
     if (audioManager) {
       await audioManager.playRawBytes(tts.bytes, tts.mimeType, { rate: 1.0 });

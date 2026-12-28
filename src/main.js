@@ -1,13 +1,15 @@
-// Entry Point: Save State, HUD, Overworld Healing, Fast-Travel Map, Settings, Audio & Phaser 4.3 World Boot
-import { getApiKey, setApiKey, runApiDiagnostics } from './api.js';
+// Entry Point: Save State, HUD, Smart Dialogue, Running Log, Dynamic Quest Board, Healing & Phaser 4.3 World
+import { getApiKey, setApiKey, runApiDiagnostics, generateDynamicQuest } from './api.js';
 import { AudioManager } from './audio.js';
-import { createWorldScene, REGIONS } from './world.js';
+import { createWorldScene, REGIONS, CAST } from './world.js';
+import { DialogueController } from './dialogue.js';
+import { getActiveFlaggedWords } from './vocab.js';
 
 const SAVE_KEY = 'auberge_griffon_save_v1';
 
 function createDefaultSave() {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     chapter: 1,
     region: 'auberge',
     player: { hp: 28, maxHp: 40, mp: 12, maxMp: 20, gold: 35, level: 1, xp: 0 },
@@ -15,6 +17,7 @@ function createDefaultSave() {
     settings: { ttsQuality: 'fast', bgmVolume: 0.55, voiceVolume: 1.0 },
     inventory: { potion: 2, ether: 1 },
     unlockedRegions: ['auberge', 'village', 'foret'],
+    quests: [],
     dialogueLog: [],
   };
 }
@@ -32,6 +35,8 @@ function loadSaveState() {
       linguistics: { ...def.linguistics, ...(parsed.linguistics || {}) },
       settings: { ...def.settings, ...(parsed.settings || {}) },
       inventory: { ...def.inventory, ...(parsed.inventory || {}) },
+      quests: Array.isArray(parsed.quests) ? parsed.quests : [],
+      dialogueLog: Array.isArray(parsed.dialogueLog) ? parsed.dialogueLog : [],
     };
   } catch (err) {
     showErrorBanner(`Sauvegarde réinitialisée : ${err.message}`);
@@ -39,11 +44,11 @@ function loadSaveState() {
   }
 }
 
-function persistSaveState(state) {
-  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+function persistSaveState() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(saveState));
 }
 
-// Error Banner
+// Global Visible Error Banner
 const errorBanner = document.getElementById('error-banner');
 const errorText = document.getElementById('error-banner-text');
 document.getElementById('error-banner-close').addEventListener('click', () => errorBanner.classList.add('hidden'));
@@ -54,14 +59,13 @@ function showErrorBanner(msg) {
 window.addEventListener('error', (e) => showErrorBanner(e.message || 'Erreur inattendue'));
 window.addEventListener('unhandledrejection', (e) => showErrorBanner(e.reason?.message || String(e.reason)));
 
-// Toast helper
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
 }
 
 const saveState = loadSaveState();
@@ -70,8 +74,6 @@ audio.ttsQuality = saveState.settings.ttsQuality;
 audio.setVolumes({ bgm: saveState.settings.bgmVolume, voice: saveState.settings.voiceVolume });
 
 let activeScene = null;
-let currentNpc = null;
-let textRevealed = false;
 const dpad = { up: false, down: false, left: false, right: false };
 
 function updateHud() {
@@ -86,89 +88,118 @@ function updateHud() {
   document.getElementById('bag-stats-line').textContent = `PV : ${p.hp}/${p.maxHp} · PM : ${p.mp}/${p.maxMp} · Or : ${p.gold}`;
 }
 
-function isModalOpen() {
-  return (
-    !document.getElementById('settings-modal').classList.contains('hidden') ||
-    !document.getElementById('bag-modal').classList.contains('hidden') ||
-    !document.getElementById('map-modal').classList.contains('hidden') ||
-    !document.getElementById('dialogue-box').classList.contains('hidden')
-  );
-}
-
 function clearDpad() {
   dpad.up = dpad.down = dpad.left = dpad.right = false;
   document.querySelectorAll('.dpad-btn').forEach((b) => b.classList.remove('active'));
 }
 
-// Audio-First Dialogue Box (Phase 1 preview; Phase 2 replaces body with Gemini conversations)
-function openDialogue(npcInfo) {
-  currentNpc = npcInfo;
-  textRevealed = false;
+function performInnRest() {
+  audio.playSfx('inn');
+  activeScene?.playInnRestFade(() => {
+    saveState.player.hp = saveState.player.maxHp;
+    saveState.player.mp = saveState.player.maxMp;
+    persistSaveState();
+    updateHud();
+    showToast("✨ Vous avez bien dormi à l'Auberge du Griffon !");
+  });
+}
+
+// Phase 2 Smart Dialogue Controller
+const dialogue = new DialogueController({
+  saveState,
+  persist: persistSaveState,
+  audio,
+  showToast,
+  showErrorBanner,
+  onInnRest: performInnRest,
+  onQuestUpdated: () => updateHud(),
+  onXpChanged: (delta) => activeScene?.showFloatingText(`+${delta} XP Ling.`, '#ffd86b'),
+});
+
+function isModalOpen() {
+  return (
+    dialogue.isOpen() ||
+    !document.getElementById('settings-modal').classList.contains('hidden') ||
+    !document.getElementById('bag-modal').classList.contains('hidden') ||
+    !document.getElementById('map-modal').classList.contains('hidden') ||
+    !document.getElementById('log-modal').classList.contains('hidden') ||
+    !document.getElementById('quest-modal').classList.contains('hidden')
+  );
+}
+
+// ============================================================
+// Dynamic Tavern Quest Board Modal
+// ============================================================
+const questModal = document.getElementById('quest-modal');
+
+function renderQuestList() {
+  const list = document.getElementById('quest-list');
+  list.innerHTML = '';
+  const quests = saveState.quests || [];
+  if (!quests.length) {
+    list.innerHTML = '<p class="item-desc">Aucune quête affichée pour le moment. Touchez « ✨ Générer une nouvelle quête » pour obtenir une mission sur mesure avec vos mots à pratiquer !</p>';
+    return;
+  }
+  for (const q of [...quests].reverse()) {
+    const card = document.createElement('div');
+    card.className = q.completed ? 'quest-card quest-done' : 'quest-card';
+    const stepsHtml = q.steps
+      .map((s) => {
+        const npcName = CAST[s.npcId]?.name || s.npcId;
+        const regName = REGIONS[s.regionId]?.name || s.regionId;
+        return `<li class="${s.done ? 'step-done' : ''}">${s.done ? '✅' : '⬜'} <strong>${npcName}</strong> (${regName}) : ${s.objective}</li>`;
+      })
+      .join('');
+    const vocabTags = (q.targetWords || []).length
+      ? `<div class="quest-vocab">Mots ciblés : ${q.targetWords.join(', ')}</div>`
+      : '';
+    card.innerHTML = `
+      <div class="quest-head">
+        <strong>${q.completed ? '🏆 ' : '📋 '}${q.title}</strong>
+        <span class="quest-reward">🪙 ${q.rewardGold} · +${q.rewardXp} XP</span>
+      </div>
+      <p class="item-desc">${q.summary}</p>
+      <ul class="quest-steps">${stepsHtml}</ul>
+      ${vocabTags}
+    `;
+    list.appendChild(card);
+  }
+}
+
+function openQuestBoard() {
   clearDpad();
   audio.playSfx('blip');
+  renderQuestList();
+  questModal.classList.remove('hidden');
+}
 
-  document.getElementById('dlg-speaker').textContent = npcInfo.name;
-  document.getElementById('dlg-role').textContent = npcInfo.role;
-  const textEl = document.getElementById('dlg-text');
-  textEl.textContent = "🎧 Écoutez d'abord… (touchez 👁️ pour révéler le français)";
-  textEl.classList.add('dlg-hidden-text');
-
-  const actions = document.getElementById('dlg-actions');
-  actions.innerHTML = '';
-
-  if (npcInfo.canRest) {
-    const restBtn = document.createElement('button');
-    restBtn.className = 'snes-btn snes-btn-primary';
-    restBtn.textContent = "🛏️ Se reposer à l'auberge (PV & PM 100%)";
-    restBtn.addEventListener('click', () => {
-      closeDialogue();
-      audio.playSfx('inn');
-      activeScene?.playInnRestFade(() => {
-        saveState.player.hp = saveState.player.maxHp;
-        saveState.player.mp = saveState.player.maxMp;
-        persistSaveState(saveState);
-        updateHud();
-        showToast("✨ Vous avez bien dormi à l'Auberge du Griffon !");
-      });
-    });
-    actions.appendChild(restBtn);
+document.getElementById('btn-close-quest').addEventListener('click', () => questModal.classList.add('hidden'));
+document.getElementById('btn-new-quest').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-new-quest');
+  if (!getApiKey()) {
+    showErrorBanner('Configurez votre clé API dans ⚙️ Réglages pour générer des quêtes dynamiques.');
+    return;
   }
-
-  const okBtn = document.createElement('button');
-  okBtn.className = 'snes-btn';
-  okBtn.textContent = 'Fermer';
-  okBtn.addEventListener('click', closeDialogue);
-  actions.appendChild(okBtn);
-
-  document.getElementById('dialogue-box').classList.remove('hidden');
-  document.getElementById('touch-controls').classList.add('hidden');
-  audio.speak(npcInfo.greeting, { voiceName: npcInfo.voice || 'Aoede', rate: 1.0 });
-}
-
-function closeDialogue() {
-  audio.stopVoice();
-  currentNpc = null;
-  document.getElementById('dialogue-box').classList.add('hidden');
-  document.getElementById('touch-controls').classList.remove('hidden');
-}
-
-document.getElementById('btn-dlg-close').addEventListener('click', closeDialogue);
-document.getElementById('btn-dlg-replay').addEventListener('click', () => {
-  if (currentNpc) audio.speak(currentNpc.greeting, { voiceName: currentNpc.voice || 'Aoede', rate: 1.0 });
-});
-document.getElementById('btn-dlg-slow').addEventListener('click', () => {
-  if (currentNpc) audio.speak(currentNpc.greeting, { voiceName: currentNpc.voice || 'Aoede', rate: 0.8 });
-});
-document.getElementById('btn-dlg-reveal').addEventListener('click', () => {
-  if (!currentNpc) return;
-  textRevealed = !textRevealed;
-  const el = document.getElementById('dlg-text');
-  if (textRevealed) {
-    el.textContent = currentNpc.greeting;
-    el.classList.remove('dlg-hidden-text');
-  } else {
-    el.textContent = "🎧 Écoutez d'abord… (touchez 👁️ pour révéler le français)";
-    el.classList.add('dlg-hidden-text');
+  btn.disabled = true;
+  btn.textContent = '⏳ Création de la quête…';
+  try {
+    const flagged = getActiveFlaggedWords(saveState, 4).map((w) => w.lemma);
+    const quest = await generateDynamicQuest({
+      unlockedRegions: saveState.unlockedRegions,
+      flaggedWords: flagged,
+      activeTitles: (saveState.quests || []).map((q) => q.title),
+      chapter: saveState.chapter,
+    });
+    saveState.quests.push(quest);
+    persistSaveState();
+    audio.playSfx('chime');
+    renderQuestList();
+    showToast(`📋 Nouvelle quête : ${quest.title}`);
+  } catch (err) {
+    showErrorBanner(`Quête impossible : ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✨ Générer une nouvelle quête';
   }
 });
 
@@ -179,19 +210,23 @@ const bridge = {
   dpad,
   isModalOpen,
   clearDpad,
-  openDialogue,
+  openDialogue: (npcInfo) => {
+    clearDpad();
+    dialogue.open(npcInfo);
+  },
+  openQuestBoard,
   showToast,
   setActiveScene(scene) { activeScene = scene; },
   onRegionEntered(region) {
     saveState.region = region.id;
-    persistSaveState(saveState);
+    persistSaveState();
     document.getElementById('hud-region').textContent = `${region.icon} ${region.name}`;
     audio.playBgm(region.bgm);
   },
   preloadVoices(items) {
     const el = document.getElementById('hud-voices');
     if (!getApiKey()) {
-      el.textContent = '🔊 Voix navigateur fr-FR';
+      el.textContent = '🔊 Voix fr-FR';
       return;
     }
     audio.preloadRegionVoices(items, (done, total) => {
@@ -223,6 +258,13 @@ document.querySelectorAll('.dpad-btn').forEach((btn) => {
 });
 document.getElementById('btn-action').addEventListener('click', () => activeScene?.tryInteract());
 
+// 📜 Running Dialogue Log button in HUD
+document.getElementById('btn-log').addEventListener('click', () => {
+  clearDpad();
+  audio.playSfx('blip');
+  dialogue.openLogModal();
+});
+
 // 🧪 Overworld Bag / Healing
 const bagModal = document.getElementById('bag-modal');
 document.getElementById('btn-bag').addEventListener('click', () => {
@@ -237,7 +279,7 @@ document.getElementById('btn-use-potion').addEventListener('click', () => {
   saveState.inventory.potion -= 1;
   const gained = Math.min(25, p.maxHp - p.hp);
   p.hp += gained;
-  persistSaveState(saveState);
+  persistSaveState();
   updateHud();
   audio.playSfx('heal');
   bagModal.classList.add('hidden');
@@ -251,7 +293,7 @@ document.getElementById('btn-use-ether').addEventListener('click', () => {
   saveState.inventory.ether -= 1;
   const gained = Math.min(15, p.maxMp - p.mp);
   p.mp += gained;
-  persistSaveState(saveState);
+  persistSaveState();
   updateHud();
   audio.playSfx('heal');
   bagModal.classList.add('hidden');
@@ -312,16 +354,16 @@ document.getElementById('btn-test-api').addEventListener('click', async () => {
   out.textContent = await runApiDiagnostics({ quality: saveState.settings.ttsQuality, audioManager: audio });
 });
 document.getElementById('select-tts-quality').addEventListener('change', (e) => {
-  saveState.settings.ttsQuality = e.target.value; audio.ttsQuality = e.target.value; persistSaveState(saveState);
+  saveState.settings.ttsQuality = e.target.value; audio.ttsQuality = e.target.value; persistSaveState();
 });
 document.getElementById('select-pace').addEventListener('change', (e) => {
-  saveState.linguistics.pace = e.target.value; persistSaveState(saveState);
+  saveState.linguistics.pace = e.target.value; persistSaveState();
 });
 document.getElementById('vol-bgm').addEventListener('input', (e) => {
-  const v = parseFloat(e.target.value); saveState.settings.bgmVolume = v; audio.setVolumes({ bgm: v }); persistSaveState(saveState);
+  const v = parseFloat(e.target.value); saveState.settings.bgmVolume = v; audio.setVolumes({ bgm: v }); persistSaveState();
 });
 document.getElementById('vol-voice').addEventListener('input', (e) => {
-  const v = parseFloat(e.target.value); saveState.settings.voiceVolume = v; audio.setVolumes({ voice: v }); persistSaveState(saveState);
+  const v = parseFloat(e.target.value); saveState.settings.voiceVolume = v; audio.setVolumes({ voice: v }); persistSaveState();
 });
 
 document.getElementById('btn-export-save').addEventListener('click', () => {
@@ -333,11 +375,11 @@ document.getElementById('input-import-file').addEventListener('change', async (e
   const file = e.target.files?.[0]; if (!file) return;
   try {
     Object.assign(saveState, createDefaultSave(), JSON.parse(await file.text()));
-    persistSaveState(saveState); updateHud(); showToast('📥 Sauvegarde importée !');
+    persistSaveState(); updateHud(); showToast('📥 Sauvegarde importée !');
   } catch (err) { showErrorBanner(`Import impossible : ${err.message}`); }
 });
 
-// Start Game (Unlocks Android Web Audio & Boots Phaser 4.3 World)
+// Start Game
 document.getElementById('btn-start-audio').addEventListener('click', async () => {
   try {
     await audio.unlockAudio();

@@ -1,4 +1,4 @@
-// Phase 1: Living SNES Overworld Scene (Phaser 4.3, Tiled JSON Maps, Animated Cast, Mobile + WASD, 800ms Portal Guard)
+// Phase 1+2: Living SNES Overworld Scene (Phaser 4.3, Tiled JSON Maps, Auto-Interact Tap-to-NPC, 800ms Portal Guard)
 
 export const REGIONS = {
   auberge: {
@@ -19,7 +19,7 @@ export const REGIONS = {
     bgm: 'village',
     defaultSpawn: { x: 15.5, y: 11.0, facing: 'down' },
     unlocked: true,
-    desc: 'Place pavée, fontaine centrale, forge de Mireille et herboristerie d\'Hélène.',
+    desc: "Place pavée, fontaine centrale, forge de Mireille et herboristerie d'Hélène.",
   },
   foret: {
     id: 'foret',
@@ -29,7 +29,7 @@ export const REGIONS = {
     bgm: 'foret',
     defaultSpawn: { x: 4.5, y: 11.0, facing: 'right' },
     unlocked: true,
-    desc: 'Sentiers boisés, ruines moussues et brume mystérieuse à l\'est.',
+    desc: "Sentiers boisés, ruines moussues et brume mystérieuse à l'est.",
   },
   port: { id: 'port', name: 'Le Port de Brume-Lac', icon: '⚓', unlocked: false, desc: 'Bientôt disponible (Phase 4)' },
   ruines: { id: 'ruines', name: 'Les Ruines de Val-Sombre', icon: '🏚️', unlocked: false, desc: 'Bientôt disponible (Phase 4)' },
@@ -38,36 +38,36 @@ export const REGIONS = {
 
 export const CAST = {
   gaspard: {
-    id: 'gaspard', name: 'Gaspard', role: 'Aubergiste', sprite: 'gaspard', voice: 'Charon', canRest: true,
+    id: 'gaspard', name: 'Gaspard', role: 'Aubergiste', sprite: 'gaspard', voice: 'Charon', canRest: true, interactRange: 48,
     greeting: "Bienvenue à l'Auberge du Griffon ! Si le voyage t'a fatigué, installe-toi près du feu ou prends une chambre pour te reposer.",
   },
   leo: {
-    id: 'leo', name: 'Léo', role: 'Barde', sprite: 'leo', voice: 'Puck',
+    id: 'leo', name: 'Léo', role: 'Barde', sprite: 'leo', voice: 'Puck', interactRange: 38,
     greeting: "Salut l'ami ! J'accorde mon luth pour chanter la légende du Serment Silencieux. On dit que la brume s'épaissit déjà vers la forêt.",
   },
   pipo: {
-    id: 'pipo', name: 'Pipo', role: 'Chat parlant', sprite: 'pipo', voice: 'Fenrir', isCat: true,
+    id: 'pipo', name: 'Pipo', role: 'Chat parlant', sprite: 'pipo', voice: 'Fenrir', isCat: true, interactRange: 36,
     greeting: "Miaou ! Ne me regarde pas comme ça, oui je parle français. Jette un œil dehors : la fontaine du village brille drôlement aujourd'hui.",
   },
   mireille: {
-    id: 'mireille', name: 'Mireille', role: 'Forgeronne', sprite: 'mireille', voice: 'Kore',
+    id: 'mireille', name: 'Mireille', role: 'Forgeronne', sprite: 'mireille', voice: 'Kore', interactRange: 38,
     greeting: "Hé, voyageur ! Mon enclume ne refroidit jamais. Dès que les monstres de la forêt approcheront, passe me voir pour forger une vraie lame.",
   },
   helene: {
-    id: 'helene', name: 'Hélène', role: 'Herboriste', sprite: 'helene', voice: 'Aoede',
+    id: 'helene', name: 'Hélène', role: 'Herboriste', sprite: 'helene', voice: 'Aoede', interactRange: 38,
     greeting: "Bonjour ! Je prépare des décoctions avec les herbes de la Forêt d'Émeraude. Pense toujours à garder une potion dans ton sac !",
   },
   sybille: {
-    id: 'sybille', name: 'Sybille', role: 'Érudite du village', sprite: 'sybille', voice: 'Leda',
+    id: 'sybille', name: 'Sybille', role: 'Érudite du village', sprite: 'sybille', voice: 'Leda', interactRange: 38,
     greeting: "As-tu remarqué les anciennes pierres à l'est du village ? Elles portent le même blason que celui gravé au-dessus de l'auberge.",
   },
   margot: {
-    id: 'margot', name: 'Capitaine Margot', role: 'Éclaireuse', sprite: 'margot', voice: 'Kore',
+    id: 'margot', name: 'Capitaine Margot', role: 'Éclaireuse', sprite: 'margot', voice: 'Orus', interactRange: 38,
     greeting: "Reste sur tes gardes ! Ces slimes ne sont qu'un début : la brume de Seigneur Malakor avance plus vite que prévu dans les sous-bois.",
   },
   quest_board: {
-    id: 'quest_board', name: 'Panneau de Quêtes', role: "Auberge du Griffon", voice: 'Aoede',
-    greeting: "Avis aux aventuriers : explorez La Place du Village et parlez à Capitaine Margot dans La Forêt d'Émeraude. (Quêtes dynamiques Gemini en Phase 2 !)",
+    id: 'quest_board', name: 'Panneau de Quêtes', role: "Auberge du Griffon", isQuestBoard: true, interactRange: 40,
+    greeting: "Panneau des quêtes de l'Auberge du Griffon.",
   },
 };
 
@@ -85,6 +85,9 @@ export function createWorldScene(bridge) {
       this.portalCooldownUntil = 0;
       this.isTransitioning = false;
       this.tapTarget = null;
+      this.pendingInteractTarget = null;
+      this.lastPos = { x: 0, y: 0 };
+      this.stuckMs = 0;
       this.facing = 'down';
       this.npcs = [];
       this.enemies = [];
@@ -98,6 +101,8 @@ export function createWorldScene(bridge) {
       this.spawnOverride = data.spawn || null;
       this.isTransitioning = false;
       this.tapTarget = null;
+      this.pendingInteractTarget = null;
+      this.stuckMs = 0;
     }
 
     preload() {
@@ -160,7 +165,6 @@ export function createWorldScene(bridge) {
       const region = REGIONS[this.regionId] || REGIONS.auberge;
       bridge.onRegionEntered(region);
 
-      // Build layered Tiled map
       const map = this.make.tilemap({ key: this.regionId });
       const tileset = map.addTilesetImage('griffon_tileset', 'griffon_tileset');
 
@@ -171,27 +175,24 @@ export function createWorldScene(bridge) {
 
       groundLayer.setDepth(0);
       propsLayer.setDepth(2);
-      canopyLayer.setDepth(20); // Overhead tree canopies render ABOVE hero!
+      canopyLayer.setDepth(20);
       colLayer.setVisible(false);
       colLayer.setCollisionByExclusion([-1, 0]);
 
       this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
-      // Spawn Hero well clear of doorways
       const sp = this.spawnOverride || region.defaultSpawn;
       this.facing = sp.facing || 'down';
       this.player = this.physics.add.sprite(sp.x * 16, sp.y * 16, 'hero', this.getIdleFrame(this.facing));
       this.player.setDepth(10);
       this.player.setCollideWorldBounds(true);
-      // Crisp foot-level hitbox so hero walks naturally behind tables/trees
       this.player.body.setSize(12, 10);
       this.player.body.setOffset(26, 34);
       this.physics.add.collider(this.player, colLayer);
 
-      // Destination marker for tap-to-walk
-      this.tapMarker = this.add.circle(0, 0, 5, 0xf2c96b, 0.55).setDepth(5).setVisible(false);
+      this.lastPos = { x: this.player.x, y: this.player.y };
+      this.tapMarker = this.add.circle(0, 0, 6, 0xf2c96b, 0.5).setDepth(5).setVisible(false);
 
-      // Spawn NPCs, Enemies, Interactables, Portals from Tiled triggers layer
       this.npcs = [];
       this.enemies = [];
       this.portals = [];
@@ -227,14 +228,20 @@ export function createWorldScene(bridge) {
 
           const label = this.add.text(cx, cy - 19, info.name, {
             fontFamily: 'Trebuchet MS, sans-serif', fontSize: '8px', color: '#f6f1dc',
-            backgroundColor: 'rgba(12,16,38,0.72)', padding: { x: 3, y: 1 },
+            backgroundColor: 'rgba(12,16,38,0.75)', padding: { x: 3, y: 1 },
           }).setOrigin(0.5).setDepth(25);
 
-          this.npcs.push({ id: npcId, info, sprite, label, homeX: cx, homeY: cy });
+          this.npcs.push({ id: npcId, info, sprite, label, x: cx, y: cy });
         } else if (obj.type === 'interactable') {
           const interactId = getProp(obj, 'interactId');
           const info = CAST[interactId];
-          if (info) this.interactables.push({ id: interactId, info, x: cx, y: cy });
+          if (info) {
+            this.add.text(cx, cy - 14, '📋 Quêtes', {
+              fontFamily: 'Trebuchet MS, sans-serif', fontSize: '7px', color: '#f2c96b',
+              backgroundColor: 'rgba(12,16,38,0.75)', padding: { x: 2, y: 1 },
+            }).setOrigin(0.5).setDepth(25);
+            this.interactables.push({ id: interactId, info, x: cx, y: cy });
+          }
         } else if (obj.type === 'enemy') {
           const sprite = this.physics.add.sprite(cx, cy, 'slime', 0);
           sprite.setDepth(9);
@@ -254,49 +261,67 @@ export function createWorldScene(bridge) {
         }
       }
 
-      // Atmospheric touches per region
       this.spawnAtmosphere(map);
 
-      // Camera & crisp pixel zoom
       this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
       this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
       this.applyResponsiveZoom();
       this.scale.on('resize', () => this.applyResponsiveZoom());
       this.cameras.main.fadeIn(260, 10, 12, 28);
 
-      // NON-NEGOTIABLE: 800ms portal cooldown + cleared input on room entry
+      // Non-negotiable: 800ms portal cooldown + cleared input on room entry
       this.portalCooldownUntil = this.time.now + 800;
       bridge.clearDpad();
 
-      // Keyboard controls
       this.cursors = this.input.keyboard.createCursorKeys();
       this.wasd = this.input.keyboard.addKeys('W,A,S,D,E,SPACE,ENTER');
       this.input.keyboard.on('keydown-E', () => this.tryInteract());
       this.input.keyboard.on('keydown-SPACE', () => this.tryInteract());
 
-      // Tap-to-walk (or tap directly on an NPC to talk!)
+      // Smart Tap-to-Walk & Auto-Interact Tap-to-NPC (Fixes walking into NPCs without talking!)
       this.input.on('pointerdown', (pointer) => {
-        if (bridge.isModalOpen()) return;
+        if (bridge.isModalOpen() || this.isTransitioning) return;
         const wx = pointer.worldX;
         const wy = pointer.worldY;
+        this.stuckMs = 0;
 
-        // Check if player tapped directly on an NPC
-        for (const npc of this.npcs) {
-          if (window.Phaser.Math.Distance.Between(wx, wy, npc.sprite.x, npc.sprite.y) < 22) {
-            if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, npc.sprite.x, npc.sprite.y) < 42) {
-              this.interactWith(npc);
+        // 1. Did player tap an NPC or Quest Board?
+        const allTargets = [...this.npcs, ...this.interactables];
+        for (const t of allTargets) {
+          const tx = t.sprite ? t.sprite.x : t.x;
+          const ty = t.sprite ? t.sprite.y : t.y;
+          if (window.Phaser.Math.Distance.Between(wx, wy, tx, ty) < 26) {
+            const reach = t.info.interactRange || 38;
+            if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, tx, ty) <= reach) {
+              this.interactWith(t);
               return;
             }
+            // Walk up to the character and AUTO-INTERACT on arrival!
+            this.pendingInteractTarget = t;
+            this.tapTarget = { x: tx, y: ty + (t.id === 'gaspard' ? 30 : 12) };
+            this.tapMarker.setPosition(tx, ty).setFillStyle(0x7bff9e, 0.55).setVisible(true);
+            return;
           }
         }
+
+        // 2. Did player tap a Slime?
+        for (const en of this.enemies) {
+          if (window.Phaser.Math.Distance.Between(wx, wy, en.sprite.x, en.sprite.y) < 24) {
+            bridge.showToast('⚔️ Slime Émeraude — Le combat tactique arrive juste après dans la Phase 3 !');
+            bridge.audio.playSfx('blip');
+            return;
+          }
+        }
+
+        // 3. Regular tap-to-walk on ground
+        this.pendingInteractTarget = null;
         this.tapTarget = { x: wx, y: wy };
-        this.tapMarker.setPosition(wx, wy).setVisible(true);
+        this.tapMarker.setPosition(wx, wy).setFillStyle(0xf2c96b, 0.5).setVisible(true);
       });
 
-      // Register bridge hooks for external UI actions (A button, Inn Rest, Healing numbers, Fast Travel)
       bridge.setActiveScene(this);
 
-      // Preload voices for NPCs in this region
+      // Proactively preload distinct character voices for this region (greeting clips)
       const preloadItems = this.npcs.map((n) => ({ text: n.info.greeting, voiceName: n.info.voice }));
       bridge.preloadVoices(preloadItems);
     }
@@ -341,7 +366,6 @@ export function createWorldScene(bridge) {
     }
 
     getNpcFrame(dir) {
-      // Mana Seed npc sheets: row 0=down, 1=right, 2=up, 3=left (4 cols per row)
       return { down: 0, right: 4, up: 8, left: 12 }[dir] ?? 0;
     }
 
@@ -359,6 +383,7 @@ export function createWorldScene(bridge) {
     playInnRestFade(onMidpoint) {
       this.isTransitioning = true;
       this.tapTarget = null;
+      this.pendingInteractTarget = null;
       this.player.setVelocity(0, 0);
       this.cameras.main.fadeOut(450, 6, 8, 22);
       this.time.delayedCall(520, () => {
@@ -375,6 +400,7 @@ export function createWorldScene(bridge) {
       if (this.isTransitioning || !REGIONS[targetMap]?.unlocked) return;
       this.isTransitioning = true;
       this.tapTarget = null;
+      this.pendingInteractTarget = null;
       this.player.setVelocity(0, 0);
       bridge.clearDpad();
       bridge.audio.playSfx('portal');
@@ -386,24 +412,35 @@ export function createWorldScene(bridge) {
 
     interactWith(target) {
       this.tapTarget = null;
+      this.pendingInteractTarget = null;
       this.tapMarker.setVisible(false);
       this.player.setVelocity(0, 0);
+      this.player.anims.stop();
 
-      // Face each other!
+      const tx = target.sprite ? target.sprite.x : target.x;
+      const ty = target.sprite ? target.sprite.y : target.y;
+      const dx = tx - this.player.x;
+      const dy = ty - this.player.y;
+      this.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      this.player.setFrame(this.getIdleFrame(this.facing));
+
       if (target.sprite && !target.info.isCat) {
-        const dx = this.player.x - target.sprite.x;
-        const dy = this.player.y - target.sprite.y;
-        const npcDir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+        const npcDir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'left' : 'right') : (dy > 0 ? 'up' : 'down');
         target.sprite.setFrame(this.getNpcFrame(npcDir));
       }
-      bridge.openDialogue(target.info);
+
+      if (target.info.isQuestBoard) {
+        bridge.openQuestBoard();
+      } else {
+        bridge.openDialogue(target.info);
+      }
     }
 
     tryInteract() {
       if (bridge.isModalOpen() || this.isTransitioning) return;
       if (this.nearestTarget) {
         if (this.nearestTarget.isEnemy) {
-          bridge.showToast('⚔️ Slime Émeraude — Combats tactiques en français prêts en Phase 3 !');
+          bridge.showToast('⚔️ Slime Émeraude — Le combat tactique arrive juste après dans la Phase 3 !');
           bridge.audio.playSfx('blip');
         } else {
           this.interactWith(this.nearestTarget);
@@ -411,7 +448,7 @@ export function createWorldScene(bridge) {
       }
     }
 
-    update() {
+    update(_, delta) {
       if (this.isTransitioning || bridge.isModalOpen()) {
         this.player.setVelocity(0, 0);
         this.player.anims.stop();
@@ -419,7 +456,19 @@ export function createWorldScene(bridge) {
         return;
       }
 
-      const speed = 78;
+      // Check auto-interact arrival BEFORE moving
+      if (this.pendingInteractTarget) {
+        const t = this.pendingInteractTarget;
+        const tx = t.sprite ? t.sprite.x : t.x;
+        const ty = t.sprite ? t.sprite.y : t.y;
+        const reach = t.info.interactRange || 38;
+        if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, tx, ty) <= reach) {
+          this.interactWith(t);
+          return;
+        }
+      }
+
+      const speed = 82;
       let vx = 0, vy = 0;
       const dpad = bridge.dpad;
 
@@ -430,19 +479,55 @@ export function createWorldScene(bridge) {
 
       if (vx !== 0 || vy !== 0) {
         this.tapTarget = null;
+        this.pendingInteractTarget = null;
         this.tapMarker.setVisible(false);
+        this.stuckMs = 0;
       } else if (this.tapTarget) {
-        const dx = this.tapTarget.x - this.player.x;
-        const dy = this.tapTarget.y - this.player.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 6) {
-          this.tapTarget = null;
-          this.tapMarker.setVisible(false);
+        // Stuck detection so hero NEVER pushes endlessly into a wall, counter, or NPC!
+        const moved = Math.hypot(this.player.x - this.lastPos.x, this.player.y - this.lastPos.y);
+        if (moved < 0.35) {
+          this.stuckMs += delta;
         } else {
-          vx = dx / dist;
-          vy = dy / dist;
+          this.stuckMs = 0;
+        }
+
+        if (this.stuckMs > 220) {
+          const pending = this.pendingInteractTarget;
+          this.tapTarget = null;
+          this.pendingInteractTarget = null;
+          this.tapMarker.setVisible(false);
+          this.stuckMs = 0;
+          // If blocked near the NPC we tapped (e.g. Gaspard's counter), go ahead and talk!
+          if (pending) {
+            const tx = pending.sprite ? pending.sprite.x : pending.x;
+            const ty = pending.sprite ? pending.sprite.y : pending.y;
+            if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, tx, ty) <= 60) {
+              this.interactWith(pending);
+              return;
+            }
+          }
+        } else {
+          const dx = this.tapTarget.x - this.player.x;
+          const dy = this.tapTarget.y - this.player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 6) {
+            const pending = this.pendingInteractTarget;
+            this.tapTarget = null;
+            this.pendingInteractTarget = null;
+            this.tapMarker.setVisible(false);
+            if (pending) {
+              this.interactWith(pending);
+              return;
+            }
+          } else {
+            vx = dx / dist;
+            vy = dy / dist;
+          }
         }
       }
+
+      this.lastPos.x = this.player.x;
+      this.lastPos.y = this.player.y;
 
       if (vx !== 0 || vy !== 0) {
         const len = Math.hypot(vx, vy);
@@ -465,20 +550,22 @@ export function createWorldScene(bridge) {
         }
       }
 
-      // Find nearest interactable NPC / Quest Board / Enemy for A button highlight
+      // Highlight nearest interactable for A button
       let best = null;
-      let bestDist = 36;
+      let bestDist = 48;
       for (const npc of this.npcs) {
+        const limit = npc.info.interactRange || 38;
         const d = window.Phaser.Math.Distance.Between(this.player.x, this.player.y, npc.sprite.x, npc.sprite.y);
-        if (d < bestDist) { bestDist = d; best = npc; }
+        if (d <= limit && d < bestDist) { bestDist = d; best = npc; }
       }
       for (const inter of this.interactables) {
+        const limit = inter.info.interactRange || 40;
         const d = window.Phaser.Math.Distance.Between(this.player.x, this.player.y, inter.x, inter.y);
-        if (d < bestDist) { bestDist = d; best = inter; }
+        if (d <= limit && d < bestDist) { bestDist = d; best = inter; }
       }
       for (const en of this.enemies) {
         const d = window.Phaser.Math.Distance.Between(this.player.x, this.player.y, en.sprite.x, en.sprite.y);
-        if (d < 28) { bestDist = d; best = { isEnemy: true, info: { name: en.name } }; }
+        if (d < 28 && d < bestDist) { bestDist = d; best = { isEnemy: true, info: { name: en.name } }; }
       }
 
       if (best !== this.nearestTarget) {
