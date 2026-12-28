@@ -10,17 +10,38 @@
   <title>L'Auberge du Griffon : Le Serment Silencieux</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
+  <script type="importmap">
+  {
+    "imports": {
+      "./src/api.js": "./src/api.js?v=3",
+      "./src/audio.js": "./src/audio.js?v=3",
+      "./src/vocab.js": "./src/vocab.js?v=3",
+      "./src/dialogue.js": "./src/dialogue.js?v=3",
+      "./src/world.js": "./src/world.js?v=3"
+    }
+  }
+  </script>
+  <script>
+    window.__GRIFFON_BOOTED__ = false;
+    window.__showEarlyError__ = function(msg) {
+      var banner = document.getElementById('error-banner');
+      var txt = document.getElementById('error-banner-text');
+      var hint = document.getElementById('boot-status');
+      if (txt && banner) { txt.textContent = '⚠️ ' + msg; banner.classList.remove('hidden'); }
+      if (hint) { hint.textContent = '❌ ' + msg; hint.style.color = '#ff9aa8'; }
+    };
+    window.addEventListener('error', function(e) { window.__showEarlyError__(e.message || 'Erreur au chargement'); });
+    window.addEventListener('unhandledrejection', function(e) { window.__showEarlyError__((e.reason && e.reason.message) || String(e.reason || 'Erreur asynchrone')); });
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js" defer></script>
 </head>
 <body>
-  <!-- Global Visible Error Banner -->
   <div id="error-banner" class="error-banner hidden" role="alert">
     <span id="error-banner-text"></span>
     <button id="error-banner-close" class="btn-mini" aria-label="Fermer">✕</button>
   </div>
 
-  <!-- Main Phaser 4.3 Canvas -->
   <div id="game-container" aria-label="Monde 16-bit"></div>
 
   <!-- Top SNES HUD Bar -->
@@ -44,16 +65,17 @@
           </div>
         </div>
       </div>
-      <span id="hud-voices" class="hud-pill hud-pill-muted">🔊 Voix prêtes</span>
+      <span id="hud-voices" class="hud-pill hud-pill-muted">🔊 Voix…</span>
     </div>
     <div class="hud-right">
-      <button id="btn-map" class="hud-btn" title="Carte du monde">🗺️</button>
-      <button id="btn-bag" class="hud-btn" title="Sac &amp; Soins">🧪</button>
+      <button id="btn-map" class="hud-btn" title="Carte">🗺️</button>
+      <button id="btn-bag" class="hud-btn" title="Sac">🧪</button>
+      <button id="btn-log" class="hud-btn" title="Journal &amp; Mots">📜</button>
       <button id="btn-settings" class="hud-btn hud-btn-accent" title="Réglages">⚙️</button>
     </div>
   </header>
 
-  <!-- On-Screen SNES Mobile Touch Controls -->
+  <!-- Mobile SNES Touch Controls -->
   <div id="touch-controls" class="touch-controls hidden">
     <div class="dpad" aria-label="Croix directionnelle">
       <button class="dpad-btn dpad-up" data-dir="up" aria-label="Haut">▲</button>
@@ -70,43 +92,100 @@
     </div>
   </div>
 
-  <!-- SNES Dialogue Box Overlay (Audio-First Preview in Phase 1, full Gemini in Phase 2) -->
+  <!-- Phase 2 Smart SNES Dialogue Box -->
   <section id="dialogue-box" class="dialogue-wrap hidden" role="dialog" aria-live="polite">
     <div class="snes-panel dialogue-card">
       <div class="dialogue-top">
-        <div>
-          <strong id="dlg-speaker" class="dlg-speaker">Gaspard</strong>
-          <span id="dlg-role" class="dlg-role">Aubergiste</span>
+        <div class="dlg-meta">
+          <div>
+            <strong id="dlg-speaker" class="dlg-speaker">Gaspard</strong>
+            <span id="dlg-role" class="dlg-role">Aubergiste</span>
+          </div>
+          <div class="dlg-badges">
+            <span id="dlg-voice-badge" class="micro-pill">✨ Gemini TTS</span>
+            <span id="dlg-tier-badge" class="micro-pill micro-pill-gold">Palier 1 · 0 XP</span>
+          </div>
         </div>
         <div class="dlg-audio-btns">
           <button id="btn-dlg-replay" class="btn-mini" title="Réécouter (1x)">🔊</button>
           <button id="btn-dlg-slow" class="btn-mini" title="Lent (0.8x)">🐢</button>
-          <button id="btn-dlg-reveal" class="btn-mini" title="Afficher/Masquer le texte">👁️</button>
+          <button id="btn-dlg-reveal" class="btn-mini" title="Afficher/Masquer le français">👁️</button>
+          <button id="btn-dlg-log" class="btn-mini" title="Journal des dialogues">📜</button>
           <button id="btn-dlg-close" class="btn-mini" title="Fermer">✕</button>
         </div>
       </div>
-      <p id="dlg-text" class="dlg-text dlg-hidden-text">🎧 Écoutez d'abord… (touchez 👁️ pour révéler le français)</p>
+      <div id="dlg-feedback" class="dlg-feedback hidden"></div>
+      <div id="dlg-text" class="dlg-text dlg-hidden-text">🎧 Écoutez d'abord… (touchez ici ou 👁️ pour révéler le français)</div>
       <div id="dlg-actions" class="dlg-actions"></div>
     </div>
   </section>
 
-  <!-- Title / Audio Unlock Overlay -->
+  <!-- Title Screen -->
   <section id="title-overlay" class="overlay-screen">
     <div class="snes-panel title-card">
-      <div class="crest-badge">⚔️ PHASE 1 — MONDE 16-BIT VIVANT</div>
+      <div class="crest-badge">⚔️ PHASE 2 — DIALOGUES VIVANTS &amp; IMMERSION</div>
       <h1 class="game-title">L'Auberge du Griffon</h1>
       <p class="game-subtitle">Le Serment Silencieux</p>
       <p class="title-desc">
-        Explorez l'Auberge, la Place du Village et la Forêt d'Émeraude en pixel art 16-bit avec musique SNES et voix françaises.
+        Dialogues Gemini adaptatifs, voix françaises distinctes, définitions au toucher (y compris expressions idiomatiques) et répétition espacée organique.
       </p>
       <button id="btn-start-audio" class="snes-btn snes-btn-primary">
         ▶ Toucher pour commencer
       </button>
-      <p class="tiny-hint">Touchez la carte ou utilisez la croix / WASD pour explorer</p>
+      <p class="tiny-hint">Touchez un personnage pour marcher jusqu'à lui et lui parler</p>
+      <p id="boot-status" class="tiny-hint" style="color:#f2c96b;">⏳ Chargement du jeu…</p>
     </div>
   </section>
 
-  <!-- 🧪 Sac (Overworld Healing Modal) -->
+  <!-- Tap-Any-Word Lookup Popover (Highest z-index so it works over Dialogue & Log) -->
+  <div id="vocab-popover-backdrop" class="modal-backdrop vocab-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="snes-panel vocab-card">
+      <div class="vocab-head">
+        <div>
+          <strong id="vocab-term" class="vocab-term">jeter un œil</strong>
+          <div id="vocab-lemma" class="vocab-lemma">jeter un œil · idiom</div>
+        </div>
+        <div class="dlg-audio-btns">
+          <button id="btn-vocab-speak" class="btn-mini" title="Prononcer">🔊</button>
+          <button id="btn-close-vocab" class="btn-mini" title="Fermer">✕</button>
+        </div>
+      </div>
+      <div id="vocab-def" class="vocab-def">to take a quick look</div>
+      <div id="vocab-note" class="vocab-note"></div>
+      <div id="vocab-flag-status" class="vocab-flag"></div>
+    </div>
+  </div>
+
+  <!-- 📜 Running Dialogue Log & Tracked Vocabulary Modal -->
+  <div id="log-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="snes-panel modal-card">
+      <div class="modal-header">
+        <h2>📜 Journal &amp; Vocabulaire</h2>
+        <button id="btn-close-log" class="btn-mini">✕</button>
+      </div>
+      <div class="tab-bar">
+        <button id="tab-log-history" class="snes-btn snes-btn-primary">💬 Historique</button>
+        <button id="tab-log-vocab" class="snes-btn">📌 Mots suivis</button>
+      </div>
+      <div class="modal-body" id="log-body"></div>
+    </div>
+  </div>
+
+  <!-- 📋 Tavern Dynamic Quest Board Modal -->
+  <div id="quest-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="snes-panel modal-card">
+      <div class="modal-header">
+        <h2>📋 Panneau de Quêtes</h2>
+        <button id="btn-close-quest" class="btn-mini">✕</button>
+      </div>
+      <div class="modal-body">
+        <button id="btn-new-quest" class="snes-btn snes-btn-primary">✨ Générer une nouvelle quête</button>
+        <div id="quest-list" class="quest-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🧪 Sac (Overworld Healing) -->
   <div id="bag-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
@@ -129,12 +208,12 @@
           </div>
           <button id="btn-use-ether" class="snes-btn">Boire</button>
         </div>
-        <p class="tiny-hint" style="text-align:left;margin-top:4px;">Astuce : Parlez à Gaspard au comptoir de l'Auberge pour vous reposer gratuitement et restaurer 100% PV/PM.</p>
+        <p class="tiny-hint" style="text-align:left;margin-top:4px;">Astuce : Parlez à Gaspard à l'Auberge pour vous reposer gratuitement et restaurer 100% PV/PM.</p>
       </div>
     </div>
   </div>
 
-  <!-- 🗺️ Carte (Fast-Travel Modal) -->
+  <!-- 🗺️ Carte (Fast-Travel) -->
   <div id="map-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
@@ -145,7 +224,7 @@
     </div>
   </div>
 
-  <!-- ⚙️ Réglages Modal -->
+  <!-- ⚙️ Réglages -->
   <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="snes-panel modal-card">
       <div class="modal-header">
@@ -193,7 +272,7 @@
         <hr class="snes-divider" />
 
         <div class="field-group">
-          <label>Sauvegarde locale (v1)</label>
+          <label>Sauvegarde locale (v2)</label>
           <div class="btn-row">
             <button id="btn-export-save" class="snes-btn" type="button">📤 Exporter JSON</button>
             <button id="btn-import-save" class="snes-btn" type="button">📥 Importer JSON</button>
@@ -204,9 +283,41 @@
     </div>
   </div>
 
-  <!-- Toast Banner -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module">
+    const statusEl = document.getElementById('boot-status');
+    const btn = document.getElementById('btn-start-audio');
+    import('./src/main.js?v=3')
+      .then(() => {
+        window.__GRIFFON_BOOTED__ = true;
+        if (statusEl) {
+          statusEl.textContent = '✅ Phase 2 prête ! Touchez le bouton ci-dessus.';
+          statusEl.style.color = '#7bff9e';
+        }
+      })
+      .catch(async (err) => {
+        const checks = ['./src/main.js?v=3', './src/api.js?v=3', './src/audio.js?v=3', './src/vocab.js?v=3', './src/dialogue.js?v=3', './src/world.js?v=3'];
+        const missing = [];
+        for (const url of checks) {
+          try {
+            const r = await fetch(url, { cache: 'no-store' });
+            if (!r.ok) missing.push(url.split('?')[0] + ' (' + r.status + ')');
+          } catch (_) {
+            missing.push(url.split('?')[0] + ' (réseau)');
+          }
+        }
+        const detail = missing.length
+          ? 'Fichiers introuvables : ' + missing.join(', ')
+          : (err && err.message ? err.message : String(err));
+        window.__showEarlyError__('Module non chargé — ' + detail);
+      });
+
+    btn.addEventListener('click', () => {
+      if (!window.__GRIFFON_BOOTED__) {
+        window.__showEarlyError__('Le jeu finit de charger… vérifiez l\'erreur ci-dessus si cela persiste.');
+      }
+    });
+  </script>
 </body>
 </html>
