@@ -112,7 +112,7 @@ export async function runApiDiagnostics({ quality = 'fast', audioManager = null 
   try {
     const res = await generateStructuredJson({
       systemInstruction: 'Réponds uniquement en JSON valide.',
-      prompt: 'Retourne {"ok": true, "greeting": "Bienvenue à l'Auberge du Griffon !"}',
+      prompt: 'Retourne {"ok": true, "greeting": "Bienvenue à l\'Auberge du Griffon !"}',
       temperature: 0.1,
     });
     report.push(`✅ Texte OK — ${res.model} (${res.latencyMs} ms)`);
