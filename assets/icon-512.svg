@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="22" fill="#14182e"/>
+  <rect x="8" y="8" width="112" height="112" rx="16" fill="none" stroke="#f2c96b" stroke-width="5"/>
+  <rect x="15" y="15" width="98" height="98" rx="11" fill="none" stroke="#7c8cc4" stroke-width="2"/>
+  <text x="64" y="74" text-anchor="middle" font-size="52" font-family="serif" fill="#f2c96b">⚔️</text>
+  <text x="64" y="104" text-anchor="middle" font-size="14" font-family="monospace" font-weight="bold" fill="#f6f1dc">GRIFFON</text>
+</svg>
