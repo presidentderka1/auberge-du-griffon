@@ -445,3 +445,21 @@ input[type="password"], input[type="text"], select {
 .choice-best { border-color: #6bff9c !important; background: linear-gradient(180deg, #257a49, #154a2b) !important; opacity: 1 !important; }
 .choice-partial { border-color: #ffd86b !important; background: linear-gradient(180deg, #9a7420, #5e440d) !important; opacity: 1 !important; }
 .choice-nonsense { border-color: #ff8c9a !important; background: linear-gradient(180deg, #962738, #591420) !important; opacity: 1 !important; }
+
+/* Phase 5: Relationship, Listening Streak & Cloud TTS Safety Meter */
+.micro-pill-heart { border-color: #ff9ec4; color: #ffd4e6; }
+.micro-pill-streak { border-color: #ffae42; color: #ffe89e; background: rgba(110, 56, 8, 0.72); }
+.cloud-meter-box {
+  padding: 9px 11px; border-radius: 8px;
+  background: rgba(8, 12, 30, 0.72); border: 1px solid #4c62b5;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.cloud-meter-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 0.76rem; color: #cfe6ff; font-family: var(--font-mono);
+}
+.cap-toggle-row {
+  display: flex; align-items: center; gap: 7px; font-size: 0.74rem; color: var(--snes-muted);
+  cursor: pointer; font-weight: 400;
+}
+.cap-toggle-row input { width: 16px; height: 16px; min-height: 16px; accent-color: var(--snes-gold); }

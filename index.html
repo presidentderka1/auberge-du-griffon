@@ -10,16 +10,16 @@
   <title>L'Auberge du Griffon : Le Serment Silencieux</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
-  <link rel="stylesheet" href="./styles.css?v=11" />
+  <link rel="stylesheet" href="./styles.css?v=12" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=11",
-      "./src/audio.js": "./src/audio.js?v=11",
-      "./src/vocab.js": "./src/vocab.js?v=11",
-      "./src/dialogue.js": "./src/dialogue.js?v=11",
-      "./src/combat.js": "./src/combat.js?v=11",
-      "./src/world.js": "./src/world.js?v=11"
+      "./src/api.js": "./src/api.js?v=12",
+      "./src/audio.js": "./src/audio.js?v=12",
+      "./src/vocab.js": "./src/vocab.js?v=12",
+      "./src/dialogue.js": "./src/dialogue.js?v=12",
+      "./src/combat.js": "./src/combat.js?v=12",
+      "./src/world.js": "./src/world.js?v=12"
     }
   }
   </script>
@@ -149,8 +149,10 @@
             <span id="dlg-role" class="dlg-role">Aubergiste</span>
           </div>
           <div class="dlg-badges">
-            <span id="dlg-voice-badge" class="micro-pill">✨ Gemini TTS</span>
+            <span id="dlg-voice-badge" class="micro-pill">☁️ Chirp3</span>
             <span id="dlg-tier-badge" class="micro-pill micro-pill-gold">Palier 1 · 0 XP</span>
+            <span id="dlg-rel-badge" class="micro-pill micro-pill-heart">🤍🤍🤍 Inconnu</span>
+            <span id="dlg-streak-badge" class="micro-pill micro-pill-streak hidden">🎧 ×1</span>
           </div>
         </div>
         <div class="dlg-audio-btns">
@@ -275,6 +277,9 @@
           </div>
           <button id="btn-use-ether" class="snes-btn">Boire</button>
         </div>
+        <hr class="snes-divider" />
+        <div class="bag-stats" id="bag-relics-title">🏺 Reliques &amp; Trésors (0/6)</div>
+        <div id="bag-relics-list" class="quest-list"></div>
       </div>
     </div>
   </div>
@@ -322,6 +327,17 @@
         <div class="field-group">
           <label for="input-cloud-tts-key">Clé Google Cloud TTS (optionnel — laissez vide pour réutiliser votre clé Gemini si activée sur le même projet)</label>
           <input id="input-cloud-tts-key" type="password" placeholder="Optionnel : AIzaSy... (même projet = laisser vide)" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="cloud-meter-box">
+          <div class="cloud-meter-head">
+            <span id="cloud-tts-usage-text">☁️ Chirp 3: HD : 0 / 900 000 car. (0.0%)</span>
+            <button id="btn-reset-cloud-usage" class="btn-mini" type="button" title="Remettre à zéro (local)">↺</button>
+          </div>
+          <div class="bar-track"><div id="cloud-tts-usage-fill" class="bar-fill" style="width:0%;background:linear-gradient(90deg,#43b5ff,#6bff9c);"></div></div>
+          <label class="cap-toggle-row">
+            <input id="chk-cloud-cap" type="checkbox" checked />
+            <span>Coupure auto à 900 000 car./mois (marge de 100k sous le gratuit de 1M) → voix appareil</span>
+          </label>
         </div>
         <div class="field-group">
           <label for="select-tts-quality">Modèle Gemini TTS (si mode Gemini choisi)</label>
@@ -390,16 +406,16 @@
 
   <script type="module">
     const statusEl = document.getElementById('boot-status');
-    import('./src/main.js?v=11')
+    import('./src/main.js?v=12')
       .then(() => {
         window.__GRIFFON_BOOTED__ = true;
         if (statusEl) {
-          statusEl.textContent = '✅ Phase 4.3.1 (Voix H/F corrigées + Mémé 🦥) prête ! Choisissez un profil ci-dessus.';
+          statusEl.textContent = '✅ Phase 5 (A* + Reliques + Amitié + Séries + Compteur TTS) prête ! Choisissez un profil ci-dessus.';
           statusEl.style.color = '#7bff9e';
         }
       })
       .catch(async (err) => {
-        const checks = ['./src/main.js?v=11', './src/api.js?v=11', './src/audio.js?v=11', './src/vocab.js?v=11', './src/dialogue.js?v=11', './src/combat.js?v=11', './src/world.js?v=11'];
+        const checks = ['./src/main.js?v=12', './src/api.js?v=12', './src/audio.js?v=12', './src/vocab.js?v=12', './src/dialogue.js?v=12', './src/combat.js?v=12', './src/world.js?v=12'];
         const missing = [];
         for (const url of checks) {
           try {
