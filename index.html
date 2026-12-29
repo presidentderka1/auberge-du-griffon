@@ -10,16 +10,16 @@
   <title>L'Auberge du Griffon : Le Serment Silencieux</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=4",
-      "./src/audio.js": "./src/audio.js?v=4",
-      "./src/vocab.js": "./src/vocab.js?v=4",
-      "./src/dialogue.js": "./src/dialogue.js?v=4",
-      "./src/combat.js": "./src/combat.js?v=4",
-      "./src/world.js": "./src/world.js?v=4"
+      "./src/api.js": "./src/api.js?v=5",
+      "./src/audio.js": "./src/audio.js?v=5",
+      "./src/vocab.js": "./src/vocab.js?v=5",
+      "./src/dialogue.js": "./src/dialogue.js?v=5",
+      "./src/combat.js": "./src/combat.js?v=5",
+      "./src/world.js": "./src/world.js?v=5"
     }
   }
   </script>
@@ -349,16 +349,16 @@
   <script type="module">
     const statusEl = document.getElementById('boot-status');
     const btn = document.getElementById('btn-start-audio');
-    import('./src/main.js?v=4')
+    import('./src/main.js?v=5')
       .then(() => {
         window.__GRIFFON_BOOTED__ = true;
         if (statusEl) {
-          statusEl.textContent = '✅ Phase 3 prête ! Touchez le bouton ci-dessus.';
+          statusEl.textContent = '✅ Phase 3.1 (Correctifs) prête ! Touchez le bouton ci-dessus.';
           statusEl.style.color = '#7bff9e';
         }
       })
       .catch(async (err) => {
-        const checks = ['./src/main.js?v=4', './src/api.js?v=4', './src/audio.js?v=4', './src/vocab.js?v=4', './src/dialogue.js?v=4', './src/combat.js?v=4', './src/world.js?v=4'];
+        const checks = ['./src/main.js?v=5', './src/api.js?v=5', './src/audio.js?v=5', './src/vocab.js?v=5', './src/dialogue.js?v=5', './src/combat.js?v=5', './src/world.js?v=5'];
         const missing = [];
         for (const url of checks) {
           try {
