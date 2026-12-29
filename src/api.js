@@ -280,6 +280,7 @@ export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality =
 export async function synthesizeCloudTts({
   text,
   cloudVoice = 'fr-FR-Chirp3-HD-Aoede',
+  gender = 'FEMALE',
   pitch = 0.0,
   speakingRate = 1.0,
   timeoutMs = 5500,
@@ -290,12 +291,14 @@ export async function synthesizeCloudTts({
   const cleanText = String(text || '').trim();
   if (!cleanText) throw new Error('Texte vide.');
 
+  const ssmlGender = gender === 'MALE' ? 'MALE' : 'FEMALE';
   const start = performance.now();
+
   const makeRequest = async (voiceName) => {
     const isChirp = Boolean(voiceName && voiceName.includes('Chirp3-HD'));
     const voiceObj = voiceName
-      ? { languageCode: 'fr-FR', name: voiceName }
-      : { languageCode: 'fr-FR' };
+      ? { languageCode: 'fr-FR', name: voiceName, ssmlGender }
+      : { languageCode: 'fr-FR', ssmlGender };
     // Chirp 3: HD voices do NOT support pitch adjustments (sending pitch causes HTTP 400!)
     const audioConfig = {
       audioEncoding: 'MP3',
@@ -322,13 +325,20 @@ export async function synthesizeCloudTts({
     return { ok: res.ok, status: res.status, payload };
   };
 
-  let resp = await makeRequest(cloudVoice);
-  // If a specific Chirp 3 HD voice name isn't available, fall back cleanly to fr-FR-Chirp3-HD-Aoede, then default fr-FR
-  if (!resp.ok && resp.status === 400 && cloudVoice !== 'fr-FR-Chirp3-HD-Aoede') {
-    resp = await makeRequest('fr-FR-Chirp3-HD-Aoede');
-  }
-  if (!resp.ok && resp.status === 400) {
-    resp = await makeRequest(null);
+  // Strictly gender-matched fallback chain (bearded men NEVER fall back to a female voice!)
+  const fallbackChain =
+    ssmlGender === 'MALE'
+      ? [cloudVoice, 'fr-FR-Chirp3-HD-Charon', 'fr-FR-Neural2-D', null]
+      : [cloudVoice, 'fr-FR-Chirp3-HD-Aoede', 'fr-FR-Neural2-A', null];
+
+  const tried = new Set();
+  let resp = { ok: false, status: 400, payload: {} };
+  for (const candidate of fallbackChain) {
+    const key = candidate || '__default__';
+    if (tried.has(key)) continue;
+    tried.add(key);
+    resp = await makeRequest(candidate);
+    if (resp.ok || (resp.status !== 400 && resp.status !== 404)) break;
   }
 
   if (!resp.ok) {
@@ -491,6 +501,7 @@ export async function runApiDiagnostics({ quality = 'fast', voiceEngine = 'cloud
       const tts = await synthesizeCloudTts({
         text: "Bienvenue à l'Auberge du Griffon ! Les voix rapides sont prêtes.",
         cloudVoice: 'fr-FR-Chirp3-HD-Charon',
+        gender: 'MALE',
         speakingRate: 1.0,
       });
       report.push(`✅ Cloud TTS OK — ${tts.model} (${tts.latencyMs} ms, MP3)`);

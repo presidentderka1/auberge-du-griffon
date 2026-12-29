@@ -16,17 +16,19 @@ export const BGM_TRACKS = {
 };
 
 export const VOICE_PROFILES = {
-  Charon:       { gemini: 'Charon',       cloud: 'fr-FR-Chirp3-HD-Charon',       cloudRate: 0.98, label: 'Charon',       pitch: 0.68, rateMul: 0.93 }, // Gaspard
-  Puck:         { gemini: 'Puck',         cloud: 'fr-FR-Chirp3-HD-Puck',         cloudRate: 1.04, label: 'Puck',         pitch: 1.16, rateMul: 1.06 }, // Léo
-  Fenrir:       { gemini: 'Fenrir',       cloud: 'fr-FR-Chirp3-HD-Fenrir',       cloudRate: 1.06, label: 'Fenrir',       pitch: 1.42, rateMul: 1.10 }, // Pipo
-  Vindemiatrix: { gemini: 'Vindemiatrix', cloud: 'fr-FR-Chirp3-HD-Vindemiatrix', cloudRate: 0.94, label: 'Vindemiatrix', pitch: 0.92, rateMul: 0.90 }, // Mémé
-  Kore:         { gemini: 'Kore',         cloud: 'fr-FR-Chirp3-HD-Kore',         cloudRate: 1.00, label: 'Kore',         pitch: 0.88, rateMul: 0.98 }, // Mireille
-  Aoede:        { gemini: 'Aoede',        cloud: 'fr-FR-Chirp3-HD-Aoede',        cloudRate: 1.00, label: 'Aoede',        pitch: 1.22, rateMul: 0.96 }, // Hélène
-  Leda:         { gemini: 'Leda',         cloud: 'fr-FR-Chirp3-HD-Leda',         cloudRate: 0.98, label: 'Leda',         pitch: 1.05, rateMul: 0.94 }, // Sybille & Élara
-  Zephyr:       { gemini: 'Zephyr',       cloud: 'fr-FR-Chirp3-HD-Zephyr',       cloudRate: 1.04, label: 'Zephyr',       pitch: 0.96, rateMul: 1.05 }, // Capitaine Margot
-  Orus:         { gemini: 'Orus',         cloud: 'fr-FR-Chirp3-HD-Orus',         cloudRate: 0.96, label: 'Orus',         pitch: 0.74, rateMul: 0.95 }, // Passeur Thibault
-  Boss:         { gemini: 'Algenib',      cloud: 'fr-FR-Chirp3-HD-Algenib',      cloudRate: 0.94, label: 'Algenib',      pitch: 0.64, rateMul: 0.89 }, // Monsters / Bosses
-  Malakor:      { gemini: 'Enceladus',    cloud: 'fr-FR-Chirp3-HD-Enceladus',    cloudRate: 0.92, label: 'Enceladus',    pitch: 0.58, rateMul: 0.86 }, // Seigneur Malakor
+  // MALE CAST (explicit gender: 'MALE' for both Cloud Chirp 3: HD and on-device fallback)
+  Charon:       { gender: 'MALE',   gemini: 'Charon',       cloud: 'fr-FR-Chirp3-HD-Charon',       cloudRate: 0.97, label: 'Charon',       pitch: 0.72, rateMul: 0.94 }, // Gaspard (bearded innkeeper)
+  Puck:         { gender: 'MALE',   gemini: 'Puck',         cloud: 'fr-FR-Chirp3-HD-Puck',         cloudRate: 1.03, label: 'Puck',         pitch: 0.95, rateMul: 1.04 }, // Léo (bard)
+  Fenrir:       { gender: 'MALE',   gemini: 'Fenrir',       cloud: 'fr-FR-Chirp3-HD-Fenrir',       cloudRate: 1.05, label: 'Fenrir',       pitch: 1.12, rateMul: 1.08 }, // Pipo (talking cat)
+  Orus:         { gender: 'MALE',   gemini: 'Orus',         cloud: 'fr-FR-Chirp3-HD-Orus',         cloudRate: 0.95, label: 'Orus',         pitch: 0.74, rateMul: 0.95 }, // Passeur Thibault (bearded sailor)
+  Boss:         { gender: 'MALE',   gemini: 'Algenib',      cloud: 'fr-FR-Chirp3-HD-Algenib',      cloudRate: 0.93, label: 'Algenib',      pitch: 0.64, rateMul: 0.89 }, // Monsters / Bosses
+  Malakor:      { gender: 'MALE',   gemini: 'Enceladus',    cloud: 'fr-FR-Chirp3-HD-Enceladus',    cloudRate: 0.91, label: 'Enceladus',    pitch: 0.58, rateMul: 0.86 }, // Seigneur Malakor
+  // FEMALE CAST (explicit gender: 'FEMALE')
+  Vindemiatrix: { gender: 'FEMALE', gemini: 'Vindemiatrix', cloud: 'fr-FR-Chirp3-HD-Vindemiatrix', cloudRate: 0.94, label: 'Vindemiatrix', pitch: 0.94, rateMul: 0.92 }, // Mémé (grandmother sloth)
+  Kore:         { gender: 'FEMALE', gemini: 'Kore',         cloud: 'fr-FR-Chirp3-HD-Kore',         cloudRate: 1.00, label: 'Kore',         pitch: 0.96, rateMul: 0.98 }, // Mireille (blacksmith)
+  Aoede:        { gender: 'FEMALE', gemini: 'Aoede',        cloud: 'fr-FR-Chirp3-HD-Aoede',        cloudRate: 1.00, label: 'Aoede',        pitch: 1.12, rateMul: 0.97 }, // Hélène (herbalist)
+  Leda:         { gender: 'FEMALE', gemini: 'Leda',         cloud: 'fr-FR-Chirp3-HD-Leda',         cloudRate: 0.98, label: 'Leda',         pitch: 1.04, rateMul: 0.95 }, // Sybille & Élara (scholars)
+  Zephyr:       { gender: 'FEMALE', gemini: 'Zephyr',       cloud: 'fr-FR-Chirp3-HD-Zephyr',       cloudRate: 1.03, label: 'Zephyr',       pitch: 1.00, rateMul: 1.03 }, // Capitaine Margot (scout)
 };
 
 function openVoiceDb() {
@@ -276,7 +278,7 @@ export class AudioManager {
       if (!getEffectiveCloudTtsKey() || Date.now() < this.cloudTtsCooldownUntil) {
         throw new Error('Cloud TTS en pause');
       }
-      const cacheKey = `chirp3::${profile.cloud}::${text}`;
+      const cacheKey = `chirp3g::${profile.gender}::${profile.cloud}::${text}`;
       const cached = await getCachedClip(cacheKey);
       if (cached?.bytes) return { ...cached, engineTag: `cloud:${profile.label}` };
       if (this.inFlightFetches.has(cacheKey)) return this.inFlightFetches.get(cacheKey);
@@ -284,6 +286,7 @@ export class AudioManager {
       const promise = synthesizeCloudTts({
         text,
         cloudVoice: profile.cloud,
+        gender: profile.gender || 'FEMALE',
         speakingRate: profile.cloudRate || 1.0,
         timeoutMs: 5500,
       })
@@ -375,9 +378,25 @@ export class AudioManager {
       .getVoices()
       .filter((v) => v.lang && v.lang.toLowerCase().startsWith('fr'));
     if (!allFr.length) return null;
-    const names = Object.keys(VOICE_PROFILES);
-    const idx = Math.max(0, names.indexOf(voiceName));
-    return allFr[idx % allFr.length];
+
+    const profile = VOICE_PROFILES[voiceName] || VOICE_PROFILES.Aoede;
+    const wantMale = profile.gender === 'MALE';
+
+    // Match known Android Google TTS (frb/frd = male, fra/frc/vlf = female) & macOS/ChromeOS/Windows French voice names
+    const maleRe = /(frb|frd|fr-fr-x-frb|fr-fr-x-frd|thomas|henri|paul|claude|daniel|nicolas|remy|rémy|alain|antoine|mathieu|male|homme)/i;
+    const femaleRe = /(fra|frc|vlf|fr-fr-x-fra|fr-fr-x-frc|am[eé]lie|audrey|denise|hortense|julie|c[eé]line|l[eé]a|marie|claire|virginie|female|femme)/i;
+
+    const matched = allFr.filter((v) => {
+      const id = `${v.name} ${v.voiceURI}`;
+      return wantMale ? maleRe.test(id) : femaleRe.test(id);
+    });
+
+    const pool = matched.length ? matched : allFr;
+    const sameGenderKeys = Object.keys(VOICE_PROFILES).filter(
+      (k) => VOICE_PROFILES[k].gender === profile.gender
+    );
+    const idx = Math.max(0, sameGenderKeys.indexOf(voiceName));
+    return pool[idx % pool.length];
   }
 
   async speak(text, { voiceName = 'Aoede', rate = 1.0, onEngine = null, isFrenchTerm = false } = {}) {
