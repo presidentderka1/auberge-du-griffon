@@ -424,3 +424,24 @@ input[type="password"], input[type="text"], select {
   background: linear-gradient(180deg, #9c2434, #5c121e);
   color: #ffe8ec;
 }
+
+/* Phase 4.1 Multi-Profile Title Picker */
+.title-card { width: min(94vw, 500px); max-height: 92dvh; overflow-y: auto; touch-action: pan-y; }
+.profile-list {
+  display: flex; flex-direction: column; gap: 8px; margin: 14px 0 8px; text-align: left;
+}
+.profile-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 11px; border-radius: 8px;
+  background: rgba(8, 12, 30, 0.78); border: 2px solid #4d5fa3;
+}
+.profile-active { border-color: var(--snes-gold); background: rgba(24, 35, 84, 0.78); }
+.profile-info { min-width: 0; flex: 1; }
+.profile-info strong { color: var(--snes-gold); font-size: 0.92rem; display: block; }
+.profile-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.profile-play-btn { min-height: 36px; padding: 6px 11px; font-size: 0.84rem; }
+
+/* Multiple-Choice Comprehension Feedback Flash */
+.choice-best { border-color: #6bff9c !important; background: linear-gradient(180deg, #257a49, #154a2b) !important; opacity: 1 !important; }
+.choice-partial { border-color: #ffd86b !important; background: linear-gradient(180deg, #9a7420, #5e440d) !important; opacity: 1 !important; }
+.choice-nonsense { border-color: #ff8c9a !important; background: linear-gradient(180deg, #962738, #591420) !important; opacity: 1 !important; }
