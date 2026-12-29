@@ -100,130 +100,260 @@ const RESCUE_BEATS = {
     {
       npcLine: "La cheminée crépite bien ce soir ! Dis-moi, as-tu déjà jeté un œil du côté de la Place du Village ?",
       choices: [
-        { french: "Pas encore, qu'est-ce qu'il s'y passe ?" },
-        { french: "Oui, j'ai parlé aux habitants près de la fontaine." },
-        { french: "Je vais aller voir la forge et l'herboristerie." },
+        { french: "Pas encore, qu'est-ce qu'il s'y passe de spécial ?", quality: "best" },
+        { french: "Moi, j'aime bien peindre les cheminées en bleu le mardi.", quality: "partial" },
+        { french: "Mon chapeau a décidé de partir en vacances à la plage.", quality: "nonsense" },
       ],
       tileChallenge: { template: "Je vais ___ un œil sur la ___ du village.", answers: ["jeter", "place"], distractors: ["dormir", "forêt", "manger"] },
-      freePromptHint: "Dis à Gaspard où tu comptes aller maintenant.",
+      freePromptHint: "Dis à Gaspard si tu as visité la Place du Village.",
     },
     {
       npcLine: "Les voyageurs disent que la brume s'épaissit à l'est. Si tu pars vers la forêt, prends bien soin de ton équipement !",
       choices: [
-        { french: "Merci Gaspard, je resterai sur mes gardes !" },
-        { french: "Sais-tu qui a vu la brume en premier ?" },
-        { french: "Je vais d'abord me reposer un instant." },
+        { french: "Merci Gaspard, je vérifierai mon sac et je resterai sur mes gardes !", quality: "best" },
+        { french: "Les nuages de la forêt préfèrent sans doute les parapluies jaunes.", quality: "partial" },
+        { french: "J'ai oublié combien de pattes possède une trompette.", quality: "nonsense" },
       ],
       tileChallenge: { template: "Ne t'inquiète pas, je vais ___ sur mes ___.", answers: ["rester", "gardes"], distractors: ["courir", "potions", "chants"] },
-      freePromptHint: "Rassure Gaspard sur ta préparation avant de partir.",
+      freePromptHint: "Rassure Gaspard sur ta préparation.",
+    },
+    {
+      npcLine: "Très bien ! Reviens te reposer près du feu dès que tu auras besoin de reprendre des forces. Bonne route, l'ami !",
+      choices: [],
+      isClosing: true,
     },
   ],
   leo: [
     {
       npcLine: "J'ai presque fini mon refrain sur le Serment Silencieux ! Tu veux entendre le dernier couplet que j'ai écrit hier ?",
       choices: [
-        { french: "Oui, j'ai hâte de l'écouter !" },
-        { french: "De quoi parle exactement ce serment ?" },
-        { french: "Une autre fois, je cherche des indices sur la brume." },
+        { french: "Oui, j'ai vraiment hâte d'écouter ta chanson !", quality: "best" },
+        { french: "Mon luth préfère dormir sous les escaliers quand il pleut.", quality: "partial" },
+        { french: "Hier, j'ai appris à un fromage comment faire du vélo.", quality: "nonsense" },
       ],
       tileChallenge: { template: "Oui, j'ai ___ d'écouter ta nouvelle ___ !", answers: ["hâte", "chanson"], distractors: ["faim", "épée", "pluie"] },
       freePromptHint: "Réponds à Léo à propos de sa ballade.",
+    },
+    {
+      npcLine: "La chanson raconte qu'autrefois, un héros a promis de protéger le village grâce au blason du Griffon, même face à la tempête.",
+      choices: [
+        { french: "C'est une belle légende ! Sais-tu où se trouve ce blason aujourd'hui ?", quality: "best" },
+        { french: "Les tempêtes adorent collectionner des chansons de griffons.", quality: "partial" },
+        { french: "Tu crois que mes bottes savent compter jusqu'à cent ?", quality: "nonsense" },
+      ],
+      tileChallenge: { template: "Cette vieille ___ cache sûrement une part de ___.", answers: ["légende", "vérité"], distractors: ["soupe", "chaise", "pluie"] },
+      freePromptHint: "Réagis à l'histoire de Léo.",
+    },
+    {
+      npcLine: "Si tu découvres de nouveaux indices, viens vite me les raconter pour que j'ajoute un couplet sur tes exploits !",
+      choices: [],
+      isClosing: true,
     },
   ],
   pipo: [
     {
       npcLine: "Miaou ! Ne me regarde pas comme ça, j'ai de très bonnes oreilles. Tout à coup, l'eau de la fontaine s'est mise à briller dehors.",
       choices: [
-        { french: "Vraiment ? Tu as vu autre chose près de la place ?" },
-        { french: "Un chat qui parle, je ne m'y habitue toujours pas !" },
-        { french: "Merci Pipo, j'irai vérifier tout de suite." },
+        { french: "Vraiment ? Tu as vu quelque chose d'étrange près de la fontaine ?", quality: "best" },
+        { french: "Les chats brillent toujours davantage quand ils boivent de la soupe.", quality: "partial" },
+        { french: "J'ai rangé mon oreiller dans le tiroir aux carottes.", quality: "nonsense" },
       ],
       tileChallenge: { template: "Merci Pipo, je vais ___ vérifier tout de ___ !", answers: ["aller", "suite"], distractors: ["dormir", "hier", "loin"] },
       freePromptHint: "Réponds à Pipo sur ce qu'il a observé.",
+    },
+    {
+      npcLine: "J'ai aussi senti une odeur de brume fraîche près du sentier de la forêt. Les humains ratent toujours les meilleurs indices !",
+      choices: [
+        { french: "Tu as un flair incroyable, Pipo ! J'irai examiner le sentier.", quality: "best" },
+        { french: "Les sentiers de la forêt sentent surtout le gâteau au chocolat.", quality: "partial" },
+        { french: "Est-ce que la lune porte des lunettes de soleil en hiver ?", quality: "nonsense" },
+      ],
+      tileChallenge: { template: "Je vais faire ___ dans la ___.", answers: ["attention", "forêt"], distractors: ["sieste", "cuisine", "chanson"] },
+      freePromptHint: "Remercie Pipo pour son conseil.",
+    },
+    {
+      npcLine: "Miaou ! Maintenant laisse-moi faire ma sieste près de la cheminée. Reviens me gratter les oreilles plus tard !",
+      choices: [],
+      isClosing: true,
     },
   ],
   mireille: [
     {
       npcLine: "Mon enclume chante encore ! Si tu comptes affronter les slimes de la Forêt d'Émeraude, une lame neuve te changera la vie.",
       choices: [
-        { french: "Qu'est-ce que tu me conseilles pour bien débuter ?" },
-        { french: "Les slimes sont-ils vraiment dangereux ?" },
-        { french: "Je vais regarder ce que tu as à la forge." },
+        { french: "Bonne idée ! Quelle épée me conseilles-tu pour commencer ?", quality: "best" },
+        { french: "Les enclumes sont très confortables pour faire la sieste en forêt.", quality: "partial" },
+        { french: "J'ai perdu ma cuillère préférée dans un nuage violet.", quality: "nonsense" },
       ],
       tileChallenge: { template: "J'ai besoin d'une ___ plus solide pour la ___.", answers: ["lame", "forêt"], distractors: ["chanson", "table", "soupe"] },
-      freePromptHint: "Demande conseil à Mireille sur tes armes ou armures.",
+      freePromptHint: "Demande conseil à Mireille sur tes armes.",
+    },
+    {
+      npcLine: "Une bonne Épée de Fer et une Tunique de Cuir suffisent pour débuter. Et n'oublie jamais de parer quand un monstre charge !",
+      choices: [
+        { french: "C'est noté, merci Mireille ! Je vais jeter un œil à ta forge.", quality: "best" },
+        { french: "Le cuir aime beaucoup écouter des histoires avant de se coucher.", quality: "partial" },
+        { french: "Mon cousin élève des escargots qui parlent italien.", quality: "nonsense" },
+      ],
+      tileChallenge: { template: "Je vais ___ de l'or pour améliorer mon ___.", answers: ["gagner", "équipement"], distractors: ["manger", "nuage", "lit"] },
+      freePromptHint: "Réponds à Mireille.",
+    },
+    {
+      npcLine: "Allez, file ! Si ta lame s'émousse, tu sais où me trouver devant ma forge.",
+      choices: [],
+      isClosing: true,
     },
   ],
   helene: [
     {
       npcLine: "Bonjour ! J'ai cueilli ces herbes tôt ce matin, mais la brume commence déjà à faner les fleurs près du sentier.",
       choices: [
-        { french: "Est-ce que tes potions fonctionnent toujours aussi bien ?" },
-        { french: "Où poussent ces herbes exactement ?" },
-        { french: "Je vais acheter quelques provisions avant de partir." },
+        { french: "Oh non ! Est-ce que tu arrives quand même à préparer tes potions ?", quality: "best" },
+        { french: "Les fleurs du matin préfèrent toujours porter des bottes en bois.", quality: "partial" },
+        { french: "J'ai essayé de jongler avec trois tables hier soir.", quality: "nonsense" },
       ],
       tileChallenge: { template: "Je voudrais ___ des potions avant d'___ en forêt.", answers: ["acheter", "aller"], distractors: ["chanter", "perdre", "nager"] },
       freePromptHint: "Parle à Hélène de ses herbes ou de ses potions.",
+    },
+    {
+      npcLine: "Oui, heureusement ! Une simple potion soigne vite les blessures, et un éther clair redonne l'énergie pour lancer tes incantations.",
+      choices: [
+        { french: "Parfait, je vais garder des potions et des éthers dans mon sac.", quality: "best" },
+        { french: "Les potions bleues adorent lire des journaux au petit-déjeuner.", quality: "partial" },
+        { french: "Pourquoi est-ce que les fenêtres ne savent pas nager ?", quality: "nonsense" },
+      ],
+      tileChallenge: { template: "Je vais toujours ___ une potion dans mon ___.", answers: ["garder", "sac"], distractors: ["perdre", "chapeau", "luth"] },
+      freePromptHint: "Réponds à Hélène.",
+    },
+    {
+      npcLine: "Prends bien soin de toi là-bas, et n'hésite pas à passer à ma boutique dès que ton sac se vide !",
+      choices: [],
+      isClosing: true,
     },
   ],
   sybille: [
     {
       npcLine: "Regarde ces notes : les anciennes pierres à l'est portent exactement le même blason que L'Auberge du Griffon.",
       choices: [
-        { french: "Quel est le lien avec Seigneur Malakor ?" },
-        { french: "Tu as trouvé ces archives ici au village ?" },
-        { french: "Je vais aller examiner les pierres dans la forêt." },
+        { french: "C'est fascinant ! Quel est le lien avec Seigneur Malakor ?", quality: "best" },
+        { french: "Les vieilles pierres ont sûrement acheté leur blason au marché.", quality: "partial" },
+        { french: "Je préfère manger ma soupe avec une paire de ciseaux.", quality: "nonsense" },
       ],
       tileChallenge: { template: "Ce vieux ___ cache sûrement un grand ___.", answers: ["blason", "secret"], distractors: ["chat", "repas", "nuage"] },
       freePromptHint: "Pose une question à Sybille sur le blason.",
+    },
+    {
+      npcLine: "Mes archives disent que le Serment Silencieux relie le port, les ruines de Val-Sombre et la Cime du Griffon. Chaque sceau brisé affaiblit Malakor.",
+      choices: [
+        { french: "Je comprends ! Je dois donc libérer chaque région l'une après l'autre.", quality: "best" },
+        { french: "Les archives du port font beaucoup trop de bruit en dormant.", quality: "partial" },
+        { french: "Mon parapluie vient de gagner une course de chevaux.", quality: "nonsense" },
+      ],
+      tileChallenge: { template: "Grâce à tes ___, je comprends mieux le ___.", answers: ["notes", "serment"], distractors: ["bottes", "pain", "lac"] },
+      freePromptHint: "Réponds à Sybille sur ce mystère.",
+    },
+    {
+      npcLine: "Reviens me voir dès que tu auras libéré le Sceau des Ruines : nous pourrons alors éveiller le pouvoir du Griffon !",
+      choices: [],
+      isClosing: true,
     },
   ],
   margot: [
     {
       npcLine: "Reste sur tes gardes ! Les slimes deviennent nerveux dès que la brume avance, et un Roi Slime rôde près des ruines à l'est.",
       choices: [
-        { french: "Comment esquiver leurs attaques les plus fortes ?" },
-        { french: "Je suis prêt à nettoyer le sentier !" },
-        { french: "D'où vient toute cette brume selon toi ?" },
+        { french: "Merci de me prévenir ! Comment puis-je éviter ses attaques ?", quality: "best" },
+        { french: "Un Roi Slime doit sûrement porter une toute petite cravate verte.", quality: "partial" },
+        { french: "J'ai oublié d'arroser mon tabouret avant de partir.", quality: "nonsense" },
       ],
       tileChallenge: { template: "Je vais ___ sur mes gardes et ___ les slimes.", answers: ["rester", "combattre"], distractors: ["oublier", "cuire", "dormir"] },
-      freePromptHint: "Réponds à Capitaine Margot sur les monstres de la forêt.",
+      freePromptHint: "Réponds à Capitaine Margot sur les monstres.",
+    },
+    {
+      npcLine: "Écoute bien quand un monstre prépare son coup : s'il attaque d'en haut, lève ta garde ; s'il vise le sol, saute !",
+      choices: [
+        { french: "Compris Capitaine, je resterai attentif à ses menaces en combat !", quality: "best" },
+        { french: "Moi, je saute toujours quand j'entends une cloche de boulangerie.", quality: "partial" },
+        { french: "Les poissons du ciel n'aiment pas le fromage râpé.", quality: "nonsense" },
+      ],
+      tileChallenge: { template: "Si j'___ bien, je pourrai ___ son attaque.", answers: ["écoute", "parer"], distractors: ["dors", "manger", "chanter"] },
+      freePromptHint: "Confirme à Margot que tu as compris sa tactique.",
+    },
+    {
+      npcLine: "Dès que le Roi Slime sera battu, la route vers le Port de Brume-Lac s'ouvrira à l'est. Bonne chance, éclaireur !",
+      choices: [],
+      isClosing: true,
     },
   ],
   thibault: [
     {
       npcLine: "Ahoy voyageur ! La marée est calme, mais un Léviathan de Brume bloque le grand quai. Tant qu'il rôde ici, personne n'ose partir vers le nord.",
       choices: [
-        { french: "Je vais m'occuper du monstre sur le quai !" },
-        { french: "Où mène le chemin au nord du port ?" },
-        { french: "Merci capitaine, je vais jeter un œil aux quais.", isFarewell: true },
+        { french: "Ne t'inquiète pas, je vais aller affronter ce Léviathan sur le quai !", quality: "best" },
+        { french: "La marée a sûrement oublié sa valise sur un bateau en bois.", quality: "partial" },
+        { french: "J'ai tricoté une écharpe géante pour un volcan endormi.", quality: "nonsense" },
       ],
       tileChallenge: { template: "Je vais ___ vers le grand ___ pour affronter la brume.", answers: ["aller", "quai"], distractors: ["dormir", "pain", "chat"] },
-      freePromptHint: "Réponds à Passeur Thibault à propos du quai et du nord.",
+      freePromptHint: "Réponds à Passeur Thibault à propos du quai.",
+    },
+    {
+      npcLine: "Au nord, le vieux sentier monte droit vers Les Ruines de Val-Sombre. Mais prépare bien tes potions avant d'affronter le Léviathan !",
+      choices: [
+        { french: "C'est promis, je vais vérifier mes potions et libérer ton port !", quality: "best" },
+        { french: "Les vieux sentiers du nord aiment bien naviguer sur les barques.", quality: "partial" },
+        { french: "Hier, une chaise m'a demandé l'heure dans la cuisine.", quality: "nonsense" },
+      ],
+      tileChallenge: { template: "Je vais ___ ce port de la ___ !", answers: ["libérer", "brume"], distractors: ["fermer", "soupe", "neige"] },
+      freePromptHint: "Rassure Thibault.",
+    },
+    {
+      npcLine: "Bon vent, matelot ! Dès que la jetée sera sûre, la route vers les ruines t'appartiendra.",
+      choices: [],
+      isClosing: true,
     },
   ],
   elara: [
     {
       npcLine: "Bienvenue dans Les Ruines de Val-Sombre. Jadis, nos ancêtres ont prêté le Serment Silencieux pour sceller la brume, mais le Gardien du Sceau a été corrompu.",
       choices: [
-        { french: "Comment briser le sort qui corrompt ces ruines ?" },
-        { french: "Qui a réveillé Seigneur Malakor ?" },
-        { french: "Je vais affronter le Gardien et libérer le Sceau !", isFarewell: true },
+        { french: "Comment puis-je purifier le Sceau et briser cette malédiction ?", quality: "best" },
+        { french: "Les ancêtres devaient avoir très froid aux pieds sur ces pierres.", quality: "partial" },
+        { french: "J'ai apporté trois bananes pour réparer ton horloge.", quality: "nonsense" },
       ],
       tileChallenge: { template: "Je dois ___ le Gardien pour libérer le ___ ancien.", answers: ["vaincre", "sceau"], distractors: ["chanter", "repas", "bateau"] },
       freePromptHint: "Interroge Gardienne Élara sur le Serment Silencieux.",
+    },
+    {
+      npcLine: "En battant le Gardien au nord de cette salle, la lumière du Sceau se réveillera. Retourne ensuite voir Sybille ou Gaspard pour ouvrir La Cime !",
+      choices: [
+        { french: "Merci Élara, je vais vaincre le Gardien et honorer le Serment !", quality: "best" },
+        { french: "La lumière des ruines préfère se réveiller après midi le dimanche.", quality: "partial" },
+        { french: "Tu penses que les nuages mangent des tartines au miel ?", quality: "nonsense" },
+      ],
+      tileChallenge: { template: "J'ai le ___ de restaurer ce ___ ancien.", answers: ["courage", "sceau"], distractors: ["sommeil", "pain", "vent"] },
+      freePromptHint: "Réponds à Élara.",
+    },
+    {
+      npcLine: "Que la lumière des anciens veille sur ta lame. Va, le Gardien t'attend plus au nord.",
+      choices: [],
+      isClosing: true,
     },
   ],
   malakor: [
     {
       npcLine: "Te voilà enfin à La Cime du Griffon ! Tu crois vraiment qu'un vieil serment oublié suffira à dissiper ma brume éternelle ?",
       choices: [
-        { french: "Ton règne de brume s'arrête ici, Malakor !" },
-        { french: "Pourquoi veux-tu plonger le village dans le silence ?" },
-        { french: "Je reviendrai mieux préparé.", isFarewell: true },
+        { french: "Oui ! Le courage du village et le Serment vont mettre fin à ta brume !", quality: "best" },
+        { french: "Ta brume aurait vraiment besoin d'un bon coup de balai au sommet.", quality: "partial" },
+        { french: "Excuse-moi, où se trouve la boulangerie la plus proche ?", quality: "nonsense" },
       ],
       tileChallenge: { template: "Je suis venu ___ fin à ta ___ à tout prix !", answers: ["mettre", "brume"], distractors: ["manger", "chanson", "table"] },
       freePromptHint: "Défie Seigneur Malakor en français !",
+    },
+    {
+      npcLine: "Assez parlé ! Si tu veux sauver ton auberge et tes amis, montre-moi la force de ton français au combat !",
+      choices: [],
+      isClosing: true,
     },
   ],
 };
@@ -261,6 +391,7 @@ export class DialogueController {
     this.textRevealed = false;
     this.lookedUpThisTurn = new Set();
     this.sessionHistory = [];
+    this.usedNpcLines = new Set();
     this.isBusy = false;
     this.conversationId = 0;
 
@@ -333,7 +464,10 @@ export class DialogueController {
         const systemInstruction = [
           "Tu écris les répliques d'ouverture des PNJ d'une salle du RPG fantasy 16-bit « L'Auberge du Griffon ».",
           "Français naturel et vivant (niveau enfant francophone 7-8 ans, passé/futur en contexte).",
-          "RÈGLE CRITIQUE : Pour CHAQUE PNJ, les 3 choix et le tileChallenge doivent répondre DIRECTEMENT à sa réplique npcLine.",
+          "RÈGLE DES 3 CHOIX (COMPRÉHENSION) : Pour CHAQUE PNJ, crée exactement 3 choix en bon français :",
+          "1) quality:'best' : LA meilleure réponse, logique et directement liée à npcLine.",
+          "2) quality:'partial' : un non-sequitur décalé sur le MÊME sujet/thème (réutilise un mot ou thème de npcLine mais répond un peu à côté).",
+          "3) quality:'nonsense' : une phrase totalement hors sujet et absurde par rapport à npcLine (drôle mais grammaticalement correcte).",
           "Intègre naturellement si possible 1 mot de targetVocab.",
           "Réponds UNIQUEMENT en JSON valide.",
         ].join(' ');
@@ -355,7 +489,7 @@ export class DialogueController {
             openings: {
               npcId_example: {
                 npcLine: "2 phrases naturelles en français",
-                choices: [{ french: "Réponse contextuelle 1" }, { french: "Réponse contextuelle 2" }, { french: "Réponse contextuelle 3" }],
+                choices: [{ french: "Meilleure réponse logique", quality: "best" }, { french: "Même sujet mais non-sequitur décalé", quality: "partial" }, { french: "Phrase hors sujet qui n'a aucun sens ici", quality: "nonsense" }],
                 tileChallenge: { template: "Phrase contextuelle avec 2 trous ___ et ___.", answers: ["mot1", "mot2"], distractors: ["intrus1", "intrus2"] },
                 freePromptHint: "Courte consigne en français",
               },
@@ -424,8 +558,15 @@ export class DialogueController {
       npcLine: String(data.npcLine).trim(),
       feedback: String(data.feedbackOnPlayerFrench || '').trim(),
       glossary: Array.isArray(data.glossary) ? data.glossary : [],
-      choices: (data.choices || []).slice(0, 3).map((c) => ({
+      choices: (data.choices || []).slice(0, 3).map((c, idx) => ({
         french: String(c.french || c).trim(),
+        quality: ['best', 'partial', 'nonsense'].includes(c.quality)
+          ? c.quality
+          : idx === 0
+          ? 'best'
+          : idx === 1
+          ? 'partial'
+          : 'nonsense',
         isFarewell: Boolean(c.isFarewell),
       })),
       tileChallenge: data.tileChallenge || null,
@@ -438,9 +579,16 @@ export class DialogueController {
 
   getRescueTurn(npcInfo) {
     const pool = RESCUE_BEATS[npcInfo.id] || RESCUE_BEATS.gaspard;
-    const idx = this.rescueIdx[npcInfo.id] || 0;
-    this.rescueIdx[npcInfo.id] = (idx + 1) % pool.length;
-    return this.normalizeTurn(pool[idx], true);
+    // Pick the first beat in this character's arc that hasn't been spoken in this conversation yet!
+    for (let i = 0; i < pool.length; i++) {
+      const candidate = pool[i];
+      if (!this.usedNpcLines.has(normalizeForMatch(candidate.npcLine))) {
+        return this.normalizeTurn(candidate, true);
+      }
+    }
+    // If all beats already played in this chat, wrap up smoothly with a closing beat!
+    const last = pool[pool.length - 1];
+    return this.normalizeTurn({ ...last, isClosing: true }, true);
   }
 
   async open(npcInfo) {
@@ -450,6 +598,7 @@ export class DialogueController {
     this.currentNpc = npcInfo;
     this.currentTurn = null;
     this.sessionHistory = [];
+    this.usedNpcLines = new Set();
     this.lookedUpThisTurn = new Set();
     this.textRevealed = false;
     this.audio.playSfx('blip');
@@ -513,7 +662,9 @@ export class DialogueController {
   setVoiceBadge(engine) {
     const el = document.getElementById('dlg-voice-badge');
     if (engine === 'loading') el.textContent = '⏳ Voix…';
-    else if (engine === 'gemini-tts') el.textContent = '✨ Gemini TTS';
+    else if (typeof engine === 'string' && engine.startsWith('gemini-tts:')) {
+      el.textContent = `✨ ${engine.split(':')[1]}`;
+    } else if (engine === 'gemini-tts') el.textContent = '✨ Gemini TTS';
     else if (engine === 'browser-fr-FR') el.textContent = '📱 fr-FR';
     else if (engine === 'rescue') el.textContent = '⚡ Secours';
     else el.textContent = '🔊';
@@ -563,34 +714,48 @@ export class DialogueController {
     actionsEl.innerHTML = '';
   }
 
-  async fetchSingleTurn({ npcInfo, playerMessage, history }) {
+  async fetchSingleTurn({ npcInfo, playerMessage, playerChoiceQuality = null, history, retryAntiRepeat = false }) {
     const tierInfo = getTierInfo(this.saveState.linguistics.xp, this.saveState.linguistics.pace);
     const flagged = getActiveFlaggedWords(this.saveState, 4);
     const activeQuests = (this.saveState.quests || []).filter((q) => !q.completed);
+    const alreadySaidByNpc = (history || [])
+      .filter((h) => h.speaker !== 'Joueur')
+      .map((h) => h.text);
 
-    // Slimmer JSON prompt = ~2x faster response! Words resolve on-demand via local dict + defineWordWithGemini.
     const systemInstruction = [
       "Tu incarnes un PNJ du RPG 16-bit « L'Auberge du Griffon : Le Serment Silencieux ».",
       "Parle en français naturel et vivant (niveau enfant francophone 7-8 ans, passé/futur en contexte). 2 phrases max.",
-      "RÈGLE CRITIQUE : Les 3 choix (choices) et tileChallenge doivent répondre DIRECTEMENT à ce que le PNJ vient de dire dans npcLine. Mets isFarewell:true sur le 3e choix pour permettre de conclure poliment. Si la discussion touche naturellement à sa fin (ou après 3 échanges), mets isClosing:true avec une courte phrase d'au revoir.",
+      "RÈGLE ANTI-RÉPÉTITION ABSOLUE : Réagis DIRECTEMENT à ce que le joueur vient de dire (playerJustSaid) et apporte une NOUVELLE information, réaction ou question. NE RÉPÈTE JAMAIS une phrase de alreadySaidByNpc.",
+      "RÉACTION AU JOUEUR : Si playerChoiceQuality est 'partial', réagis avec un sourire amusé au décalage puis recentre doucement le sujet. Si playerChoiceQuality est 'nonsense', réagis avec étonnement humoristique (« Hein ? De quoi tu parles ? ») avant de ramener la conversation sur le sujet !",
+      "RÈGLE DES 3 CHOIX (COMPRÉHENSION) : Fournis exactement 3 choix en bon français : 1) quality:'best' (la meilleure réponse logique à ta nouvelle npcLine), 2) quality:'partial' (même thème/sujet mais non-sequitur décalé), 3) quality:'nonsense' (complètement hors sujet et absurde). Après 3 échanges, mets isClosing:true pour conclure naturellement.",
       "Si targetVocab est non vide, glisse naturellement 1 mot dans npcLine ou choices.",
       "Si le joueur a une quête active pour ce PNJ, reconnais-la et mets questProgress.completedStep à true.",
-      "Réponds UNIQUEMENT en JSON valide et concis.",
+      "Réponds UNIQUEMENT en JSON valide.",
     ].join(' ');
 
     const promptObj = {
       npc: { id: npcInfo.id, name: npcInfo.name, role: npcInfo.role, persona: NPC_PERSONAS[npcInfo.id] || npcInfo.role },
       region: this.saveState.region,
       chapter: this.saveState.chapter,
+      storyContext: this.getStoryContext ? this.getStoryContext() : null,
       tier: tierInfo.effectiveTier,
       targetVocab: flagged.map((w) => w.lemma),
       activeQuests: activeQuests.map((q) => ({ id: q.id, title: q.title, nextStep: q.steps.find((s) => !s.done) || null })),
-      recent: history.slice(-4),
-      playerJustSaid: playerMessage || "(Le joueur approche.)",
+      alreadySaidByNpc,
+      conversationSoFar: (history || []).slice(-6),
+      playerJustSaid: playerMessage || "(Le joueur vient d'approcher pour démarrer la discussion.)",
+      playerChoiceQuality: playerChoiceQuality || "opening",
+      instructionNote: retryAntiRepeat
+        ? "ATTENTION : Ta réponse précédente répétait une vieille réplique. Écris une suite TOTALEMENT NOUVELLE qui répond directement à playerJustSaid !"
+        : "Fais avancer la conversation avec une nouvelle réplique inédite.",
       schema: {
-        npcLine: "2 phrases naturelles en français.",
+        npcLine: "2 nouvelles phrases naturelles qui répondent directement à playerJustSaid (jamais déjà dites).",
         feedbackOnPlayerFrench: "Courte reformulation douce si faute, sinon ''",
-        choices: [{ french: "Réponse 1", isFarewell: false }, { french: "Réponse 2", isFarewell: false }, { french: "Réponse naturelle pour conclure et partir", isFarewell: true }],
+        choices: [
+          { french: "La meilleure réponse naturelle et logique à npcLine", quality: "best" },
+          { french: "Un non-sequitur un peu décalé mais sur le même sujet que npcLine", quality: "partial" },
+          { french: "Une réponse totalement hors sujet et absurde (en bon français)", quality: "nonsense" }
+        ],
         isClosing: false,
         tileChallenge: { template: "Phrase contextuelle avec 2 blancs ___ et ___.", answers: ["m1", "m2"], distractors: ["d1", "d2"] },
         freePromptHint: "Courte consigne en français",
@@ -601,17 +766,33 @@ export class DialogueController {
     const { data } = await generateStructuredJson({
       systemInstruction,
       prompt: JSON.stringify(promptObj),
-      temperature: 0.78,
-      timeoutMs: 9500,
+      temperature: retryAntiRepeat ? 0.98 : 0.82,
+      timeoutMs: 10000,
     });
 
-    if (!data?.npcLine || !Array.isArray(data.choices) || data.choices.length < 2) {
+    if (!data?.npcLine) {
       throw new Error('Réponse incomplète.');
     }
-    return this.normalizeTurn(data, false);
+    const isClosing = Boolean(data.isClosing);
+    if (!isClosing && (!Array.isArray(data.choices) || data.choices.length < 2)) {
+      // Instead of throwing and dropping to rescue mode, gracefully treat it as a closing line!
+      data.isClosing = true;
+    }
+
+    const turn = this.normalizeTurn(data, false);
+    const normNew = normalizeForMatch(turn.npcLine);
+    const isDuplicate = alreadySaidByNpc.some((old) => normalizeForMatch(old) === normNew);
+
+    if (isDuplicate && !retryAntiRepeat) {
+      return await this.fetchSingleTurn({ npcInfo, playerMessage, playerChoiceQuality, history, retryAntiRepeat: true });
+    }
+    if (isDuplicate) {
+      throw new Error('Réplique dupliquée.');
+    }
+    return turn;
   }
 
-  async requestTurn({ playerMessage }) {
+  async requestTurn({ playerMessage, playerChoiceQuality = null }) {
     if (!this.currentNpc) return;
     const convId = this.conversationId;
     const npcSnapshot = this.currentNpc;
@@ -629,6 +810,7 @@ export class DialogueController {
       const turn = await this.fetchSingleTurn({
         npcInfo: npcSnapshot,
         playerMessage,
+        playerChoiceQuality,
         history: this.sessionHistory,
       });
       if (convId !== this.conversationId || !this.currentNpc) return;
@@ -651,6 +833,7 @@ export class DialogueController {
     this.currentTurn = turn;
     this.applyQuestProgress(turn.questProgress);
 
+    this.usedNpcLines.add(normalizeForMatch(turn.npcLine));
     this.sessionHistory.push({ speaker: this.currentNpc.name, text: turn.npcLine });
     this.appendToLog({
       speaker: this.currentNpc.name,
@@ -714,7 +897,7 @@ export class DialogueController {
 
     const modeBadge = document.createElement('div');
     modeBadge.className = 'mode-indicator';
-    if (chosenMode === 'mcq') modeBadge.textContent = '💬 Choisissez votre réponse :';
+    if (chosenMode === 'mcq') modeBadge.textContent = '💬 Choisissez la réponse la plus logique :';
     else if (chosenMode === 'tiles') modeBadge.textContent = '🧩 Complétez la phrase (tuiles de mots) :';
     else modeBadge.textContent = `✍️ ${this.currentTurn.freePromptHint}`;
     actionsEl.appendChild(modeBadge);
@@ -729,12 +912,45 @@ export class DialogueController {
   renderMcqChoices(container) {
     const list = document.createElement('div');
     list.className = 'choice-stack';
-    for (const ch of this.currentTurn.choices) {
-      const farewell = isFarewellChoice(ch);
+
+    // Shuffle choices randomly every turn so the best answer is never predictable!
+    const shuffled = [...this.currentTurn.choices];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    for (const ch of shuffled) {
       const btn = document.createElement('button');
       btn.className = 'snes-btn choice-btn';
-      btn.textContent = farewell ? `👋 ${ch.french}` : ch.french;
-      btn.addEventListener('click', () => this.submitPlayerReply(ch.french, 12, { endsConversation: farewell }));
+      btn.textContent = ch.french;
+      btn.addEventListener('click', () => {
+        if (this.isBusy) return;
+        const q = ch.quality || 'best';
+        // Visual & audio comprehension feedback before advancing!
+        list.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+        btn.classList.add(`choice-${q}`);
+
+        let xp = 18;
+        if (q === 'best') {
+          this.audio.playSfx('chime');
+          this.showToast('✅ Excellente réponse !');
+          xp = 18;
+        } else if (q === 'partial') {
+          this.audio.playSfx('blip');
+          this.showToast('🤔 Même sujet, mais un peu décalé !');
+          xp = 8;
+        } else {
+          this.audio.playSfx('miss');
+          this.showToast('😅 Complètement hors sujet !');
+          xp = 2;
+        }
+
+        const farewell = q === 'best' && isFarewellChoice(ch);
+        setTimeout(() => {
+          this.submitPlayerReply(ch.french, xp, { endsConversation: farewell, choiceQuality: q });
+        }, 420);
+      });
       list.appendChild(btn);
     }
     container.appendChild(list);
@@ -984,7 +1200,7 @@ export class DialogueController {
     if (row.children.length) container.appendChild(row);
   }
 
-  async submitPlayerReply(playerText, xpGain = 12, { endsConversation = false } = {}) {
+  async submitPlayerReply(playerText, xpGain = 12, { endsConversation = false, choiceQuality = null } = {}) {
     if (this.isBusy || !this.currentNpc) return;
 
     const npcName = this.currentNpc.name;
@@ -1022,7 +1238,7 @@ export class DialogueController {
       return;
     }
 
-    await this.requestTurn({ playerMessage: playerText });
+    await this.requestTurn({ playerMessage: playerText, playerChoiceQuality: choiceQuality });
   }
 
   applyQuestProgress(qp) {

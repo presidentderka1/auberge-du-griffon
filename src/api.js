@@ -15,8 +15,9 @@ export const TTS_MODELS = {
   studio: 'gemini-3.8-flash-tts',
 };
 
+const STORAGE_STICKY_TTS = 'auberge_griffon_working_tts_model';
 let stickyTextModel = null;
-let stickyTtsModel = null;
+let stickyTtsModel = (localStorage.getItem(STORAGE_STICKY_TTS) || '').trim() || null;
 const modelCooldownUntil = new Map();
 
 export function getApiKey() {
@@ -29,6 +30,7 @@ export function setApiKey(key) {
   else localStorage.removeItem(STORAGE_API_KEY);
   stickyTextModel = null;
   stickyTtsModel = null;
+  localStorage.removeItem(STORAGE_STICKY_TTS);
   modelCooldownUntil.clear();
 }
 
@@ -219,7 +221,11 @@ export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality =
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
         const msg = payload?.error?.message || `HTTP ${res.status}`;
-        if (isBusyStatus(res.status, msg)) markModelBusy(model, 40000);
+        if (res.status === 404 || msg.toLowerCase().includes('not found')) {
+          markModelBusy(model, 10 * 60 * 1000);
+        } else if (isBusyStatus(res.status, msg)) {
+          markModelBusy(model, 18000);
+        }
         continue;
       }
 
@@ -233,6 +239,7 @@ export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality =
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 
       stickyTtsModel = model;
+      try { localStorage.setItem(STORAGE_STICKY_TTS, model); } catch (_) {}
       return {
         bytes,
         mimeType: inlineData.mimeType || 'audio/L16;rate=24000',

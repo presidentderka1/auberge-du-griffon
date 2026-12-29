@@ -65,11 +65,11 @@ export const CAST = {
     greeting: "As-tu remarqué les anciennes pierres à l'est du village ? Elles portent le même blason que celui gravé au-dessus de l'auberge.",
   },
   margot: {
-    id: 'margot', name: 'Capitaine Margot', role: 'Éclaireuse', sprite: 'margot', voice: 'Orus', interactRange: 38,
+    id: 'margot', name: 'Capitaine Margot', role: 'Éclaireuse', sprite: 'margot', voice: 'Zephyr', interactRange: 38,
     greeting: "Reste sur tes gardes ! Ces slimes ne sont qu'un début : un Roi Slime de la Brume rôde près des ruines moussues.",
   },
   thibault: {
-    id: 'thibault', name: 'Passeur Thibault', role: 'Capitaine du port', sprite: 'thibault', voice: 'Charon', interactRange: 40,
+    id: 'thibault', name: 'Passeur Thibault', role: 'Capitaine du port', sprite: 'thibault', voice: 'Orus', interactRange: 40,
     greeting: "Ahoy ! La brume monte du lac et un Léviathan bloque la grande jetée. Sans ton aide, la route vers les ruines reste coupée !",
   },
   elara: {

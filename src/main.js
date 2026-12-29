@@ -6,8 +6,16 @@ import { DialogueController } from './dialogue.js';
 import { createBattleScene, CombatController } from './combat.js';
 import { getActiveFlaggedWords } from './vocab.js';
 
-const SAVE_KEY = 'auberge_griffon_save_v1';
+const LEGACY_SAVE_KEY = 'auberge_griffon_save_v1';
+const ACTIVE_PROFILE_KEY = 'auberge_griffon_active_profile';
+const PROFILE_META_KEY = 'auberge_griffon_profiles_meta';
+const PROFILE_IDS = ['slot1', 'slot2', 'slot3'];
 
+const DEFAULT_PROFILE_NAMES = {
+  slot1: 'Aventure Principale',
+  slot2: 'Profil Test',
+  slot3: 'Partie Libre',
+};
 
 const STORY_CHAPTERS = [
   {
@@ -66,6 +74,36 @@ const SHOP_CATALOG = {
   },
 };
 
+function profileStorageKey(slotId) {
+  return `auberge_griffon_profile_${slotId}`;
+}
+
+function loadProfileMeta() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(PROFILE_META_KEY) || '{}');
+    return { ...DEFAULT_PROFILE_NAMES, ...parsed };
+  } catch (_) {
+    return { ...DEFAULT_PROFILE_NAMES };
+  }
+}
+
+function saveProfileMeta(meta) {
+  localStorage.setItem(PROFILE_META_KEY, JSON.stringify(meta));
+}
+
+// One-time seamless migration of legacy single-slot save into slot1 (leaves slot2 & slot3 completely fresh!)
+(function migrateLegacySave() {
+  try {
+    const legacy = localStorage.getItem(LEGACY_SAVE_KEY);
+    if (legacy && !localStorage.getItem(profileStorageKey('slot1'))) {
+      localStorage.setItem(profileStorageKey('slot1'), legacy);
+    }
+  } catch (_) {}
+})();
+
+let activeProfileId = localStorage.getItem(ACTIVE_PROFILE_KEY) || 'slot1';
+if (!PROFILE_IDS.includes(activeProfileId)) activeProfileId = 'slot1';
+
 function createDefaultSave() {
   return {
     schemaVersion: 4,
@@ -83,37 +121,43 @@ function createDefaultSave() {
   };
 }
 
-function loadSaveState() {
+function hydrateSave(parsed) {
+  const def = createDefaultSave();
+  return {
+    ...def,
+    ...parsed,
+    player: { ...def.player, ...(parsed.player || {}) },
+    equipment: { ...def.equipment, ...(parsed.equipment || {}), owned: Array.isArray(parsed.equipment?.owned) ? parsed.equipment.owned : [] },
+    linguistics: { ...def.linguistics, ...(parsed.linguistics || {}) },
+    settings: { ...def.settings, ...(parsed.settings || {}) },
+    inventory: { ...def.inventory, ...(parsed.inventory || {}) },
+    story: {
+      ...def.story,
+      ...(parsed.story || {}),
+      defeatedBosses: Array.isArray(parsed.story?.defeatedBosses) ? parsed.story.defeatedBosses : [],
+    },
+    unlockedRegions: Array.isArray(parsed.unlockedRegions) && parsed.unlockedRegions.length ? parsed.unlockedRegions : def.unlockedRegions,
+    quests: Array.isArray(parsed.quests) ? parsed.quests : [],
+    dialogueLog: Array.isArray(parsed.dialogueLog) ? parsed.dialogueLog : [],
+  };
+}
+
+function readRawProfile(slotId) {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return createDefaultSave();
-    const parsed = JSON.parse(raw);
-    const def = createDefaultSave();
-    return {
-      ...def,
-      ...parsed,
-      player: { ...def.player, ...(parsed.player || {}) },
-      equipment: { ...def.equipment, ...(parsed.equipment || {}), owned: Array.isArray(parsed.equipment?.owned) ? parsed.equipment.owned : [] },
-      linguistics: { ...def.linguistics, ...(parsed.linguistics || {}) },
-      settings: { ...def.settings, ...(parsed.settings || {}) },
-      inventory: { ...def.inventory, ...(parsed.inventory || {}) },
-      story: {
-        ...def.story,
-        ...(parsed.story || {}),
-        defeatedBosses: Array.isArray(parsed.story?.defeatedBosses) ? parsed.story.defeatedBosses : [],
-      },
-      unlockedRegions: Array.isArray(parsed.unlockedRegions) && parsed.unlockedRegions.length ? parsed.unlockedRegions : def.unlockedRegions,
-      quests: Array.isArray(parsed.quests) ? parsed.quests : [],
-      dialogueLog: Array.isArray(parsed.dialogueLog) ? parsed.dialogueLog : [],
-    };
-  } catch (err) {
-    showErrorBanner('Sauvegarde réinitialisée.');
-    return createDefaultSave();
+    const raw = localStorage.getItem(profileStorageKey(slotId));
+    return raw ? hydrateSave(JSON.parse(raw)) : null;
+  } catch (_) {
+    return null;
   }
 }
 
+function loadSaveState(slotId = activeProfileId) {
+  const found = readRawProfile(slotId);
+  return found || createDefaultSave();
+}
+
 function persistSaveState() {
-  localStorage.setItem(SAVE_KEY, JSON.stringify(saveState));
+  localStorage.setItem(profileStorageKey(activeProfileId), JSON.stringify(saveState));
 }
 
 // Compact, auto-dismissing Error Banner (NEVER overwrites the whole screen!)
@@ -704,15 +748,102 @@ document.getElementById('input-import-file').addEventListener('change', async (e
   } catch (err) { showErrorBanner(`Import impossible : ${err.message}`); }
 });
 
-// Start Game
-document.getElementById('btn-start-audio').addEventListener('click', async () => {
+// ============================================================
+// Multi-Profile Picker on Title Screen + Settings Profile Controls
+// ============================================================
+let profileMeta = loadProfileMeta();
+
+function renderProfileList() {
+  const container = document.getElementById('profile-list');
+  if (!container) return;
+  container.innerHTML = '';
+
+  for (const slotId of PROFILE_IDS) {
+    const data = readRawProfile(slotId);
+    const name = profileMeta[slotId] || DEFAULT_PROFILE_NAMES[slotId];
+    const isSelected = slotId === activeProfileId;
+
+    const card = document.createElement('div');
+    card.className = isSelected ? 'profile-card profile-active' : 'profile-card';
+
+    let metaText = '✨ Nouvelle partie · Niv. 1 · Ch. 1/5';
+    if (data) {
+      const vocabCount = Object.keys(data.linguistics?.flaggedVocab || {}).length;
+      const chLbl = data.story?.completed ? '🏆 Épilogue' : `Ch. ${data.chapter || 1}/5`;
+      metaText = `${chLbl} · Niv.${data.player.level} · 🪙 ${data.player.gold} · ${data.linguistics.xp} XP · ${vocabCount} mots`;
+    }
+
+    const info = document.createElement('div');
+    info.className = 'profile-info';
+    info.innerHTML = `<strong>${name}</strong><div class="item-desc">${metaText}</div>`;
+
+    const actions = document.createElement('div');
+    actions.className = 'profile-actions';
+
+    const playBtn = document.createElement('button');
+    playBtn.className = 'snes-btn snes-btn-primary profile-play-btn';
+    playBtn.textContent = '▶ Jouer';
+    playBtn.addEventListener('click', () => launchProfile(slotId));
+
+    const renameBtn = document.createElement('button');
+    renameBtn.className = 'btn-mini';
+    renameBtn.title = 'Renommer';
+    renameBtn.textContent = '✏️';
+    renameBtn.addEventListener('click', () => {
+      const next = window.prompt('Nom de ce profil :', name);
+      if (next && next.trim()) {
+        profileMeta[slotId] = next.trim().slice(0, 26);
+        saveProfileMeta(profileMeta);
+        renderProfileList();
+      }
+    });
+
+    const resetBtn = document.createElement('button');
+    resetBtn.className = 'btn-mini';
+    resetBtn.title = 'Réinitialiser ce profil';
+    resetBtn.textContent = '🗑️';
+    resetBtn.disabled = !data;
+    resetBtn.addEventListener('click', () => {
+      if (!window.confirm(`Réinitialiser « ${name} » à zéro ? (Votre clé API et les autres profils seront conservés.)`)) return;
+      localStorage.removeItem(profileStorageKey(slotId));
+      renderProfileList();
+      showToast(`🗑️ « ${name} » réinitialisé !`);
+    });
+
+    actions.appendChild(playBtn);
+    actions.appendChild(renameBtn);
+    actions.appendChild(resetBtn);
+    card.appendChild(info);
+    card.appendChild(actions);
+    container.appendChild(card);
+  }
+}
+
+async function launchProfile(slotId) {
   try {
+    activeProfileId = slotId;
+    localStorage.setItem(ACTIVE_PROFILE_KEY, slotId);
+
+    // Mutate saveState in-place so DialogueController, CombatController, and bridge all share the loaded profile!
+    const fresh = loadSaveState(slotId);
+    Object.keys(saveState).forEach((k) => delete saveState[k]);
+    Object.assign(saveState, fresh);
+    persistSaveState();
+
+    audio.ttsQuality = saveState.settings.ttsQuality;
+    audio.setVolumes({ bgm: saveState.settings.bgmVolume, voice: saveState.settings.voiceVolume });
     await audio.unlockAudio();
     audio.playSfx('blip');
+
+    const activeName = profileMeta[slotId] || DEFAULT_PROFILE_NAMES[slotId];
+    const lbl = document.getElementById('settings-profile-label');
+    if (lbl) lbl.textContent = `Profil actif : ${activeName} (clé API partagée)`;
+
     document.getElementById('title-overlay').classList.add('hidden');
     document.getElementById('hud-bar').classList.remove('hidden');
     document.getElementById('touch-controls').classList.remove('hidden');
     updateHud();
+    updateStoryHud();
 
     if (!window.Phaser) {
       showErrorBanner('Phaser 4.3 CDN indisponible.');
@@ -736,11 +867,18 @@ document.getElementById('btn-start-audio').addEventListener('click', async () =>
   } catch (err) {
     showErrorBanner(`Démarrage impossible : ${err.message}`);
   }
+}
+
+renderProfileList();
+
+document.getElementById('btn-switch-profile').addEventListener('click', () => {
+  persistSaveState();
+  window.location.reload();
 });
 
-
 document.getElementById('btn-reset-save').addEventListener('click', () => {
-  if (!window.confirm('Réinitialiser votre progression (votre clé API sera conservée) ?')) return;
-  localStorage.removeItem(SAVE_KEY);
+  const activeName = profileMeta[activeProfileId] || DEFAULT_PROFILE_NAMES[activeProfileId];
+  if (!window.confirm(`Réinitialiser « ${activeName} » à zéro ? (Votre clé API et vos autres profils seront conservés.)`)) return;
+  localStorage.removeItem(profileStorageKey(activeProfileId));
   window.location.reload();
 });

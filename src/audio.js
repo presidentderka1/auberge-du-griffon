@@ -16,15 +16,16 @@ export const BGM_TRACKS = {
 };
 
 export const VOICE_PROFILES = {
-  Charon: { gemini: 'Charon', pitch: 0.78, rateMul: 0.94 }, // Gaspard
-  Puck:   { gemini: 'Puck',   pitch: 1.08, rateMul: 1.04 }, // Léo
-  Fenrir: { gemini: 'Fenrir', pitch: 1.32, rateMul: 1.08 }, // Pipo
-  Kore:   { gemini: 'Kore',   pitch: 0.92, rateMul: 0.98 }, // Mireille
-  Aoede:  { gemini: 'Aoede',  pitch: 1.12, rateMul: 0.97 }, // Hélène
-  Leda:   { gemini: 'Leda',   pitch: 1.02, rateMul: 0.95 }, // Sybille
-  Orus:   { gemini: 'Orus',   pitch: 0.86, rateMul: 1.02 }, // Capitaine Margot
-  Boss:    { gemini: 'Charon', pitch: 0.66, rateMul: 0.90 }, // Enemies / Boss telegraphs
-  Malakor: { gemini: 'Fenrir', pitch: 0.62, rateMul: 0.88 }, // Seigneur Malakor
+  Charon:    { gemini: 'Charon',    pitch: 0.68, rateMul: 0.93 }, // Gaspard (warm deep baritone)
+  Puck:      { gemini: 'Puck',      pitch: 1.16, rateMul: 1.06 }, // Léo (bright lively bard)
+  Fenrir:    { gemini: 'Fenrir',    pitch: 1.42, rateMul: 1.10 }, // Pipo (playful talking cat)
+  Kore:      { gemini: 'Kore',      pitch: 0.88, rateMul: 0.98 }, // Mireille (strong blacksmith)
+  Aoede:     { gemini: 'Aoede',     pitch: 1.22, rateMul: 0.96 }, // Hélène (warm herbalist)
+  Leda:      { gemini: 'Leda',      pitch: 1.05, rateMul: 0.94 }, // Sybille & Élara (calm scholar)
+  Zephyr:    { gemini: 'Zephyr',    pitch: 0.96, rateMul: 1.05 }, // Capitaine Margot (crisp scout)
+  Orus:      { gemini: 'Orus',      pitch: 0.74, rateMul: 0.95 }, // Passeur Thibault (gruff sailor)
+  Boss:      { gemini: 'Orus',      pitch: 0.64, rateMul: 0.89 }, // Enemies / Boss telegraphs
+  Malakor:   { gemini: 'Enceladus', pitch: 0.58, rateMul: 0.86 }, // Seigneur Malakor
 };
 
 function openVoiceDb() {
@@ -262,7 +263,7 @@ export class AudioManager {
 
   async fetchOrLoadClip(text, voiceName = 'Aoede', isFrenchTerm = false) {
     const profile = VOICE_PROFILES[voiceName] || VOICE_PROFILES.Aoede;
-    const cacheKey = `v3::${this.ttsQuality}::${profile.gemini}::${isFrenchTerm ? 'term' : 'line'}::${text}`;
+    const cacheKey = `v4::${this.ttsQuality}::${profile.gemini}::${isFrenchTerm ? 'term' : 'line'}::${text}`;
     const cached = await getCachedClip(cacheKey);
     if (cached?.bytes) return cached;
     if (this.inFlightFetches.has(cacheKey)) return this.inFlightFetches.get(cacheKey);
@@ -330,11 +331,9 @@ export class AudioManager {
       .getVoices()
       .filter((v) => v.lang && v.lang.toLowerCase().startsWith('fr'));
     if (!allFr.length) return null;
-    const frFR = allFr.filter((v) => v.lang.toLowerCase() === 'fr-fr');
-    const pool = frFR.length ? frFR : allFr;
     const names = Object.keys(VOICE_PROFILES);
     const idx = Math.max(0, names.indexOf(voiceName));
-    return pool[idx % pool.length];
+    return allFr[idx % allFr.length];
   }
 
   async speak(text, { voiceName = 'Aoede', rate = 1.0, onEngine = null, isFrenchTerm = false } = {}) {
@@ -355,7 +354,7 @@ export class AudioManager {
         src.connect(this.voiceGain);
         this.activeVoiceSource = src;
         this.lastEngine = 'gemini-tts';
-        onEngine?.('gemini-tts');
+        onEngine?.(`gemini-tts:${(VOICE_PROFILES[voiceName] || VOICE_PROFILES.Aoede).gemini}`);
         this.duckBgm(true);
         await new Promise((resolve) => {
           src.onended = () => {
@@ -405,28 +404,28 @@ export class AudioManager {
   /**
    * Staggered 1-at-a-time preloader so region entry never triggers Gemini 429 rate bursts.
    */
+  /**
+   * Checks IndexedDB cache without firing unrequested TTS bursts on room entry
+   * (prevents exhausting free-tier Gemini TTS RPM quota before you talk to an NPC).
+   */
   async preloadRegionVoices(items, onProgress) {
     this.preloadGeneration += 1;
     const gen = this.preloadGeneration;
-    let done = 0;
     const total = items.length;
-    onProgress?.(done, total);
-    if (!total || !getApiKey()) return;
-
+    if (!total || !getApiKey()) {
+      onProgress?.(0, total);
+      return;
+    }
+    let cachedCount = 0;
     for (const item of items) {
       if (gen !== this.preloadGeneration) return;
-      try {
-        await this.fetchOrLoadClip(item.text, item.voiceName || 'Aoede');
-      } catch (_) {
-        // If TTS is rate-limited right now, stop preloading quietly to avoid piling up errors
-        return;
-      } finally {
-        if (gen === this.preloadGeneration) {
-          done += 1;
-          onProgress?.(done, total);
-        }
-      }
-      await new Promise((r) => setTimeout(r, 350));
+      const profile = VOICE_PROFILES[item.voiceName || 'Aoede'] || VOICE_PROFILES.Aoede;
+      const key = `v4::${this.ttsQuality}::${profile.gemini}::line::${item.text}`;
+      const hit = await getCachedClip(key);
+      if (hit?.bytes) cachedCount += 1;
+    }
+    if (gen === this.preloadGeneration) {
+      onProgress?.(cachedCount, total);
     }
   }
 }
