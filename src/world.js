@@ -296,7 +296,10 @@ export function createWorldScene(bridge) {
 
       // Tap-to-Walk + Auto-Interact + Walk-Over Prefetch + Tap-to-Battle!
       this.input.on('pointerdown', (pointer) => {
-        if (bridge.isModalOpen() || this.isTransitioning) return;
+        if (this.isTransitioning) return;
+        if (bridge.isModalOpen()) {
+          if (!bridge.tryCloseEndingDialogue?.()) return;
+        }
         const wx = pointer.worldX;
         const wy = pointer.worldY;
         this.stuckMs = 0;

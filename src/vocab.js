@@ -407,7 +407,7 @@ export function recordCleanEncounters(saveState, texts = [], lookedUpThisTurn = 
 }
 
 
-// Curated conversational French vocab pool (7-8yo native / fantasy everyday) used alongside flagged words in Battle Attack Strikes
+// Curated conversational French vocab pool (7-8yo native / fantasy everyday)
 export const BATTLE_VOCAB_POOL = [
   { fr: "jeter un œil", en: "to take a quick look", pos: "idiom" },
   { fr: "rester sur ses gardes", en: "to stay on one's guard", pos: "idiom" },
@@ -433,25 +433,50 @@ export const BATTLE_VOCAB_POOL = [
   { fr: "briller", en: "to shine / sparkle", pos: "verb" },
   { fr: "un murmure", en: "a whisper / murmur", pos: "noun" },
   { fr: "se méfier", en: "to be wary / distrust", pos: "verb" },
+  { fr: "ranger", en: "to put away / tidy up", pos: "verb" },
+  { fr: "se reposer", en: "to rest", pos: "verb" },
+  { fr: "un indice", en: "a clue", pos: "noun" },
+  { fr: "prévenir", en: "to warn / let someone know", pos: "verb" },
+  { fr: "d'accord", en: "okay / agreed", pos: "idiom" },
+  { fr: "de temps en temps", en: "from time to time", pos: "idiom" },
+  { fr: "s'inquiéter", en: "to worry", pos: "verb" },
+  { fr: "tout de suite", en: "right away / immediately", pos: "idiom" },
 ];
 
-export function getBattleVocabQuestion(saveState) {
-  const flagged = getActiveFlaggedWords(saveState, 12).filter((w) => w.translation && w.translation.length > 1);
-  // 65% chance to draw directly from player's flagged vocabulary when available!
+export function getBattleVocabQuestion(saveState, excludeSet = new Set(), lastWord = '') {
+  const excluded = new Set([...excludeSet].map((w) => norm(w)));
+  const lastNorm = norm(lastWord);
+
+  const allFlagged = getActiveFlaggedWords(saveState, 20).filter(
+    (w) => w.translation && w.translation.length > 1
+  );
+  const freshFlagged = allFlagged.filter((w) => !excluded.has(norm(w.lemma)));
+  const freshPool = BATTLE_VOCAB_POOL.filter((item) => !excluded.has(norm(item.fr)));
+
   let target = null;
   let fromFlagged = false;
-  if (flagged.length && Math.random() < 0.68) {
-    const pick = flagged[Math.floor(Math.random() * flagged.length)];
+
+  // Prefer an unasked flagged word (~65% when available), NEVER repeating words already used this battle!
+  if (freshFlagged.length && (Math.random() < 0.65 || !freshPool.length)) {
+    const pick = freshFlagged[Math.floor(Math.random() * freshFlagged.length)];
     target = { fr: pick.lemma, en: pick.translation, pos: pick.partOfSpeech || 'mot' };
     fromFlagged = true;
+  } else if (freshPool.length) {
+    target = freshPool[Math.floor(Math.random() * freshPool.length)];
   } else {
-    target = BATTLE_VOCAB_POOL[Math.floor(Math.random() * BATTLE_VOCAB_POOL.length)];
+    // Only if player exhausted all 32+ words in one marathon fight: never repeat the previous turn's word
+    const fallbackPool = BATTLE_VOCAB_POOL.filter((item) => norm(item.fr) !== lastNorm);
+    target = fallbackPool[Math.floor(Math.random() * fallbackPool.length)] || BATTLE_VOCAB_POOL[0];
   }
 
   const distractors = [];
   const shuffled = [...BATTLE_VOCAB_POOL].sort(() => Math.random() - 0.5);
   for (const item of shuffled) {
-    if (item.en.toLowerCase() !== target.en.toLowerCase() && item.fr.toLowerCase() !== target.fr.toLowerCase()) {
+    if (
+      norm(item.en) !== norm(target.en) &&
+      norm(item.fr) !== norm(target.fr) &&
+      !distractors.includes(item.en)
+    ) {
       distractors.push(item.en);
     }
     if (distractors.length >= 3) break;

@@ -359,6 +359,10 @@ const bridge = {
   isModalOpen,
   clearDpad,
   openDialogue: (npcInfo) => { clearDpad(); dialogue.open(npcInfo); },
+  tryCloseEndingDialogue: () => {
+    if (dialogue.isClosingTurn()) { dialogue.close(); return true; }
+    return false;
+  },
   prefetchNpc: (npcInfo) => dialogue.prefetchNpc(npcInfo),
   openQuestBoard,
   showToast,

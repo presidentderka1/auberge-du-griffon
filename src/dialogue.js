@@ -72,6 +72,15 @@ export function forgivingEquals(input, expected) {
   return levenshtein(a, b) <= (b.length >= 6 ? 2 : 1);
 }
 
+
+const FAREWELL_REGEX = /\b(au revoir|à bientôt|a bientot|à plus|a plus|j'y vais|je m'en vais|je dois y aller|bonne journée|bonne soirée|merci,?\s*(je vais|j'irai)|je vais (y )?(aller|vérifier|voir|explorer|regarder|me reposer|acheter))\b/i;
+
+function isFarewellChoice(choice) {
+  if (!choice) return false;
+  if (choice.isFarewell) return true;
+  return FAREWELL_REGEX.test(String(choice.french || ''));
+}
+
 const NPC_PERSONAS = {
   gaspard: "Aubergiste chaleureux et paternel de L'Auberge du Griffon. Connaît toutes les rumeurs et propose le repos près du feu.",
   leo: "Barde enthousiaste qui compose une ballade sur Le Serment Silencieux et collectionne les histoires étranges.",
@@ -208,6 +217,7 @@ export class DialogueController {
     this.lookedUpThisTurn = new Set();
     this.sessionHistory = [];
     this.isBusy = false;
+    this.conversationId = 0;
 
     // Preloaded opening turns cache: npcId -> { turn, regionId, createdAt }
     this.preloadedOpenings = new Map();
@@ -235,7 +245,7 @@ export class DialogueController {
     });
     document.getElementById('btn-vocab-speak').addEventListener('click', () => {
       const term = document.getElementById('vocab-term').textContent;
-      if (term) this.audio.speak(term, { voiceName: 'Aoede', rate: 0.92 });
+      if (term) this.audio.speak(term, { voiceName: 'Aoede', rate: 0.92, isFrenchTerm: true });
     });
 
     document.getElementById('btn-close-log').addEventListener('click', () => {
@@ -247,6 +257,10 @@ export class DialogueController {
 
   isOpen() {
     return !document.getElementById('dialogue-box').classList.contains('hidden');
+  }
+
+  isClosingTurn() {
+    return this.isOpen() && Boolean(this.currentTurn?.isClosing);
   }
 
   /**
@@ -366,10 +380,12 @@ export class DialogueController {
       glossary: Array.isArray(data.glossary) ? data.glossary : [],
       choices: (data.choices || []).slice(0, 3).map((c) => ({
         french: String(c.french || c).trim(),
+        isFarewell: Boolean(c.isFarewell),
       })),
       tileChallenge: data.tileChallenge || null,
       freePromptHint: String(data.freePromptHint || 'Répondez brièvement en français :').trim(),
       questProgress: data.questProgress || null,
+      isClosing: Boolean(data.isClosing),
       isRescue,
     };
   }
@@ -382,6 +398,9 @@ export class DialogueController {
   }
 
   async open(npcInfo) {
+    this.conversationId += 1;
+    const convId = this.conversationId;
+    this.isBusy = false;
     this.currentNpc = npcInfo;
     this.currentTurn = null;
     this.sessionHistory = [];
@@ -400,7 +419,7 @@ export class DialogueController {
     // 1. Instant path: room-preloaded opening already sitting in memory!
     const cached = this.preloadedOpenings.get(npcInfo.id);
     if (cached && cached.regionId === this.saveState.region) {
-      this.preloadedOpenings.delete(npcInfo.id); // consume so next visit feels fresh
+      this.preloadedOpenings.delete(npcInfo.id);
       this.presentTurn(cached.turn);
       return;
     }
@@ -408,13 +427,20 @@ export class DialogueController {
     // 2. Walk-over prefetch already in flight!
     const inflight = this.inFlightOpenings.get(npcInfo.id);
     if (inflight) {
+      this.isBusy = true;
       this.showThinkingState();
-      const turn = await inflight;
-      if (!this.currentNpc || this.currentNpc.id !== npcInfo.id) return;
-      this.preloadedOpenings.delete(npcInfo.id);
-      if (turn) {
-        this.presentTurn(turn);
-        return;
+      try {
+        const turn = await inflight;
+        if (convId !== this.conversationId || !this.currentNpc) return;
+        this.isBusy = false;
+        this.preloadedOpenings.delete(npcInfo.id);
+        if (turn) {
+          this.presentTurn(turn);
+          return;
+        }
+      } catch (_) {
+        if (convId !== this.conversationId) return;
+        this.isBusy = false;
       }
     }
 
@@ -423,6 +449,8 @@ export class DialogueController {
   }
 
   close() {
+    this.conversationId += 1;
+    this.isBusy = false;
     this.audio.stopVoice();
     this.hideVocabPopover();
     this.currentNpc = null;
@@ -498,7 +526,7 @@ export class DialogueController {
     const systemInstruction = [
       "Tu incarnes un PNJ du RPG 16-bit « L'Auberge du Griffon : Le Serment Silencieux ».",
       "Parle en français naturel et vivant (niveau enfant francophone 7-8 ans, passé/futur en contexte). 2 phrases max.",
-      "RÈGLE CRITIQUE : Les 3 choix (choices) et tileChallenge doivent répondre DIRECTEMENT à ce que le PNJ vient de dire dans npcLine.",
+      "RÈGLE CRITIQUE : Les 3 choix (choices) et tileChallenge doivent répondre DIRECTEMENT à ce que le PNJ vient de dire dans npcLine. Mets isFarewell:true sur le 3e choix pour permettre de conclure poliment. Si la discussion touche naturellement à sa fin (ou après 3 échanges), mets isClosing:true avec une courte phrase d'au revoir.",
       "Si targetVocab est non vide, glisse naturellement 1 mot dans npcLine ou choices.",
       "Si le joueur a une quête active pour ce PNJ, reconnais-la et mets questProgress.completedStep à true.",
       "Réponds UNIQUEMENT en JSON valide et concis.",
@@ -516,7 +544,8 @@ export class DialogueController {
       schema: {
         npcLine: "2 phrases naturelles en français.",
         feedbackOnPlayerFrench: "Courte reformulation douce si faute, sinon ''",
-        choices: [{ french: "Réponse 1" }, { french: "Réponse 2" }, { french: "Réponse 3" }],
+        choices: [{ french: "Réponse 1", isFarewell: false }, { french: "Réponse 2", isFarewell: false }, { french: "Réponse naturelle pour conclure et partir", isFarewell: true }],
+        isClosing: false,
         tileChallenge: { template: "Phrase contextuelle avec 2 blancs ___ et ___.", answers: ["m1", "m2"], distractors: ["d1", "d2"] },
         freePromptHint: "Courte consigne en français",
         questProgress: { questId: "", completedStep: false },
@@ -538,36 +567,41 @@ export class DialogueController {
 
   async requestTurn({ playerMessage }) {
     if (!this.currentNpc) return;
+    const convId = this.conversationId;
     const npcSnapshot = this.currentNpc;
     this.isBusy = true;
     this.lookedUpThisTurn = new Set();
     this.showThinkingState();
 
-    if (!getApiKey()) {
-      this.isBusy = false;
-      this.presentTurn(this.getRescueTurn(npcSnapshot));
-      return;
-    }
-
     try {
+      if (!getApiKey()) {
+        this.isBusy = false;
+        this.presentTurn(this.getRescueTurn(npcSnapshot));
+        return;
+      }
+
       const turn = await this.fetchSingleTurn({
         npcInfo: npcSnapshot,
         playerMessage,
         history: this.sessionHistory,
       });
-      if (!this.currentNpc || this.currentNpc.id !== npcSnapshot.id) return;
+      if (convId !== this.conversationId || !this.currentNpc) return;
       this.isBusy = false;
       this.presentTurn(turn);
     } catch (err) {
-      if (!this.currentNpc || this.currentNpc.id !== npcSnapshot.id) return;
+      if (convId !== this.conversationId || !this.currentNpc) return;
       this.isBusy = false;
-      // Graceful non-blocking degradation on high usage! Never trap the user on an error screen.
       this.showToast(err.isBusy ? '⚡ Gemini occupé — mode secours fluide activé' : '⚡ Connexion lente — mode secours activé');
       this.presentTurn(this.getRescueTurn(npcSnapshot));
+    } finally {
+      if (convId === this.conversationId) {
+        this.isBusy = false;
+      }
     }
   }
 
   presentTurn(turn) {
+    this.isBusy = false;
     this.currentTurn = turn;
     this.applyQuestProgress(turn.questProgress);
 
@@ -611,6 +645,17 @@ export class DialogueController {
     const actionsEl = document.getElementById('dlg-actions');
     actionsEl.innerHTML = '';
 
+    // Natural closing line: single Continue button (no infinite loop!) + tap-map-to-exit enabled
+    if (this.currentTurn.isClosing) {
+      const doneBtn = document.createElement('button');
+      doneBtn.className = 'snes-btn snes-btn-primary';
+      doneBtn.textContent = "▶ Continuer l'aventure";
+      doneBtn.addEventListener('click', () => this.close());
+      actionsEl.appendChild(doneBtn);
+      this.appendUtilityButtons(actionsEl, true);
+      return;
+    }
+
     const tc = this.currentTurn.tileChallenge;
     const validTiles =
       tc &&
@@ -639,10 +684,11 @@ export class DialogueController {
     const list = document.createElement('div');
     list.className = 'choice-stack';
     for (const ch of this.currentTurn.choices) {
+      const farewell = isFarewellChoice(ch);
       const btn = document.createElement('button');
       btn.className = 'snes-btn choice-btn';
-      btn.textContent = ch.french;
-      btn.addEventListener('click', () => this.submitPlayerReply(ch.french, 12));
+      btn.textContent = farewell ? `👋 ${ch.french}` : ch.french;
+      btn.addEventListener('click', () => this.submitPlayerReply(ch.french, 12, { endsConversation: farewell }));
       list.appendChild(btn);
     }
     container.appendChild(list);
@@ -823,7 +869,7 @@ export class DialogueController {
     container.appendChild(wrap);
   }
 
-  appendUtilityButtons(container) {
+  appendUtilityButtons(container, hideBye = false) {
     const row = document.createElement('div');
     row.className = 'dlg-util-row';
 
@@ -853,18 +899,21 @@ export class DialogueController {
       row.appendChild(shopBtn);
     }
 
-    const byeBtn = document.createElement('button');
-    byeBtn.className = 'snes-btn';
-    byeBtn.textContent = '👋 À bientôt';
-    byeBtn.addEventListener('click', () => this.close());
-    row.appendChild(byeBtn);
+    if (!hideBye) {
+      const byeBtn = document.createElement('button');
+      byeBtn.className = 'snes-btn';
+      byeBtn.textContent = '👋 À bientôt';
+      byeBtn.addEventListener('click', () => this.close());
+      row.appendChild(byeBtn);
+    }
 
-    container.appendChild(row);
+    if (row.children.length) container.appendChild(row);
   }
 
-  async submitPlayerReply(playerText, xpGain = 12) {
-    if (this.isBusy) return;
+  async submitPlayerReply(playerText, xpGain = 12, { endsConversation = false } = {}) {
+    if (this.isBusy || !this.currentNpc) return;
 
+    const npcName = this.currentNpc.name;
     this.sessionHistory.push({ speaker: 'Joueur', text: playerText });
     this.appendToLog({
       speaker: 'Vous',
@@ -890,6 +939,14 @@ export class DialogueController {
     this.persist();
     this.updateTierBadge();
     this.onXpChanged?.(delta);
+
+    // Farewell choice or typed goodbye -> auto-close dialogue cleanly so player can move immediately!
+    if (endsConversation || isFarewellChoice({ french: playerText })) {
+      this.audio.playSfx('blip');
+      this.close();
+      this.showToast(`👋 ${npcName} : « À bientôt, bonne route ! »`);
+      return;
+    }
 
     await this.requestTurn({ playerMessage: playerText });
   }
@@ -1050,7 +1107,7 @@ export class DialogueController {
         const speakBtn = document.createElement('button');
         speakBtn.className = 'btn-mini';
         speakBtn.textContent = '🔊';
-        speakBtn.addEventListener('click', () => this.audio.speak(w.lemma, { voiceName: 'Aoede', rate: 0.92 }));
+        speakBtn.addEventListener('click', () => this.audio.speak(w.lemma, { voiceName: 'Aoede', rate: 0.92, isFrenchTerm: true }));
         row.appendChild(speakBtn);
         body.appendChild(row);
       }

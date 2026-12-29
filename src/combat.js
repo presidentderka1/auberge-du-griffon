@@ -305,6 +305,11 @@ export class CombatController {
     this.pendingTelegraph = null;
     this.returnInfo = null;
     this.cleanWordsThisBattle = [];
+    this.usedWordsThisBattle = new Set();
+    this.recentBattleWords = [];
+    this.lastBattleWord = '';
+    this.usedIncantations = new Set();
+    this.usedTelegraphs = new Set();
 
     this.bindUi();
   }
@@ -328,6 +333,9 @@ export class CombatController {
     this.pendingTelegraph = null;
     this.returnInfo = info;
     this.cleanWordsThisBattle = [];
+    this.usedWordsThisBattle = new Set();
+    this.usedIncantations = new Set();
+    this.usedTelegraphs = new Set();
 
     document.getElementById('hud-bar').classList.add('hidden');
     document.getElementById('touch-controls').classList.add('hidden');
@@ -392,8 +400,15 @@ export class CombatController {
   openAttackQuiz() {
     if (this.busy) return;
     this.audio.playSfx('blip');
-    const q = getBattleVocabQuestion(this.saveState);
+    const excludeSet = new Set([...this.usedWordsThisBattle, ...this.recentBattleWords.slice(-5)]);
+    const q = getBattleVocabQuestion(this.saveState, excludeSet, this.lastBattleWord);
+    this.usedWordsThisBattle.add(q.fr);
+    this.lastBattleWord = q.fr;
+    this.recentBattleWords.push(q.fr);
+    if (this.recentBattleWords.length > 10) this.recentBattleWords = this.recentBattleWords.slice(-10);
+
     const startedAt = performance.now();
+    const spokenPrompt = `Que signifie « ${q.fr} » ?`;
 
     const area = this.showChallengeArea(
       q.fromFlagged ? '⚔️ Frappe Vocabulaire (📌 Mot suivi !)' : '⚔️ Frappe Vocabulaire'
@@ -405,12 +420,12 @@ export class CombatController {
     const spk = document.createElement('button');
     spk.className = 'btn-mini';
     spk.textContent = '🔊';
-    spk.addEventListener('click', () => this.audio.speak(q.fr, { voiceName: 'Aoede', rate: 0.95 }));
+    spk.addEventListener('click', () => this.audio.speak(spokenPrompt, { voiceName: 'Aoede', rate: 0.92 }));
     promptRow.appendChild(spk);
     area.appendChild(promptRow);
 
-    // Speak the French word aloud automatically!
-    this.audio.speak(q.fr, { voiceName: 'Aoede', rate: 1.0 });
+    // Speak full French sentence so words like 'ranger' are NEVER pronounced in English!
+    this.audio.speak(spokenPrompt, { voiceName: 'Aoede', rate: 1.0 });
 
     const grid = document.createElement('div');
     grid.className = 'btl-choice-grid';
@@ -489,7 +504,10 @@ export class CombatController {
 
   openSpellChallenge(spell) {
     this.audio.playSfx('blip');
-    const tc = INCANTATION_POOL[Math.floor(Math.random() * INCANTATION_POOL.length)];
+    let incPool = INCANTATION_POOL.filter((x) => !this.usedIncantations.has(x.template));
+    if (!incPool.length) { this.usedIncantations.clear(); incPool = INCANTATION_POOL; }
+    const tc = incPool[Math.floor(Math.random() * incPool.length)];
+    this.usedIncantations.add(tc.template);
     const area = this.showChallengeArea(`✨ Incantation : ${spell.name} — Complétez la phrase !`);
 
     const parts = tc.template.split('___');
@@ -593,7 +611,10 @@ export class CombatController {
   openParryCheck() {
     if (this.busy) return;
     this.audio.playSfx('blip');
-    const tele = this.pendingTelegraph || TELEGRAPH_POOL[Math.floor(Math.random() * TELEGRAPH_POOL.length)];
+    let tPool = TELEGRAPH_POOL.filter((x) => !this.usedTelegraphs.has(x.speech));
+    if (!tPool.length) { this.usedTelegraphs.clear(); tPool = TELEGRAPH_POOL; }
+    const tele = this.pendingTelegraph || tPool[Math.floor(Math.random() * tPool.length)];
+    this.usedTelegraphs.add(tele.speech);
     this.pendingTelegraph = tele;
 
     const area = this.showChallengeArea("🛡️ Parade auditive — Écoutez la menace ennemie (texte caché) !");
@@ -766,7 +787,9 @@ export class CombatController {
   prepareNextPlayerTurn() {
     // Every 2nd turn (or 45% chance), enemy telegraphs a heavy spoken French attack!
     if (this.turnCount % 2 === 1 || Math.random() < 0.4) {
-      this.pendingTelegraph = TELEGRAPH_POOL[Math.floor(Math.random() * TELEGRAPH_POOL.length)];
+      let tp = TELEGRAPH_POOL.filter((x) => !this.usedTelegraphs.has(x.speech));
+      if (!tp.length) { this.usedTelegraphs.clear(); tp = TELEGRAPH_POOL; }
+      this.pendingTelegraph = tp[Math.floor(Math.random() * tp.length)];
       this.showCommandDeck("⚠️ L'ennemi prépare une attaque puissante ! Utilisez 🛡️ Parer pour écouter sa menace !");
     } else {
       this.pendingTelegraph = null;
@@ -845,6 +868,7 @@ export class CombatController {
 
   exitBattle(result) {
     this.active = false;
+    this.busy = false;
     this.audio.stopVoice();
     document.getElementById('battle-ui').classList.add('hidden');
     document.getElementById('hud-bar').classList.remove('hidden');

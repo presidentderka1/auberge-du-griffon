@@ -177,7 +177,11 @@ export async function generateStructuredJson({
   throw finalErr;
 }
 
-export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality = 'fast' }) {
+export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality = 'fast', isFrenchTerm = false }) {
+  const cleanText = String(text || '').trim();
+  const wordCount = cleanText.split(/\s+/).filter(Boolean).length;
+  // Prevent multilingual TTS from pronouncing isolated French words like 'ranger', 'place', 'table', 'chat' in English!
+  const ttsText = isFrenchTerm || wordCount <= 2 ? `En français : « ${cleanText} ».` : cleanText;
   const apiKey = getApiKey();
   if (!apiKey) throw new Error('Aucune clé API.');
 
@@ -191,7 +195,7 @@ export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality =
     const start = performance.now();
     try {
       const body = {
-        contents: [{ role: 'user', parts: [{ text }] }],
+        contents: [{ role: 'user', parts: [{ text: ttsText }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
           speechConfig: {

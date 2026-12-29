@@ -100,6 +100,7 @@ export class AudioManager {
       this.sfxGain.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') await this.ctx.resume();
+    if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
   }
 
   setVolumes({ bgm, voice } = {}) {
@@ -245,9 +246,9 @@ export class AudioManager {
     this.duckBgm(false);
   }
 
-  async fetchOrLoadClip(text, voiceName = 'Aoede') {
+  async fetchOrLoadClip(text, voiceName = 'Aoede', isFrenchTerm = false) {
     const profile = VOICE_PROFILES[voiceName] || VOICE_PROFILES.Aoede;
-    const cacheKey = `v2::${this.ttsQuality}::${profile.gemini}::${text}`;
+    const cacheKey = `v3::${this.ttsQuality}::${profile.gemini}::${isFrenchTerm ? 'term' : 'line'}::${text}`;
     const cached = await getCachedClip(cacheKey);
     if (cached?.bytes) return cached;
     if (this.inFlightFetches.has(cacheKey)) return this.inFlightFetches.get(cacheKey);
@@ -256,6 +257,7 @@ export class AudioManager {
       text,
       voiceName: profile.gemini,
       quality: this.ttsQuality,
+      isFrenchTerm,
     })
       .then(async (res) => {
         const record = { bytes: res.bytes, mimeType: res.mimeType };
@@ -310,16 +312,18 @@ export class AudioManager {
 
   pickBrowserVoice(voiceName) {
     if (!('speechSynthesis' in window)) return null;
-    const voices = window.speechSynthesis
+    const allFr = window.speechSynthesis
       .getVoices()
       .filter((v) => v.lang && v.lang.toLowerCase().startsWith('fr'));
-    if (!voices.length) return null;
+    if (!allFr.length) return null;
+    const frFR = allFr.filter((v) => v.lang.toLowerCase() === 'fr-fr');
+    const pool = frFR.length ? frFR : allFr;
     const names = Object.keys(VOICE_PROFILES);
     const idx = Math.max(0, names.indexOf(voiceName));
-    return voices[idx % voices.length];
+    return pool[idx % pool.length];
   }
 
-  async speak(text, { voiceName = 'Aoede', rate = 1.0, onEngine = null } = {}) {
+  async speak(text, { voiceName = 'Aoede', rate = 1.0, onEngine = null, isFrenchTerm = false } = {}) {
     await this.unlockAudio();
     this.stopVoice();
     const session = this.playSessionId;
@@ -327,7 +331,7 @@ export class AudioManager {
     if (getApiKey()) {
       try {
         onEngine?.('loading');
-        const clip = await this.fetchOrLoadClip(text, voiceName);
+        const clip = await this.fetchOrLoadClip(text, voiceName, isFrenchTerm);
         if (session !== this.playSessionId) return { engine: 'cancelled' };
         const buffer = await this.decodeAudioBytes(clip.bytes, clip.mimeType);
         if (session !== this.playSessionId) return { engine: 'cancelled' };
@@ -358,7 +362,11 @@ export class AudioManager {
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window)) return resolve({ engine: 'none' });
       const profile = VOICE_PROFILES[voiceName] || VOICE_PROFILES.Aoede;
-      const u = new SpeechSynthesisUtterance(text);
+      const cleanT = String(text || '').trim();
+      const spokenT = isFrenchTerm || cleanT.split(/\s+/).filter(Boolean).length <= 2
+        ? `En français : ${cleanT}.`
+        : cleanT;
+      const u = new SpeechSynthesisUtterance(spokenT);
       u.lang = 'fr-FR';
       const picked = this.pickBrowserVoice(voiceName);
       if (picked) u.voice = picked;
