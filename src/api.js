@@ -436,9 +436,9 @@ export async function synthesizeCloudTts({
  */
 export async function defineWordWithGemini({ word, sentence = '' }) {
   const systemInstruction =
-    'You are an exact French-English dictionary for a fantasy RPG language learner. ' +
+    'You are an exact French-English dictionary focused on modern, everyday spoken French in France. ' +
     'Return ONLY valid JSON with a concise, accurate English definition for the exact French word or idiom in context. ' +
-    'Never output vague placeholders like "contextual word" or "French expression".';
+    'Prefer contemporary everyday meanings over archaic/medieval senses. Never output vague placeholders like "contextual word" or "French expression".';
 
   const prompt = JSON.stringify({
     task: 'define_french_term',
@@ -481,37 +481,38 @@ export async function generateDynamicQuest({
   chapter = 1,
 }) {
   const systemInstruction =
-    'Tu es le maître du jeu du RPG 16-bit "L\'Auberge du Griffon : Le Serment Silencieux". ' +
-    'Crée une quête secondaire vivante en français naturel (niveau 7-8 ans natif, passé/futur en contexte). ' +
+    'Tu crées de petites missions sympas pour le jeu « L\'Auberge du Griffon : La Promesse Silencieuse ». ' +
+    'Écris UNIQUEMENT en français moderne, naturel et de tous les jours (tutoiement amical, style discussion entre amis en France aujourd\'hui). ' +
+    'Évite tout vocabulaire médiéval, fantasy ou soutenu (pas de serment, blason, parchemin, forge, enclume, barde, luth, seigneur, royaume, jadis). ' +
     'Réponds uniquement en JSON valide.';
 
   const prompt = JSON.stringify({
-    task: 'create_tavern_quest',
+    task: 'create_modern_mission',
     chapter,
     availableRegions: unlockedRegions,
     availableNpcs: [
-      { id: 'gaspard', name: 'Gaspard', region: 'auberge', role: 'aubergiste' },
-      { id: 'leo', name: 'Léo', region: 'auberge', role: 'barde' },
-      { id: 'pipo', name: 'Pipo', region: 'auberge', role: 'chat parlant' },
-      { id: 'meme', name: 'Mémé', region: 'auberge', role: 'grand-mère paresseux voyageuse' },
-      { id: 'mireille', name: 'Mireille', region: 'village', role: 'forgeronne' },
-      { id: 'helene', name: 'Hélène', region: 'village', role: 'herboriste' },
-      { id: 'sybille', name: 'Sybille', region: 'village', role: 'érudite' },
-      { id: 'margot', name: 'Capitaine Margot', region: 'foret', role: 'éclaireuse' },
-      { id: 'thibault', name: 'Passeur Thibault', region: 'port', role: 'capitaine du port' },
-      { id: 'elara', name: 'Gardienne Élara', region: 'ruines', role: 'gardienne du sceau' },
+      { id: 'gaspard', name: 'Gaspard', region: 'auberge', role: 'patron du café' },
+      { id: 'leo', name: 'Léo', region: 'auberge', role: 'musicien' },
+      { id: 'pipo', name: 'Pipo', region: 'auberge', role: 'chat qui parle' },
+      { id: 'meme', name: 'Mémé', region: 'auberge', role: 'mamie voyageuse' },
+      { id: 'mireille', name: 'Mireille', region: 'village', role: 'pro du bricolage' },
+      { id: 'helene', name: 'Hélène', region: 'village', role: 'pharmacienne' },
+      { id: 'sybille', name: 'Sybille', region: 'village', role: 'chercheuse' },
+      { id: 'margot', name: 'Margot', region: 'foret', role: 'guide de la forêt' },
+      { id: 'thibault', name: 'Thibault', region: 'port', role: 'capitaine de bateau' },
+      { id: 'elara', name: 'Élara', region: 'ruines', role: 'guide des ruines' },
     ].filter((n) => unlockedRegions.includes(n.region)),
     avoidDuplicateTitles: activeTitles,
     targetVocabToWeaveIn: flaggedWords.slice(0, 4),
     requiredJsonFormat: {
-      title: 'Titre court et évocateur en français',
-      summary: 'Description claire de 1-2 phrases en français naturel',
+      title: 'Titre court et moderne en français',
+      summary: 'Explication simple de 1-2 phrases en français courant',
       targetWords: ['mot1', 'mot2'],
       rewardGold: 28,
       rewardXp: 35,
       steps: [
-        { npcId: 'one of availableNpcs ids', regionId: 'matching region', objective: 'Objectif court en français' },
-        { npcId: 'another npcId', regionId: 'matching region', objective: 'Deuxième étape en français' },
+        { npcId: 'one of availableNpcs ids', regionId: 'matching region', objective: 'Objectif court et concret en français moderne' },
+        { npcId: 'another npcId', regionId: 'matching region', objective: 'Deuxième étape en français moderne' },
       ],
     },
   });
@@ -523,14 +524,14 @@ export async function generateDynamicQuest({
   });
 
   const steps = Array.isArray(data.steps) && data.steps.length ? data.steps.slice(0, 3) : [
-    { npcId: 'helene', regionId: 'village', objective: "Demander des nouvelles des herbes à Hélène sur la Place du Village." },
-    { npcId: 'margot', regionId: 'foret', objective: "Avertir Capitaine Margot dans la Forêt d'Émeraude." },
+    { npcId: 'helene', regionId: 'village', objective: "Aller demander des nouvelles à Hélène sur la place du village." },
+    { npcId: 'margot', regionId: 'foret', objective: "Prévenir Margot dans la Forêt d'Émeraude." },
   ];
 
   return {
     id: `q_${Date.now()}`,
-    title: data.title || 'Un murmure dans la brume',
-    summary: data.summary || "Plusieurs villageois ont remarqué d'étranges traces près de la forêt.",
+    title: data.title || 'Un truc bizarre dans le brouillard',
+    summary: data.summary || "Des gens du village ont vu des traces bizarres près de la forêt.",
     targetWords: Array.isArray(data.targetWords) ? data.targetWords : flaggedWords.slice(0, 2),
     rewardGold: Number(data.rewardGold) || 28,
     rewardXp: Number(data.rewardXp) || 35,
@@ -547,7 +548,7 @@ export async function generateDynamicQuest({
 export async function runApiDiagnostics({ quality = 'fast', voiceEngine = 'cloud', audioManager = null } = {}) {
   const report = [];
   if (!getApiKey()) {
-    return '❌ Aucune clé Gemini enregistrée. Collez votre clé puis cliquez sur Enregistrer.';
+    return '❌ Aucune clé Gemini enregistrée. Colle ta clé puis appuie sur Enregistrer.';
   }
 
   report.push('🔎 Test 1/2 : Modèle texte & JSON (Gemini)…');
@@ -567,7 +568,7 @@ export async function runApiDiagnostics({ quality = 'fast', voiceEngine = 'cloud
     report.push('\n🔎 Test 2/2 : Google Cloud Chirp 3: HD (fr-FR-Chirp3-HD-Charon)…');
     try {
       const tts = await synthesizeCloudTts({
-        text: "Bienvenue à l'Auberge du Griffon ! Les voix rapides sont prêtes.",
+        text: "Salut ! Bienvenue à l'Auberge du Griffon ! Les voix rapides marchent super bien.",
         cloudVoice: 'fr-FR-Chirp3-HD-Charon',
         gender: 'MALE',
         speakingRate: 1.0,
@@ -581,7 +582,7 @@ export async function runApiDiagnostics({ quality = 'fast', voiceEngine = 'cloud
       }
     } catch (err) {
       report.push(`⚠️ Cloud TTS non actif — ${err.message}`);
-      report.push('   → Activez "Cloud Text-to-Speech API" dans Google Cloud Console, ou passez le moteur vocal sur "Appareil instantané" ou "Gemini TTS (3.5s)".');
+      report.push('   → Active "Cloud Text-to-Speech API" dans Google Cloud Console, ou passe le moteur vocal sur "Appareil instantané" ou "Gemini TTS (3.5s)".');
     }
   } else if (voiceEngine === 'gemini-fast') {
     report.push('\n🔎 Test 2/2 : Gemini TTS (plafond 3.5s)…');

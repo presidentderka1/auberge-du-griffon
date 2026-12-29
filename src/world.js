@@ -5,37 +5,37 @@ export const REGIONS = {
     id: 'auberge', name: "L'Auberge du Griffon", icon: '🏰',
     mapUrl: './maps/auberge.json', bgm: 'auberge',
     defaultSpawn: { x: 9.5, y: 8.5, facing: 'down' }, minChapter: 1,
-    desc: 'Votre refuge chaleureux : comptoir de Gaspard, panneau de quêtes et cheminée.',
+    desc: 'Un endroit sympa pour faire une pause : le comptoir de Gaspard, les missions et le salon.',
   },
   village: {
     id: 'village', name: 'La Place du Village', icon: '🏘️',
     mapUrl: './maps/village.json', bgm: 'village',
     defaultSpawn: { x: 15.5, y: 11.0, facing: 'down' }, minChapter: 1,
-    desc: "Place pavée, fontaine centrale, forge de Mireille et herboristerie d'Hélène.",
+    desc: "La place avec la fontaine, la boutique de Mireille et la pharmacie d'Hélène.",
   },
   foret: {
     id: 'foret', name: "La Forêt d'Émeraude", icon: '🌲',
     mapUrl: './maps/foret.json', bgm: 'foret',
     defaultSpawn: { x: 4.5, y: 11.0, facing: 'right' }, minChapter: 1,
-    desc: "Sentiers boisés, slimes et Roi Slime gardant le passage vers le port à l'est.",
+    desc: "Les sentiers dans les bois, des slimes et le Chef Slime qui bloque la route vers le port.",
   },
   port: {
-    id: 'port', name: 'Le Port de Brume-Lac', icon: '⚓',
+    id: 'port', name: 'Le Port du Lac', icon: '⚓',
     mapUrl: './maps/port.json', bgm: 'port',
     defaultSpawn: { x: 4.5, y: 10.5, facing: 'right' }, minChapter: 2,
-    desc: 'Quais en bois, voiliers amarrés, Passeur Thibault et Léviathan de Brume.',
+    desc: 'Les quais en bois, les bateaux, Thibault et le gros monstre du lac.',
   },
   ruines: {
-    id: 'ruines', name: 'Les Ruines de Val-Sombre', icon: '🏚️',
+    id: 'ruines', name: 'Les Vieilles Ruines', icon: '🏚️',
     mapUrl: './maps/ruines.json', bgm: 'ruines',
     defaultSpawn: { x: 14.5, y: 18.0, facing: 'up' }, minChapter: 3,
-    desc: "Salles d'obsidienne, Gardienne Élara, ombres rôdeuses et Sceau du Griffon.",
+    desc: "Un vieil endroit en pierre, Élara, des ombres bizarres et le vieux symbole du Griffon.",
   },
   cime: {
-    id: 'cime', name: 'La Cime du Griffon', icon: '⛰️',
+    id: 'cime', name: 'Le Sommet du Griffon', icon: '⛰️',
     mapUrl: './maps/cime.json', bgm: 'cime',
     defaultSpawn: { x: 12.5, y: 18.0, facing: 'up' }, minChapter: 5,
-    desc: 'Sommet enneigé et sanctuaire ancien où vous attend Seigneur Malakor.',
+    desc: "Tout en haut de la montagne, là où Malakor t'attend.",
   },
 };
 
@@ -46,7 +46,7 @@ export const COLLECTIBLES = [
     regionId: 'auberge',
     icon: '👑',
     name: 'Fève dorée',
-    desc: "Une petite fève brillante cachée près d'une table de l'auberge.",
+    desc: "Une petite fève brillante cachée près d'une table.",
     prefTile: { x: 16.5, y: 11.5 },
     rewardGold: 15,
     rewardXp: 20,
@@ -57,22 +57,22 @@ export const COLLECTIBLES = [
     regionId: 'village',
     icon: '🦯',
     name: 'Canne de Mémé',
-    desc: "La petite canne rouge-brun que Mémé a perdue sur la Place du Village !",
+    desc: "La petite canne rouge que Mémé a perdue sur la place du village !",
     prefTile: { x: 24.5, y: 14.5 },
     rewardGold: 10,
     rewardXp: 15,
     ownerNpc: 'meme',
-    turnInLabel: '🦯 Rendre la canne à Mémé (+45 or · +50 XP)',
+    turnInLabel: '🦯 Rendre la canne à Mémé (+45 pièces · +50 XP)',
     turnInGold: 45,
     turnInXp: 50,
-    turnInMsg: "Oh mon trésor, ma canne ! Mille mercis ! Tiens, voilà pour ton voyage et prends une part de galette !",
+    turnInMsg: "Oh super, ma canne ! Merci beaucoup ! Tiens, prends ça et va te prendre une part de galette !",
   },
   {
     id: 'part_galette',
     regionId: 'foret',
     icon: '🥧',
-    name: 'Part de Galette',
-    desc: "Une part de galette des Rois encore tiède, posée sur une souche moussue (+20 PV).",
+    name: 'Part de galette',
+    desc: "Une part de galette encore chaude posée dans le coin (+20 PV).",
     prefTile: { x: 10.5, y: 16.5 },
     rewardGold: 12,
     rewardXp: 20,
@@ -83,39 +83,39 @@ export const COLLECTIBLES = [
     id: 'coquillage_port',
     regionId: 'port',
     icon: '🐚',
-    name: 'Coquillage Chantant',
-    desc: "Un coquillage nacré qui murmure le bruit des vagues près de la jetée.",
+    name: 'Joli coquillage',
+    desc: "Un beau coquillage trouvé tout près des bateaux.",
     prefTile: { x: 27.5, y: 12.5 },
     rewardGold: 15,
     rewardXp: 20,
     ownerNpc: 'thibault',
-    turnInLabel: '🐚 Offrir le Coquillage à Thibault (+30 or · +30 XP)',
+    turnInLabel: '🐚 Donner le coquillage à Thibault (+30 pièces · +30 XP)',
     turnInGold: 30,
     turnInXp: 30,
-    turnInMsg: "Ahoy ! Un Coquillage Chantant ! Mon grand-père disait qu'il porte chance en mer. Merci matelot !",
+    turnInMsg: "Oh cool, un super coquillage ! Mon grand-père disait que ça porte chance sur l'eau. Merci !",
   },
   {
     id: 'sceau_ruines',
     regionId: 'ruines',
     icon: '📜',
-    name: 'Fragment du Serment',
-    desc: "Un parchemin ancien gravé du blason du Griffon, caché dans l'ombre des ruines.",
+    name: 'Vieille note du Griffon',
+    desc: "Un vieux papier avec le logo du Griffon, caché dans un coin des ruines.",
     prefTile: { x: 4.5, y: 6.5 },
     rewardGold: 20,
     rewardXp: 25,
     ownerNpc: 'sybille',
     altOwnerNpc: 'elara',
-    turnInLabel: '📜 Montrer le Fragment du Serment (+40 or · +40 XP)',
+    turnInLabel: '📜 Montrer la vieille note (+40 pièces · +40 XP)',
     turnInGold: 40,
     turnInXp: 40,
-    turnInMsg: "Incroyable ! Ce Fragment du Serment éclaire des siècles d'histoire oubliée. Merci infiniment !",
+    turnInMsg: "Incroyable ! Cette vieille note explique plein de trucs sur l'histoire du village. Merci !",
   },
   {
     id: 'cristal_cime',
     regionId: 'cime',
     icon: '💎',
-    name: 'Éclat de Griffon',
-    desc: "Un cristal pur scintillant sous la neige de La Cime du Griffon.",
+    name: 'Cristal du Griffon',
+    desc: "Un cristal super brillant caché dans la neige en haut de la montagne.",
     prefTile: { x: 6.5, y: 11.5 },
     rewardGold: 60,
     rewardXp: 50,
@@ -125,52 +125,52 @@ export const COLLECTIBLES = [
 
 export const CAST = {
   gaspard: {
-    id: 'gaspard', name: 'Gaspard', role: 'Aubergiste', sprite: 'gaspard', voice: 'Charon', canRest: true, interactRange: 48,
-    greeting: "Bienvenue à l'Auberge du Griffon ! Si le voyage t'a fatigué, installe-toi près du feu ou prends une chambre pour te reposer.",
+    id: 'gaspard', name: 'Gaspard', role: 'Patron du café', sprite: 'gaspard', voice: 'Charon', canRest: true, interactRange: 48,
+    greeting: "Salut, bienvenue à l'Auberge du Griffon ! Si tu es fatigué, pose-toi près du feu ou prends une chambre pour te reposer.",
   },
   leo: {
-    id: 'leo', name: 'Léo', role: 'Barde', sprite: 'leo', voice: 'Puck', interactRange: 38,
-    greeting: "Salut l'ami ! J'accorde mon luth pour chanter la légende du Serment Silencieux. On dit que la brume s'épaissit déjà vers la forêt.",
+    id: 'leo', name: 'Léo', role: 'Musicien', sprite: 'leo', voice: 'Puck', interactRange: 38,
+    greeting: "Salut ! J'accorde ma guitare pour écrire une chanson sur la Promesse Silencieuse. Il paraît que le brouillard devient vraiment bizarre vers la forêt.",
   },
   pipo: {
-    id: 'pipo', name: 'Pipo', role: 'Chat parlant', sprite: 'pipo', voice: 'Fenrir', isCat: true, interactRange: 36,
-    greeting: "Miaou ! Ne me regarde pas comme ça, oui je parle français. Jette un œil dehors : la fontaine du village brille drôlement aujourd'hui.",
+    id: 'pipo', name: 'Pipo', role: 'Chat qui parle', sprite: 'pipo', voice: 'Fenrir', isCat: true, interactRange: 36,
+    greeting: "Miaou ! Ne me regarde pas comme ça, oui je parle français. Va jeter un œil dehors : la fontaine du village brille drôlement aujourd'hui.",
   },
   meme: {
-    id: 'meme', name: 'Mémé', role: 'Grand-mère voyageuse', sprite: 'meme', voice: 'Vindemiatrix', isCat: true, idleAnim: 'meme-idle', interactRange: 38,
-    greeting: "Oh bonjour mon trésor ! Je viens de sortir de la galette des Rois avec ma couronne, mais où ai-je bien pu poser ma canne ?",
+    id: 'meme', name: 'Mémé', role: 'Mamie voyageuse', sprite: 'meme', voice: 'Vindemiatrix', isCat: true, idleAnim: 'meme-idle', interactRange: 38,
+    greeting: "Oh salut ! On vient juste de me trouver dans la galette avec ma couronne, mais je ne sais plus où j'ai posé ma canne !",
   },
   mireille: {
-    id: 'mireille', name: 'Mireille', role: 'Forgeronne', sprite: 'mireille', voice: 'Kore', shopType: 'forge', interactRange: 40,
-    greeting: "Hé, voyageur ! Mon enclume ne refroidit jamais. Passe voir ma forge si tu veux une vraie lame contre les monstres de la forêt.",
+    id: 'mireille', name: 'Mireille', role: 'Pro du bricolage', sprite: 'mireille', voice: 'Kore', shopType: 'forge', interactRange: 40,
+    greeting: "Hé, salut ! Mon atelier est toujours ouvert. Passe voir ma boutique si tu veux un meilleur équipement pour aller dans la forêt.",
   },
   helene: {
-    id: 'helene', name: 'Hélène', role: 'Herboriste', sprite: 'helene', voice: 'Aoede', shopType: 'potions', interactRange: 40,
-    greeting: "Bonjour ! Je prépare des potions avec les herbes de la Forêt d'Émeraude. Pense toujours à garder des soins dans ton sac !",
+    id: 'helene', name: 'Hélène', role: 'Pharmacienne', sprite: 'helene', voice: 'Aoede', shopType: 'potions', interactRange: 40,
+    greeting: "Salut ! Je fais des boissons qui soignent avec les plantes de la forêt. Pense à en garder dans ton sac !",
   },
   sybille: {
-    id: 'sybille', name: 'Sybille', role: 'Érudite du village', sprite: 'sybille', voice: 'Leda', interactRange: 38,
-    greeting: "As-tu remarqué les anciennes pierres à l'est du village ? Elles portent le même blason que celui gravé au-dessus de l'auberge.",
+    id: 'sybille', name: 'Sybille', role: 'Chercheuse', sprite: 'sybille', voice: 'Leda', interactRange: 38,
+    greeting: "Tu as vu les vieilles pierres à l'est du village ? Elles ont exactement le même logo que celui au-dessus de l'auberge.",
   },
   margot: {
-    id: 'margot', name: 'Capitaine Margot', role: 'Éclaireuse', sprite: 'margot', voice: 'Zephyr', interactRange: 38,
-    greeting: "Reste sur tes gardes ! Ces slimes ne sont qu'un début : un Roi Slime de la Brume rôde près des ruines moussues.",
+    id: 'margot', name: 'Margot', role: 'Guide de la forêt', sprite: 'margot', voice: 'Zephyr', interactRange: 38,
+    greeting: "Fais attention par ici ! Les slimes sont super énervés, et un gros Chef Slime traîne près des vieilles pierres.",
   },
   thibault: {
-    id: 'thibault', name: 'Passeur Thibault', role: 'Capitaine du port', sprite: 'thibault', voice: 'Orus', interactRange: 40,
-    greeting: "Ahoy ! La brume monte du lac et un Léviathan bloque la grande jetée. Sans ton aide, la route vers les ruines reste coupée !",
+    id: 'thibault', name: 'Thibault', role: 'Capitaine de bateau', sprite: 'thibault', voice: 'Orus', interactRange: 40,
+    greeting: "Salut ! Le brouillard arrive du lac et un gros monstre bloque le grand quai. Tant qu'il est là, impossible d'aller vers les ruines !",
   },
   elara: {
-    id: 'elara', name: 'Gardienne Élara', role: 'Gardienne du Sceau', sprite: 'elara', voice: 'Leda', interactRange: 40,
-    greeting: "Bienvenue à Val-Sombre. Jadis, le Serment Silencieux protégeait ces pierres. Vaincs le Gardien corrompu pour réveiller le Sceau !",
+    id: 'elara', name: 'Élara', role: 'Guide des ruines', sprite: 'elara', voice: 'Leda', interactRange: 40,
+    greeting: "Salut et bienvenue dans les vieilles ruines. Avant, une promesse protégeait cet endroit. Bats le Gardien pour débloquer le symbole !",
   },
   malakor: {
-    id: 'malakor', name: 'Seigneur Malakor', role: 'Maître de la Brume', sprite: 'malakor', voice: 'Malakor', isBossNpc: true, interactRange: 52,
-    greeting: "Te voilà enfin à La Cime du Griffon ! Penses-tu vraiment pouvoir briser la brume éternelle et accomplir le Serment Silencieux ?",
+    id: 'malakor', name: 'Malakor', role: 'Chef du brouillard', sprite: 'malakor', voice: 'Malakor', isBossNpc: true, interactRange: 52,
+    greeting: "Te voilà enfin tout en haut ! Tu crois vraiment que ta petite promesse va faire partir mon brouillard ?",
   },
   quest_board: {
-    id: 'quest_board', name: 'Panneau de Quêtes', role: "Auberge du Griffon", isQuestBoard: true, interactRange: 40,
-    greeting: "Panneau des quêtes de l'Auberge du Griffon.",
+    id: 'quest_board', name: 'Tableau des missions', role: "Auberge du Griffon", isQuestBoard: true, interactRange: 40,
+    greeting: "Tableau des missions de l'Auberge du Griffon.",
   },
 };
 
@@ -424,7 +424,7 @@ export function createWorldScene(bridge) {
           const interactId = getProp(obj, 'interactId');
           const info = CAST[interactId];
           if (info) {
-            this.add.text(cx, cy - 14, '📋 Quêtes', {
+            this.add.text(cx, cy - 14, '📋 Missions', {
               fontFamily: 'Trebuchet MS, sans-serif', fontSize: '7px', color: '#f2c96b',
               backgroundColor: 'rgba(12,16,38,0.78)', padding: { x: 2, y: 1 },
             }).setOrigin(0.5).setDepth(25);
@@ -437,13 +437,13 @@ export function createWorldScene(bridge) {
           const key = `${this.regionId}_${enemyId}_${enemyIdx}`;
           if (this.defeatedKeys.has(key)) continue;
           const presets = {
-            slime:         { sprite: 'slime',  anim: 'slime-hop',    name: 'Slime Émeraude',     tint: 0xffffff, scale: 1.0 },
-            mist_slime:    { sprite: 'slime',  anim: 'slime-hop',    name: 'Slime de Brume',     tint: 0x9fa8ff, scale: 1.05 },
-            harbor_slime:  { sprite: 'slime',  anim: 'slime-hop',    name: 'Slime des Quais',    tint: 0x6ce5ff, scale: 1.05 },
-            abyssal_boss:  { sprite: 'slime',  anim: 'slime-hop',    name: '👑 Léviathan',       tint: 0x3ad1ff, scale: 1.4 },
-            shadow_wraith: { sprite: 'shadow', anim: 'shadow-float', name: 'Ombre Val-Sombre',   tint: 0xffffff, scale: 0.95 },
-            ruin_knight:   { sprite: 'shadow', anim: 'shadow-float', name: '👑 Gardien du Sceau', tint: 0xff9ec4, scale: 1.3 },
-            summit_shade:  { sprite: 'shadow', anim: 'shadow-float', name: 'Sentinelle Cime',    tint: 0x9ef0ff, scale: 1.05 },
+            slime:         { sprite: 'slime',  anim: 'slime-hop',    name: 'Slime vert',     tint: 0xffffff, scale: 1.0 },
+            mist_slime:    { sprite: 'slime',  anim: 'slime-hop',    name: 'Slime gris',     tint: 0x9fa8ff, scale: 1.05 },
+            harbor_slime:  { sprite: 'slime',  anim: 'slime-hop',    name: 'Slime du port',    tint: 0x6ce5ff, scale: 1.05 },
+            abyssal_boss:  { sprite: 'slime',  anim: 'slime-hop',    name: '👑 Monstre du lac',       tint: 0x3ad1ff, scale: 1.4 },
+            shadow_wraith: { sprite: 'shadow', anim: 'shadow-float', name: 'Ombre bizarre',   tint: 0xffffff, scale: 0.95 },
+            ruin_knight:   { sprite: 'shadow', anim: 'shadow-float', name: '👑 Gardien des ruines', tint: 0xff9ec4, scale: 1.3 },
+            summit_shade:  { sprite: 'shadow', anim: 'shadow-float', name: 'Ombre du sommet',    tint: 0x9ef0ff, scale: 1.05 },
           };
           const pr = presets[enemyId] || presets.slime;
           this.spawnEnemy({ key, enemyId, x: cx, y: cy, ...pr });
@@ -455,7 +455,7 @@ export function createWorldScene(bridge) {
         this.spawnEnemy({
           key: 'foret_boss',
           enemyId: 'king_slime',
-          name: '👑 Roi Slime',
+          name: '👑 Chef Slime',
           x: 27.5 * 16,
           y: 10.5 * 16,
           tint: 0xd980ff,
@@ -746,7 +746,7 @@ export function createWorldScene(bridge) {
     }
 
     startMalakorBossFight() {
-      this.engageEnemy({ key: 'cime_malakor', enemyId: 'malakor', name: 'Seigneur Malakor' });
+      this.engageEnemy({ key: 'cime_malakor', enemyId: 'malakor', name: 'Malakor' });
     }
 
     tryInteract() {

@@ -20,56 +20,56 @@ const DEFAULT_PROFILE_NAMES = {
 const STORY_CHAPTERS = [
   {
     chapter: 1,
-    title: "Chapitre 1 : L'Appel de la Brume",
-    objective: "Explorez La Forêt d'Émeraude à l'est du village et vainquez le 👑 Roi Slime près des ruines moussues.",
-    unlockHint: "Vainquez le 👑 Roi Slime dans La Forêt d'Émeraude pour dégager la route vers Le Port de Brume-Lac !",
+    title: "Chapitre 1 : Le brouillard bizarre",
+    objective: "Va voir La Forêt d'Émeraude à l'est du village et bats le 👑 Chef Slime près des vieilles pierres.",
+    unlockHint: "Bats le 👑 Chef Slime dans La Forêt d'Émeraude pour ouvrir la route vers ⚓ Le Port du Lac !",
   },
   {
     chapter: 2,
-    title: "Chapitre 2 : Les Quais de Brume-Lac",
-    objective: "Voyagez jusqu'au Port de Brume-Lac, parlez à Passeur Thibault et terrassez le 👑 Léviathan de Brume sur le grand quai.",
-    unlockHint: "Vainquez le 👑 Léviathan de Brume au Port de Brume-Lac pour ouvrir la route vers Les Ruines de Val-Sombre !",
+    title: "Chapitre 2 : Direction le port",
+    objective: "Va au Port du Lac, parle à Thibault et bats le 👑 Monstre du Lac sur le grand quai.",
+    unlockHint: "Bats le 👑 Monstre du Lac au Port du Lac pour ouvrir la route vers 🏚️ Les Vieilles Ruines !",
   },
   {
     chapter: 3,
-    title: "Chapitre 3 : Le Secret du Blason",
-    objective: "Explorez Les Ruines de Val-Sombre, parlez à Gardienne Élara et battez le 👑 Gardien du Sceau.",
-    unlockHint: "Libérez le Sceau dans Les Ruines de Val-Sombre pour avancer dans le Serment Silencieux.",
+    title: "Chapitre 3 : Le secret du symbole",
+    objective: "Explore Les Vieilles Ruines, parle à Élara et bats le 👑 Gardien des ruines.",
+    unlockHint: "Débloque le symbole dans Les Vieilles Ruines pour découvrir la suite de l'histoire.",
   },
   {
     chapter: 4,
-    title: "Chapitre 4 : L'Éveil du Serment",
-    objective: "Retournez voir Sybille (au Village) ou Gaspard (à l'Auberge) pour éveiller le Serment du Griffon et ouvrir La Cime !",
-    unlockHint: "Parlez à Sybille ou Gaspard pour éveiller le Serment du Griffon et accéder à La Cime du Griffon !",
+    title: "Chapitre 4 : La promesse retrouvée",
+    objective: "Retourne voir Sybille (au Village) ou Gaspard (à l'Auberge) pour activer la promesse du Griffon et ouvrir le sommet !",
+    unlockHint: "Parle à Sybille ou Gaspard pour activer la promesse du Griffon et monter au Sommet !",
   },
   {
     chapter: 5,
-    title: "Chapitre 5 : La Cime du Griffon",
-    objective: "Grimpez à La Cime du Griffon (au nord des Ruines ou via 🗺️ Carte) et affrontez 👑 Seigneur Malakor !",
-    unlockHint: "La Cime du Griffon vous attend !",
+    title: "Chapitre 5 : Le Sommet du Griffon",
+    objective: "Monte tout en haut du Sommet du Griffon (au nord des Ruines ou via 🗺️ Carte) et bats 👑 Malakor !",
+    unlockHint: "Le Sommet du Griffon est ouvert !",
   },
 ];
 
 const SHOP_CATALOG = {
   potions: {
     title: "🧪 Boutique d'Hélène",
-    subtitle: "Décoctions fraîches de la Forêt d'Émeraude",
+    subtitle: "Boissons et soins faits maison",
     items: [
-      { id: 'potion',   kind: 'item', name: '🧪 Potion de soin', price: 12, desc: 'Restaure +25 PV (carte & combat)' },
-      { id: 'hiPotion', kind: 'item', name: '🏺 Grande Potion',  price: 28, desc: 'Restaure +55 PV (carte & combat)' },
-      { id: 'ether',    kind: 'item', name: '💧 Éther clair',    price: 15, desc: 'Restaure +15 PM pour les incantations' },
+      { id: 'potion',   kind: 'item', name: '🧪 Boisson soin',        price: 12, desc: 'Rend +25 PV (carte et combat)' },
+      { id: 'hiPotion', kind: 'item', name: '🏺 Grande boisson soin', price: 28, desc: 'Rend +55 PV (carte et combat)' },
+      { id: 'ether',    kind: 'item', name: '💧 Boisson énergie',     price: 15, desc: 'Rend +15 PM pour les coups spéciaux' },
     ],
   },
   forge: {
-    title: '⚒️ Forge de Mireille',
-    subtitle: 'Lames et armures trempées au feu du village',
+    title: '🔧 Boutique de Mireille',
+    subtitle: 'Équipement solide fait à la main',
     items: [
-      { id: 'w_iron',    kind: 'weapon', name: '🗡️ Épée de Fer',        price: 35,  bonus: 4,  desc: '+4 ATQ en combat' },
-      { id: 'w_emerald', kind: 'weapon', name: "⚔️ Lame d'Émeraude",   price: 80,  bonus: 9,  desc: '+9 ATQ en combat' },
-      { id: 'w_griffon', kind: 'weapon', name: '🔱 Épée du Griffon',   price: 160, bonus: 15, desc: '+15 ATQ en combat' },
-      { id: 'a_leather', kind: 'armor',  name: '🦺 Tunique de Cuir',    price: 30,  bonus: 3,  desc: '+3 DÉF contre les monstres' },
-      { id: 'a_mail',    kind: 'armor',  name: '🛡️ Cotte de Mailles',  price: 75,  bonus: 7,  desc: '+7 DÉF contre les monstres' },
-      { id: 'a_oath',    kind: 'armor',  name: '👑 Cuirasse du Serment', price: 150, bonus: 12, desc: '+12 DÉF contre les monstres' },
+      { id: 'w_iron',    kind: 'weapon', name: '🗡️ Épée solide',           price: 35,  bonus: 4,  desc: '+4 ATQ en combat' },
+      { id: 'w_emerald', kind: 'weapon', name: '⚔️ Épée verte',             price: 80,  bonus: 9,  desc: '+9 ATQ en combat' },
+      { id: 'w_griffon', kind: 'weapon', name: '🔱 Épée du Griffon',        price: 160, bonus: 15, desc: '+15 ATQ en combat' },
+      { id: 'a_leather', kind: 'armor',  name: '🦺 Veste en cuir',          price: 30,  bonus: 3,  desc: '+3 DÉF contre les monstres' },
+      { id: 'a_mail',    kind: 'armor',  name: '🛡️ Veste renforcée',       price: 75,  bonus: 7,  desc: '+7 DÉF contre les monstres' },
+      { id: 'a_oath',    kind: 'armor',  name: '👑 Super veste du Griffon', price: 150, bonus: 12, desc: '+12 DÉF contre les monstres' },
     ],
   },
 };
@@ -201,7 +201,7 @@ audio.voiceEngine = saveState.settings.voiceEngine || 'cloud';
 audio.ttsQuality = saveState.settings.ttsQuality;
 audio.setVolumes({ bgm: saveState.settings.bgmVolume, voice: saveState.settings.voiceVolume });
 audio.onCapReached = (usage) => {
-  showToast(`🛡️ Plafond Cloud TTS atteint (${usage.chars.toLocaleString('fr-FR')} car.) — bascule automatique vers voix appareil gratuite.`);
+  showToast(`🛡️ Limite Cloud TTS atteinte (${usage.chars.toLocaleString('fr-FR')} car.) — retour auto aux voix gratuites.`);
 };
 
 let phaserGame = null;
@@ -220,8 +220,8 @@ function getPlayerStats() {
   return {
     atk: 9 + (p.level - 1) * 2 + (w ? w.bonus : 0) + (saveState.story.oathAwakened ? 4 : 0),
     def: 1 + Math.floor((p.level - 1) / 2) + (a ? a.bonus : 0),
-    weaponName: w ? w.name : 'Dague simple',
-    armorName: a ? a.name : 'Tunique de voyage',
+    weaponName: w ? w.name : 'Bâton simple',
+    armorName: a ? a.name : 'Veste simple',
   };
 }
 
@@ -254,7 +254,7 @@ function performInnRest() {
     persistSaveState();
     updateHud();
     updateStoryHud();
-    showToast("✨ Vous avez bien dormi à l'Auberge du Griffon !");
+    showToast("✨ Tu as super bien dormi à l'Auberge du Griffon !");
   });
 }
 
@@ -313,7 +313,7 @@ function renderRelicsInBag() {
   if (!box) return;
   const found = saveState.collectibles?.found || [];
   const returned = saveState.collectibles?.returned || [];
-  if (title) title.textContent = `🏺 Reliques & Trésors (${found.length}/${COLLECTIBLES.length})`;
+  if (title) title.textContent = `🏺 Objets trouvés (${found.length}/${COLLECTIBLES.length})`;
   box.innerHTML = '';
   for (const c of COLLECTIBLES) {
     const isFound = found.includes(c.id);
@@ -323,11 +323,11 @@ function renderRelicsInBag() {
     row.style.opacity = isFound ? '1' : '0.52';
     const regName = REGIONS[c.regionId]?.name || c.regionId;
     const status = isReturned
-      ? ' · ✅ Rendu'
+      ? ' · ✅ Donné'
       : isFound
-      ? (c.ownerNpc ? ` · À rendre à ${CAST[c.ownerNpc]?.name || c.ownerNpc}` : ' · Trouvé')
-      : ` · Caché : ${regName}`;
-    row.innerHTML = `<div><strong>${isFound ? c.icon : '❓'} ${isFound ? c.name : 'Relique inconnue'}</strong><div class="item-desc">${isFound ? c.desc : 'Explorez les recoins de cette région !'}${status}</div></div>`;
+      ? (c.ownerNpc ? ` · À donner à ${CAST[c.ownerNpc]?.name || c.ownerNpc}` : ' · Trouvé')
+      : ` · Pas encore trouvé : ${regName}`;
+    row.innerHTML = `<div><strong>${isFound ? c.icon : '❓'} ${isFound ? c.name : 'Objet mystère'}</strong><div class="item-desc">${isFound ? c.desc : 'Regarde bien dans tous les coins de cet endroit !'}${status}</div></div>`;
     box.appendChild(row);
   }
 }
@@ -352,9 +352,9 @@ function renderShopModal() {
   const shopNpcId = activeShopType === 'potions' ? 'helene' : activeShopType === 'forge' ? 'mireille' : null;
   const rel = getRelationshipInfo(shopNpcId ? (saveState.relationships?.[shopNpcId] || 0) : 0);
   const discPct = Math.round(rel.discount * 100);
-  const discTag = discPct > 0 ? ` · ${rel.hearts} Remise amitié -${discPct}%` : '';
+  const discTag = discPct > 0 ? ` · ${rel.hearts} Réduc ami -${discPct}%` : '';
   document.getElementById('shop-title').textContent = shop.title;
-  document.getElementById('shop-gold-line').textContent = `${shop.subtitle} · Bourse : 🪙 ${saveState.player.gold} or${discTag}`;
+  document.getElementById('shop-gold-line').textContent = `${shop.subtitle} · Argent : 🪙 ${saveState.player.gold} pièces${discTag}`;
 
   const list = document.getElementById('shop-list');
   list.innerHTML = '';
@@ -393,7 +393,7 @@ function renderShopModal() {
       btn.disabled = saveState.player.gold < finalPrice;
       btn.textContent = finalPrice < item.price ? `🪙 ${finalPrice} (au lieu de ${item.price})` : `🪙 ${finalPrice}`;
       btn.addEventListener('click', () => {
-        if (saveState.player.gold < finalPrice) return showToast("Pas assez d'or !");
+        if (saveState.player.gold < finalPrice) return showToast("Pas assez de pièces !");
         saveState.player.gold -= finalPrice;
         if (item.kind === 'item') {
           saveState.inventory[item.id] = (saveState.inventory[item.id] || 0) + 1;
@@ -434,8 +434,8 @@ function getStoryContext() {
   if (saveState.story.completed) {
     return {
       chapter: 5,
-      title: "Épilogue : L'Aube sur le Griffon",
-      objective: "La brume de Seigneur Malakor est dissipée ! Continuez à explorer, perfectionner votre français et accepter des quêtes à l'auberge.",
+      title: "Épilogue : Le soleil est revenu",
+      objective: "Le brouillard de Malakor a disparu ! Tu peux continuer à explorer, faire des missions et pratiquer ton français.",
       completed: true,
     };
   }
@@ -450,7 +450,7 @@ function showLockedRegionHint(targetMap) {
     cime: STORY_CHAPTERS[3].unlockHint,
   };
   audio.playSfx('miss');
-  showToast(`🔒 ${hints[targetMap] || 'Poursuivez votre quête principale pour débloquer cette région !'}`);
+  showToast(`🔒 ${hints[targetMap] || 'Continue l\'histoire principale pour ouvrir cet endroit !'}`);
 }
 
 function advanceStoryFromBoss(storyBoss) {
@@ -463,16 +463,16 @@ function advanceStoryFromBoss(storyBoss) {
     saveState.chapter = 2;
     unlockRegion('port');
     audio.playSfx('fanfare');
-    showToast('📖 Chapitre 2 débloqué ! Route ouverte vers ⚓ Le Port de Brume-Lac !');
+    showToast('📖 Chapitre 2 ouvert ! Direction ⚓ Le Port du Lac !');
   } else if (storyBoss === 'abyssal_boss' && saveState.chapter < 3) {
     saveState.chapter = 3;
     unlockRegion('ruines');
     audio.playSfx('fanfare');
-    showToast('📖 Chapitre 3 débloqué ! Route ouverte vers 🏚️ Les Ruines de Val-Sombre !');
+    showToast('📖 Chapitre 3 ouvert ! Direction 🏚️ Les Vieilles Ruines !');
   } else if (storyBoss === 'ruin_knight' && saveState.chapter < 4) {
     saveState.chapter = 4;
     audio.playSfx('fanfare');
-    showToast("📖 Chapitre 4 ! Retournez voir Sybille ou Gaspard pour éveiller le Serment du Griffon !");
+    showToast("📖 Chapitre 4 ! Va voir Sybille ou Gaspard pour activer la promesse du Griffon !");
   } else if (storyBoss === 'malakor') {
     const firstWin = !saveState.story.completed;
     saveState.story.completed = true;
@@ -497,8 +497,8 @@ function awakenGriffonOath() {
   updateHud();
   updateStoryHud();
   audio.playSfx('fanfare');
-  activeScene?.showFloatingText('✨ SERMENT ÉVEILLÉ ! +15 PV, +10 PM, +4 ATQ', '#ffe46b');
-  showToast('⛰️ Chapitre 5 débloqué ! La Cime du Griffon est ouverte sur 🗺️ Carte et au nord des Ruines !');
+  activeScene?.showFloatingText('✨ PROMESSE ACTIVÉE ! +15 PV, +10 PM, +4 ATQ', '#ffe46b');
+  showToast('⛰️ Chapitre 5 ouvert ! Le Sommet du Griffon est accessible sur 🗺️ Carte et au nord des Ruines !');
 }
 
 function updateStoryHud() {
@@ -547,11 +547,11 @@ function openVictoryChronicle(firstWin) {
     <div class="item-row"><span>🌟 Mots &amp; expressions maîtrisés</span><strong>${masteredCount} (${vocab.length} suivis)</strong></div>
     <div class="item-row"><span>⚔️ Combats remportés</span><strong>${saveState.story.battlesWon || 1}</strong></div>
     <div class="item-row"><span>🔥 Meilleure série d'écoute</span><strong>×${saveState.linguistics.bestListenStreak || 0}</strong></div>
-    <div class="item-row"><span>🏺 Reliques trouvées</span><strong>${(saveState.collectibles?.found || []).length} / ${COLLECTIBLES.length}</strong></div>
+    <div class="item-row"><span>🏺 Objets trouvés</span><strong>${(saveState.collectibles?.found || []).length} / ${COLLECTIBLES.length}</strong></div>
   `;
   document.getElementById('epilogue-subtitle').textContent = firstWin
-    ? "La brume se dissipe enfin sur le village et le Serment Silencieux est accompli !"
-    : "Une nouvelle victoire éclatante au sommet de La Cime du Griffon !";
+    ? "Le brouillard a disparu et la Promesse Silencieuse est enfin réalisée !"
+    : "Encore une super victoire en haut du Sommet du Griffon !";
   epilogueModal.classList.remove('hidden');
 }
 document.getElementById('btn-close-epilogue').addEventListener('click', () => epilogueModal.classList.add('hidden'));
@@ -582,7 +582,7 @@ const dialogue = new DialogueController({
     saveState.linguistics.xp = Math.min(1000, (saveState.linguistics.xp || 0) + x);
     persistSaveState();
     updateHud();
-    return { summary: `🎁 Récompense : +${g} or · +${x} XP Ling.` };
+    return { summary: `🎁 Cadeau : +${g} pièces · +${x} XP` };
   },
   onRelationshipChanged: () => activeScene?.refreshNpcMarkers?.(),
   onMarkersDirty: () => activeScene?.refreshNpcMarkers?.(),
@@ -635,7 +635,7 @@ function renderQuestList() {
   list.innerHTML = '';
   const quests = saveState.quests || [];
   if (!quests.length) {
-    list.innerHTML = '<p class="item-desc">Aucune quête affichée. Touchez « ✨ Générer une nouvelle quête » pour créer une mission avec vos mots à pratiquer !</p>';
+    list.innerHTML = `<p class="item-desc">Aucune mission pour l'instant. Appuie sur « ✨ Nouvelle mission » pour en créer une avec tes mots à pratiquer !</p>`;
     return;
   }
   for (const q of [...quests].reverse()) {
@@ -669,9 +669,9 @@ function openQuestBoard() {
 document.getElementById('btn-close-quest').addEventListener('click', () => questModal.classList.add('hidden'));
 document.getElementById('btn-new-quest').addEventListener('click', async () => {
   const btn = document.getElementById('btn-new-quest');
-  if (!getApiKey()) return showErrorBanner('Configurez votre clé API dans ⚙️ Réglages.');
+  if (!getApiKey()) return showErrorBanner('Mets ta clé API dans ⚙️ Réglages.');
   btn.disabled = true;
-  btn.textContent = '⏳ Création de la quête…';
+  btn.textContent = '⏳ Création…';
   try {
     const flagged = getActiveFlaggedWords(saveState, 4).map((w) => w.lemma);
     const quest = await generateDynamicQuest({
@@ -685,12 +685,12 @@ document.getElementById('btn-new-quest').addEventListener('click', async () => {
     audio.playSfx('chime');
     renderQuestList();
     activeScene?.refreshNpcMarkers?.();
-    showToast(`📋 Nouvelle quête : ${quest.title}`);
+    showToast(`📋 Nouvelle mission : ${quest.title}`);
   } catch (err) {
     showErrorBanner(err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = '✨ Générer une nouvelle quête';
+    btn.textContent = '✨ Nouvelle mission';
   }
 });
 
@@ -742,7 +742,7 @@ const bridge = {
     updateHud();
     audio.playSfx('relic');
     const extra = meta.ownerNpc ? ` · À rendre à ${CAST[meta.ownerNpc]?.name || meta.ownerNpc} !` : '';
-    showToast(`${meta.icon} Trouvé : ${meta.name} (+${meta.rewardGold || 0} or)${extra}`);
+    showToast(`${meta.icon} Trouvé : ${meta.name} (+${meta.rewardGold || 0} pièces)${extra}`);
   },
   updateActionHint(label) {
     const btn = document.getElementById('btn-action');
@@ -774,8 +774,8 @@ document.getElementById('btn-close-bag').addEventListener('click', () => bagModa
 function drinkOverworldHeal(key, hpAmt, mpAmt) {
   const p = saveState.player;
   if ((saveState.inventory[key] || 0) <= 0) return showToast('Stock épuisé !');
-  if (hpAmt && p.hp >= p.maxHp) return showToast('Vos PV sont déjà au maximum.');
-  if (mpAmt && p.mp >= p.maxMp) return showToast('Vos PM sont déjà au maximum.');
+  if (hpAmt && p.hp >= p.maxHp) return showToast('Tes PV sont déjà au max !');
+  if (mpAmt && p.mp >= p.maxMp) return showToast('Tes PM sont déjà au max !');
   saveState.inventory[key] -= 1;
   if (hpAmt) {
     const g = Math.min(hpAmt, p.maxHp - p.hp);
@@ -959,7 +959,7 @@ function renderProfileList() {
     resetBtn.textContent = '🗑️';
     resetBtn.disabled = !data;
     resetBtn.addEventListener('click', () => {
-      if (!window.confirm(`Réinitialiser « ${name} » à zéro ? (Votre clé API et les autres profils seront conservés.)`)) return;
+      if (!window.confirm(`Réinitialiser « ${name} » à zéro ? (Ta clé API et tes autres profils seront gardés.)`)) return;
       localStorage.removeItem(profileStorageKey(slotId));
       renderProfileList();
       showToast(`🗑️ « ${name} » réinitialisé !`);
@@ -1034,7 +1034,7 @@ document.getElementById('btn-switch-profile').addEventListener('click', () => {
 
 document.getElementById('btn-reset-save').addEventListener('click', () => {
   const activeName = profileMeta[activeProfileId] || DEFAULT_PROFILE_NAMES[activeProfileId];
-  if (!window.confirm(`Réinitialiser « ${activeName} » à zéro ? (Votre clé API et vos autres profils seront conservés.)`)) return;
+  if (!window.confirm(`Réinitialiser « ${activeName} » à zéro ? (Ta clé API et tes autres profils seront gardés.)`)) return;
   localStorage.removeItem(profileStorageKey(activeProfileId));
   window.location.reload();
 });

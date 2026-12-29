@@ -4,79 +4,78 @@ import { forgivingEquals } from './dialogue.js';
 
 export const ENEMIES = {
   slime: {
-    id: 'slime', name: 'Slime Émeraude', sprite: 'slime', anim: 'slime-hop',
+    id: 'slime', name: 'Slime vert', sprite: 'slime', anim: 'slime-hop',
     maxHp: 46, atk: 8, xp: 22, gold: 16, tint: 0xffffff, scale: 1.55, isBoss: false,
   },
   mist_slime: {
-    id: 'mist_slime', name: 'Slime de Brume', sprite: 'slime', anim: 'slime-hop',
+    id: 'mist_slime', name: 'Slime gris', sprite: 'slime', anim: 'slime-hop',
     maxHp: 62, atk: 11, xp: 32, gold: 24, tint: 0x9fa8ff, scale: 1.75, isBoss: false,
   },
   king_slime: {
-    id: 'king_slime', name: 'Roi Slime de la Brume', sprite: 'slime', anim: 'slime-hop',
+    id: 'king_slime', name: 'Chef Slime', sprite: 'slime', anim: 'slime-hop',
     maxHp: 110, atk: 14, xp: 75, gold: 65, tint: 0xd980ff, scale: 2.35, isBoss: true, storyBoss: 'king_slime',
   },
   harbor_slime: {
-    id: 'harbor_slime', name: 'Slime des Quais', sprite: 'slime', anim: 'slime-hop',
+    id: 'harbor_slime', name: 'Slime du port', sprite: 'slime', anim: 'slime-hop',
     maxHp: 78, atk: 13, xp: 40, gold: 30, tint: 0x6ce5ff, scale: 1.8, isBoss: false,
   },
   abyssal_boss: {
-    id: 'abyssal_boss', name: 'Léviathan de Brume', sprite: 'slime', anim: 'slime-hop',
+    id: 'abyssal_boss', name: 'Monstre du lac', sprite: 'slime', anim: 'slime-hop',
     maxHp: 145, atk: 17, xp: 95, gold: 85, tint: 0x3ad1ff, scale: 2.55, isBoss: true, storyBoss: 'abyssal_boss',
   },
   shadow_wraith: {
-    id: 'shadow_wraith', name: 'Ombre de Val-Sombre', sprite: 'shadow', anim: 'shadow-float',
+    id: 'shadow_wraith', name: 'Ombre bizarre', sprite: 'shadow', anim: 'shadow-float',
     maxHp: 96, atk: 16, xp: 52, gold: 42, tint: 0xffffff, scale: 2.0, isBoss: false,
   },
   ruin_knight: {
-    id: 'ruin_knight', name: 'Gardien du Sceau', sprite: 'shadow', anim: 'shadow-float',
+    id: 'ruin_knight', name: 'Gardien des ruines', sprite: 'shadow', anim: 'shadow-float',
     maxHp: 175, atk: 20, xp: 120, gold: 110, tint: 0xff9ec4, scale: 2.55, isBoss: true, storyBoss: 'ruin_knight',
   },
   summit_shade: {
-    id: 'summit_shade', name: 'Sentinelle de la Cime', sprite: 'shadow', anim: 'shadow-float',
+    id: 'summit_shade', name: 'Ombre du sommet', sprite: 'shadow', anim: 'shadow-float',
     maxHp: 120, atk: 19, xp: 68, gold: 55, tint: 0x9ef0ff, scale: 2.2, isBoss: false,
   },
   malakor: {
-    id: 'malakor', name: 'Seigneur Malakor', sprite: 'malakor', anim: 'malakor-idle',
+    id: 'malakor', name: 'Malakor', sprite: 'malakor', anim: 'malakor-idle',
     maxHp: 250, atk: 23, xp: 200, gold: 250, tint: 0xffffff, scale: 2.7, isBoss: true, isFinalBoss: true, storyBoss: 'malakor',
   },
 };
 
-// Incantation Challenges (Fill-in-the-blank natural French phrases)
+// Modern everyday French fill-in-the-blank challenges for Special Attacks
 const INCANTATION_POOL = [
-  { template: "Je ___ la flamme contre cette ___ !", answers: ["lance", "brume"], distractors: ["mange", "chambre", "dors"] },
-  { template: "Que la lumière ___ et ___ le monstre !", answers: ["brille", "chasse"], distractors: ["tombe", "cuisine", "écoute"] },
-  { template: "Nous ___ vite pour ___ le village.", answers: ["agissons", "protéger"], distractors: ["dormons", "perdre", "oublier"] },
-  { template: "Mon épée ___ prête, je n'ai pas ___ !", answers: ["est", "peur"], distractors: ["faim", "sommeil", "sont"] },
-  { template: "Le vent glacial ___ sur le ___ de la forêt.", answers: ["souffle", "sentier"], distractors: ["chante", "lit", "pain"] },
-  { template: "Je ___ un sort ancien pour ___ mes forces.", answers: ["prononce", "retrouver"], distractors: ["casse", "vendre", "cacher"] },
-  { template: "Reste sur tes ___, l'ennemi ___ déjà !", answers: ["gardes", "approche"], distractors: ["tables", "dort", "mange"] },
-  { template: "Grâce à ce ___, la nuit ___ bientôt.", answers: ["serment", "reculera"], distractors: ["chat", "pluie", "fleur"] },
-  { template: "Je tiens ma ___ pour ___ le royaume !", answers: ["parole", "sauver"], distractors: ["chaise", "perdre", "boire"] },
-  { template: "Au ___ de la montagne, la brume va ___ !", answers: ["sommet", "disparaître"], distractors: ["jardin", "manger", "dormir"] },
+  { template: "Je ___ très fort pour chasser ce ___ !", answers: ["crie", "brouillard"], distractors: ["mange", "bureau", "dors"] },
+  { template: "Il faut ___ vite pour ___ le village.", answers: ["agir", "aider"], distractors: ["dormir", "perdre", "oublier"] },
+  { template: "Je suis ___ , je n'ai même pas ___ !", answers: ["prêt", "peur"], distractors: ["faim", "sommeil", "sont"] },
+  { template: "Le vent froid ___ sur le ___ du parc.", answers: ["souffle", "chemin"], distractors: ["chante", "lit", "pain"] },
+  { template: "Je ___ une idée pour ___ de l'énergie.", answers: ["trouve", "gagner"], distractors: ["casse", "vendre", "cacher"] },
+  { template: "Fais bien ___ , le monstre ___ déjà !", answers: ["attention", "arrive"], distractors: ["table", "dort", "mange"] },
+  { template: "Grâce à notre ___ , le soleil va ___ bientôt.", answers: ["promesse", "revenir"], distractors: ["chat", "pluie", "fleur"] },
+  { template: "J'ai promis de ___ mes ___ jusqu'au bout !", answers: ["défendre", "amis"], distractors: ["chaises", "perdre", "boire"] },
+  { template: "En ___ de la montagne, le brouillard va ___ !", answers: ["haut", "partir"], distractors: ["jardin", "manger", "dormir"] },
+  { template: "Je ___ un grand coup pour ___ ce combat !", answers: ["donne", "gagner"], distractors: ["cuisine", "dormir", "perdre"] },
 ];
 
-// Spoken-French-ONLY Enemy Telegraphs for 🛡️ Parry / Guard Listening Check!
-// Three clear stances: 'high' (Garde Haute), 'jump' (Esquive Saut), 'counter' (Contre Bouclier)
+// Spoken modern French ONLY enemy telegraphs for 🛡️ Bloquer listening check!
 const TELEGRAPH_POOL = [
-  { speech: "Attention ! Je vais sauter très haut et tomber sur ta tête !", stance: 'high', hint: "Attaque venant du ciel" },
-  { speech: "Je bondis par-dessus toi pour frapper d'en haut !", stance: 'high', hint: "Plongeon aérien" },
-  { speech: "Des pierres glacées vont pleuvoir du ciel sur toi !", stance: 'high', hint: "Pluie venue du haut" },
-  { speech: "Je crache une vague d'acide brûlant juste sur le sol !", stance: 'jump', hint: "Attaque au ras du sol" },
-  { speech: "Des racines rampent sous tes pieds, tu ne peux pas rester au sol !", stance: 'jump', hint: "Piège au sol" },
-  { speech: "Une onde de choc glacée glisse sur l'herbe vers tes bottes !", stance: 'jump', hint: "Onde au ras du sol" },
-  { speech: "Je fonce tout droit devant moi pour percer ton bouclier !", stance: 'counter', hint: "Charge frontale" },
-  { speech: "Garde-toi bien, j'arrive droit sur toi à toute vitesse !", stance: 'counter', hint: "Ruée en ligne droite" },
-  { speech: "Je charge droit devant moi de toutes mes forces !", stance: 'counter', hint: "Charge directe" },
-  { speech: "Un éclair violet va tomber droit du ciel sur ta tête !", stance: 'high', hint: "Foudre céleste" },
-  { speech: "Les ombres rampent sous tes bottes, saute vite !", stance: 'jump', hint: "Ombres au sol" },
-  { speech: "Mon rayon d'obsidienne fonce droit devant toi !", stance: 'counter', hint: "Rayon frontal" },
+  { speech: "Attention, je vais sauter super haut et te tomber dessus !", stance: 'high', hint: "Attaque d'en haut" },
+  { speech: "Je saute au-dessus de toi pour taper d'en haut !", stance: 'high', hint: "Attaque d'en haut" },
+  { speech: "Des glaçons vont tomber du ciel sur ta tête !", stance: 'high', hint: "Ça tombe d'en haut" },
+  { speech: "Je balance une flaque qui glisse juste par terre !", stance: 'jump', hint: "Attaque par terre" },
+  { speech: "Des trucs poussent sous tes pieds, saute vite !", stance: 'jump', hint: "Attaque au sol" },
+  { speech: "Une vague super froide glisse sur le sol vers tes chaussures !", stance: 'jump', hint: "Attaque au sol" },
+  { speech: "Je fonce tout droit devant moi, prépare-toi !", stance: 'counter', hint: "Attaque tout droit" },
+  { speech: "Fais gaffe, j'arrive droit sur toi à toute vitesse !", stance: 'counter', hint: "Attaque tout droit" },
+  { speech: "Je cours droit devant moi de toutes mes forces !", stance: 'counter', hint: "Attaque directe" },
+  { speech: "Un gros éclair violet va tomber droit sur ta tête !", stance: 'high', hint: "Éclair d'en haut" },
+  { speech: "Les ombres passent juste sous tes pieds, saute !", stance: 'jump', hint: "Attaque au sol" },
+  { speech: "Mon gros rayon fonce tout droit vers toi !", stance: 'counter', hint: "Attaque frontale" },
 ];
 
 const SPELLS = [
-  { id: 'fire',  name: '🔥 Flamme',   mp: 5, power: 1.75, color: 0xff7b38, minCombo: 0, desc: 'Dégâts de feu' },
-  { id: 'ice',   name: '❄️ Givre',    mp: 6, power: 2.0,  color: 0x76d6ff, minCombo: 0, desc: 'Dégâts de glace' },
-  { id: 'heal',  name: '💚 Soin',     mp: 5, power: 0,    color: 0x6bff9c, minCombo: 0, desc: 'Restaure +28 PV' },
-  { id: 'storm', name: '⚡ Tempête',  mp: 9, power: 2.8,  color: 0xffe46b, minCombo: 2, desc: 'Combo x2+ · Dégâts massifs' },
+  { id: 'fire',  name: '🔥 Coup de feu',   mp: 5, power: 1.75, color: 0xff7b38, minCombo: 0, desc: 'Dégâts de feu' },
+  { id: 'ice',   name: '❄️ Coup de froid', mp: 6, power: 2.0,  color: 0x76d6ff, minCombo: 0, desc: 'Dégâts de froid' },
+  { id: 'heal',  name: '💚 Pause soin',    mp: 5, power: 0,    color: 0x6bff9c, minCombo: 0, desc: 'Rend +28 PV' },
+  { id: 'storm', name: '⚡ Super éclair',  mp: 9, power: 2.8,  color: 0xffe46b, minCombo: 2, desc: 'Combo x2+ · Gros dégâts' },
 ];
 
 export function createBattleScene(bridge) {
@@ -172,7 +171,7 @@ export function createBattleScene(bridge) {
       this.cameras.main.shake(260, 0.014);
       this.spawnBurst('enemy', 0xd980ff, 26);
       this.enemySprite.setTint(0xff96d4);
-      this.spawnDamageNumber('enemy', '⚡ PHASE 2 — DÉCHAÎNÉ !', '#ff96d4', true);
+      this.spawnDamageNumber('enemy', '⚡ PHASE 2 — SUPER ÉNERVÉ !', '#ff96d4', true);
     }
 
     layoutSprites(w, h) {
@@ -271,7 +270,7 @@ export function createBattleScene(bridge) {
           if (parried) {
             bridge.audio.playSfx('parry');
             this.spawnBurst('hero', 0x76d6ff, 14);
-            this.spawnDamageNumber('hero', 'PARÉ ! 0', '#76d6ff', true);
+            this.spawnDamageNumber('hero', 'BLOQUÉ ! 0', '#76d6ff', true);
             this.tweens.add({
               targets: this.enemySprite,
               x: ex,
@@ -375,7 +374,7 @@ export class CombatController {
     document.getElementById('battle-ui').classList.remove('hidden');
 
     this.updateBattleHud();
-    this.showCommandDeck(`${this.enemySpec.name} surgit dans la clairière ! Choisissez votre action.`);
+    this.showCommandDeck(`${this.enemySpec.name} arrive devant toi ! À toi de jouer.`);
   }
 
   getComboMultiplier() {
@@ -441,15 +440,15 @@ export class CombatController {
     if (this.recentBattleWords.length > 10) this.recentBattleWords = this.recentBattleWords.slice(-10);
 
     const startedAt = performance.now();
-    const spokenPrompt = `Que signifie « ${q.fr} » ?`;
+    const spokenPrompt = `Ça veut dire quoi « ${q.fr} » ?`;
 
     const area = this.showChallengeArea(
-      q.fromFlagged ? '⚔️ Frappe Vocabulaire (📌 Mot suivi !)' : '⚔️ Frappe Vocabulaire'
+      q.fromFlagged ? '⚔️ Attaque vocabulaire (📌 Mot à revoir !)' : '⚔️ Attaque vocabulaire'
     );
 
     const promptRow = document.createElement('div');
     promptRow.className = 'btl-word-prompt';
-    promptRow.innerHTML = `<span>Que signifie « <strong>${q.fr}</strong> » ?</span>`;
+    promptRow.innerHTML = `<span>Ça veut dire quoi « <strong>${q.fr}</strong> » ?</span>`;
     const spk = document.createElement('button');
     spk.className = 'btn-mini';
     spk.textContent = '🔊';
@@ -495,7 +494,7 @@ export class CombatController {
           this.persist();
           this.audio.playSfx('miss');
           this.updateBattleHud();
-          this.showToast(`❌ « ${q.fr} » = ${q.correct} (ajouté aux mots suivis !)`);
+          this.showToast(`❌ « ${q.fr} » = ${q.correct} (ajouté à tes mots !)`);
           setTimeout(() => this.enemyTurn(), 750);
         }
       });
@@ -510,7 +509,7 @@ export class CombatController {
   openMagicMenu() {
     if (this.busy) return;
     this.audio.playSfx('blip');
-    const area = this.showChallengeArea('✨ Choisissez une Incantation');
+    const area = this.showChallengeArea('✨ Choisis un coup spécial');
     const p = this.saveState.player;
 
     const list = document.createElement('div');
@@ -531,7 +530,7 @@ export class CombatController {
     const back = document.createElement('button');
     back.className = 'snes-btn';
     back.textContent = '↩ Retour';
-    back.addEventListener('click', () => this.showCommandDeck('Choisissez votre action.'));
+    back.addEventListener('click', () => this.showCommandDeck('À toi de jouer !'));
     area.appendChild(back);
   }
 
@@ -541,7 +540,7 @@ export class CombatController {
     if (!incPool.length) { this.usedIncantations.clear(); incPool = INCANTATION_POOL; }
     const tc = incPool[Math.floor(Math.random() * incPool.length)];
     this.usedIncantations.add(tc.template);
-    const area = this.showChallengeArea(`✨ Incantation : ${spell.name} — Complétez la phrase !`);
+    const area = this.showChallengeArea(`✨ ${spell.name} — Complète la phrase !`);
 
     const parts = tc.template.split('___');
     const filled = [null, null];
@@ -588,7 +587,7 @@ export class CombatController {
     castBtn.className = 'snes-btn snes-btn-primary';
     castBtn.textContent = `✨ Lancer ${spell.name}`;
     castBtn.addEventListener('click', () => {
-      if (filled.some((x) => !x)) return this.showToast('Placez les 2 mots !');
+      if (filled.some((x) => !x)) return this.showToast('Mets les 2 mots !');
       if (this.busy) return;
       this.busy = true;
       this.saveState.player.mp = Math.max(0, this.saveState.player.mp - spell.mp);
@@ -621,7 +620,7 @@ export class CombatController {
         this.audio.playSfx('miss');
         this.persist();
         this.updateBattleHud();
-        this.showToast(`Sort manqué ! Réponse : « ${tc.answers[0]} … ${tc.answers[1]} »`);
+        this.showToast(`Raté ! Réponse : « ${tc.answers[0]} … ${tc.answers[1]} »`);
         setTimeout(() => this.enemyTurn(), 800);
       }
     });
@@ -650,7 +649,7 @@ export class CombatController {
     this.usedTelegraphs.add(tele.speech);
     this.pendingTelegraph = tele;
 
-    const area = this.showChallengeArea("🛡️ Parade auditive — Écoutez la menace ennemie (texte caché) !");
+    const area = this.showChallengeArea("🛡️ Écoute bien ! (texte caché)");
 
     const audioBar = document.createElement('div');
     audioBar.className = 'btn-row';
@@ -672,9 +671,9 @@ export class CombatController {
     this.audio.speak(tele.speech, { voiceName: 'Boss', rate: 1.0 });
 
     const stances = [
-      { id: 'high',    label: '⬆️ Garde Haute',      sub: "Bloque une attaque d'en haut / du ciel" },
-      { id: 'jump',    label: '🦘 Esquive Saut',     sub: 'Évite une attaque au ras du sol' },
-      { id: 'counter', label: '🛡️ Contre Frontal',  sub: 'Stoppe une charge droit devant' },
+      { id: 'high',    label: '⬆️ Bloquer en haut',   sub: "Attaque qui vient d'en haut" },
+      { id: 'jump',    label: '🦘 Sauter',            sub: 'Attaque qui passe par terre' },
+      { id: 'counter', label: '🛡️ Bloquer devant',    sub: 'Attaque qui arrive tout droit' },
     ];
 
     const grid = document.createElement('div');
@@ -696,7 +695,7 @@ export class CombatController {
           const counterDmg = Math.round((stats.atk + 3) * this.getComboMultiplier());
           this.enemyHp = Math.max(0, this.enemyHp - counterDmg);
           this.updateBattleHud();
-          this.showToast(`🛡️ Parade parfaite ! (« ${tele.speech} »)`);
+          this.showToast(`🛡️ Bien bloqué ! (« ${tele.speech} »)`);
           this.scene.playEnemyAttack({
             damage: 0,
             parried: true,
@@ -710,7 +709,7 @@ export class CombatController {
           this.saveState.player.hp = Math.max(0, this.saveState.player.hp - dmg);
           this.persist();
           this.updateBattleHud();
-          this.showToast(`💥 Mauvaise posture ! Il a dit : « ${tele.speech} »`);
+          this.showToast(`💥 Raté ! Il a dit : « ${tele.speech} »`);
           this.scene.playEnemyAttack({
             damage: dmg,
             parried: false,
@@ -733,9 +732,9 @@ export class CombatController {
     const inv = this.saveState.inventory;
 
     const items = [
-      { key: 'potion',      label: '🧪 Potion de soin (+25 PV)',      qty: inv.potion || 0,      hp: 25, mp: 0 },
-      { key: 'hiPotion',    label: '🏺 Grande Potion (+55 PV)',       qty: inv.hiPotion || 0,    hp: 55, mp: 0 },
-      { key: 'ether',       label: '💧 Éther clair (+15 PM)',         qty: inv.ether || 0,       hp: 0,  mp: 15 },
+      { key: 'potion',      label: '🧪 Boisson soin (+25 PV)',      qty: inv.potion || 0,      hp: 25, mp: 0 },
+      { key: 'hiPotion',    label: '🏺 Grande boisson soin (+55 PV)',       qty: inv.hiPotion || 0,    hp: 55, mp: 0 },
+      { key: 'ether',       label: '💧 Boisson énergie (+15 PM)',         qty: inv.ether || 0,       hp: 0,  mp: 15 },
     ];
 
     const list = document.createElement('div');
@@ -771,7 +770,7 @@ export class CombatController {
     const back = document.createElement('button');
     back.className = 'snes-btn';
     back.textContent = '↩ Retour';
-    back.addEventListener('click', () => this.showCommandDeck('Choisissez votre action.'));
+    back.addEventListener('click', () => this.showCommandDeck('À toi de jouer !'));
     area.appendChild(back);
   }
 
@@ -784,12 +783,12 @@ export class CombatController {
     if (this.enemySpec.isFinalBoss && !this.phaseTwoTriggered && this.enemyHp <= this.enemySpec.maxHp * 0.5) {
       this.phaseTwoTriggered = true;
       this.scene.playPhaseTwoAura();
-      const taunt = "Tu oses braver la brume ?! Le Serment Silencieux ne te sauvera pas !";
-      this.showToast(`⚡ Malakor Déchaîné : « ${taunt} »`);
+      const taunt = "Tu crois vraiment pouvoir gagner ? Mon brouillard va rester ici pour toujours !";
+      this.showToast(`⚡ Malakor énervé : « ${taunt} »`);
       this.audio.speak(taunt, { voiceName: 'Malakor', rate: 1.0 });
       this.pendingTelegraph = TELEGRAPH_POOL[TELEGRAPH_POOL.length - 3];
       setTimeout(() => {
-        this.showCommandDeck("⚠️ MALAKOR DÉCHAÎNÉ charge une attaque dévastatrice ! Utilisez 🛡️ Parer !");
+        this.showCommandDeck("⚠️ MALAKOR prépare une super attaque ! Appuie sur 🛡️ Bloquer !");
       }, 900);
       return;
     }
@@ -836,10 +835,10 @@ export class CombatController {
       let tp = TELEGRAPH_POOL.filter((x) => !this.usedTelegraphs.has(x.speech));
       if (!tp.length) { this.usedTelegraphs.clear(); tp = TELEGRAPH_POOL; }
       this.pendingTelegraph = tp[Math.floor(Math.random() * tp.length)];
-      this.showCommandDeck("⚠️ L'ennemi prépare une attaque puissante ! Utilisez 🛡️ Parer pour écouter sa menace !");
+      this.showCommandDeck("⚠️ L'ennemi prépare une grosse attaque ! Appuie sur 🛡️ Bloquer pour écouter !");
     } else {
       this.pendingTelegraph = null;
-      this.showCommandDeck("À vous de jouer !");
+      this.showCommandDeck("À toi de jouer !");
     }
   }
 
@@ -871,14 +870,14 @@ export class CombatController {
       const summary = document.createElement('div');
       summary.className = 'tile-sentence';
       summary.innerHTML =
-        `🪙 +${this.enemySpec.gold} or · ⭐ +${this.enemySpec.xp} XP Combat` +
-        (leveledUp ? `<br><strong>🎉 NIVEAU ${p.level} ATTEINT ! (+6 PV max, +3 PM max, PV/PM restaurés)</strong>` : '') +
+        `🪙 +${this.enemySpec.gold} pièces · ⭐ +${this.enemySpec.xp} XP Combat` +
+        (leveledUp ? `<br><strong>🎉 NIVEAU ${p.level} ! (+6 PV max, +3 PM max, tout remis à fond)</strong>` : '') +
         (mastered.length ? `<br>🌟 Maîtrisé : ${mastered.map((m) => m.lemma).join(', ')}` : '');
       area.appendChild(summary);
 
       const cont = document.createElement('button');
       cont.className = 'snes-btn snes-btn-primary';
-      cont.textContent = '▶ Retourner sur la carte';
+      cont.textContent = '▶ Retour sur la carte';
       cont.addEventListener('click', () => this.exitBattle({ won: true, enemyId: this.enemySpec.id, storyBoss: this.enemySpec.storyBoss || null }));
       area.appendChild(cont);
     });
@@ -886,10 +885,10 @@ export class CombatController {
 
   handleDefeat() {
     this.busy = true;
-    const area = this.showChallengeArea('💫 Vous avez perdu connaissance…');
+    const area = this.showChallengeArea('💫 Tu es K.O.…');
     const msg = document.createElement('div');
     msg.className = 'tile-sentence';
-    msg.textContent = "Gaspard vous ramène sain et sauf à L'Auberge du Griffon pour récupérer vos forces.";
+    msg.textContent = "Gaspard te ramène à l'Auberge du Griffon pour que tu puisses te reposer.";
     area.appendChild(msg);
 
     const cont = document.createElement('button');
@@ -908,7 +907,7 @@ export class CombatController {
     if (this.busy) return;
     this.audio.stopVoice();
     this.audio.playSfx('portal');
-    this.showToast('🏃 Vous prenez la fuite prudemment !');
+    this.showToast('🏃 Tu pars vite du combat !');
     this.exitBattle({ won: false, fled: true });
   }
 
