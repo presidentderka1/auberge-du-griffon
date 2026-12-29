@@ -10,16 +10,16 @@
   <title>L'Auberge du Griffon : Le Serment Silencieux</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=8",
-      "./src/audio.js": "./src/audio.js?v=8",
-      "./src/vocab.js": "./src/vocab.js?v=8",
-      "./src/dialogue.js": "./src/dialogue.js?v=8",
-      "./src/combat.js": "./src/combat.js?v=8",
-      "./src/world.js": "./src/world.js?v=8"
+      "./src/api.js": "./src/api.js?v=9",
+      "./src/audio.js": "./src/audio.js?v=9",
+      "./src/vocab.js": "./src/vocab.js?v=9",
+      "./src/dialogue.js": "./src/dialogue.js?v=9",
+      "./src/combat.js": "./src/combat.js?v=9",
+      "./src/world.js": "./src/world.js?v=9"
     }
   }
   </script>
@@ -312,7 +312,19 @@
         </div>
         <hr class="snes-divider" />
         <div class="field-group">
-          <label for="select-tts-quality">Qualité des voix françaises (TTS)</label>
+          <label for="select-voice-engine">Moteur vocal français</label>
+          <select id="select-voice-engine">
+            <option value="cloud">☁️ Google Cloud TTS (Rapide ~0.3s · 10 voix Neural2 FR)</option>
+            <option value="device">⚡ Appareil instantané (0 ms · utilise Gemini pour le texte)</option>
+            <option value="gemini-fast">✨ Gemini TTS (Plafond 3.5s → repli instantané)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="input-cloud-tts-key">Clé Google Cloud TTS (optionnel — laissez vide pour réutiliser votre clé Gemini si activée sur le même projet)</label>
+          <input id="input-cloud-tts-key" type="password" placeholder="Optionnel : AIzaSy... (même projet = laisser vide)" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="field-group">
+          <label for="select-tts-quality">Modèle Gemini TTS (si mode Gemini choisi)</label>
           <select id="select-tts-quality">
             <option value="fast">Rapide — gemini-3.8-flash-lite-tts</option>
             <option value="studio">Studio — gemini-3.8-flash-tts</option>
@@ -378,16 +390,16 @@
 
   <script type="module">
     const statusEl = document.getElementById('boot-status');
-    import('./src/main.js?v=8')
+    import('./src/main.js?v=9')
       .then(() => {
         window.__GRIFFON_BOOTED__ = true;
         if (statusEl) {
-          statusEl.textContent = '✅ Phase 4.1 prête ! Choisissez un profil ci-dessus.';
+          statusEl.textContent = '✅ Phase 4.2 (Voix rapides Cloud TTS) prête ! Choisissez un profil ci-dessus.';
           statusEl.style.color = '#7bff9e';
         }
       })
       .catch(async (err) => {
-        const checks = ['./src/main.js?v=8', './src/api.js?v=8', './src/audio.js?v=8', './src/vocab.js?v=8', './src/dialogue.js?v=8', './src/combat.js?v=8', './src/world.js?v=8'];
+        const checks = ['./src/main.js?v=9', './src/api.js?v=9', './src/audio.js?v=9', './src/vocab.js?v=9', './src/dialogue.js?v=9', './src/combat.js?v=9', './src/world.js?v=9'];
         const missing = [];
         for (const url of checks) {
           try {
