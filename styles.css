@@ -443,8 +443,8 @@ input[type="password"], input[type="text"], select {
 
 /* Multiple-Choice Comprehension Feedback Flash */
 .choice-best { border-color: #6bff9c !important; background: linear-gradient(180deg, #257a49, #154a2b) !important; opacity: 1 !important; }
-.choice-partial { border-color: #ffd86b !important; background: linear-gradient(180deg, #9a7420, #5e440d) !important; opacity: 1 !important; }
-.choice-nonsense { border-color: #ff8c9a !important; background: linear-gradient(180deg, #962738, #591420) !important; opacity: 1 !important; }
+.choice-good, .choice-partial { border-color: #ffd86b !important; background: linear-gradient(180deg, #9a7420, #5e440d) !important; opacity: 1 !important; }
+.choice-bad, .choice-nonsense { border-color: #ff8c9a !important; background: linear-gradient(180deg, #962738, #591420) !important; opacity: 1 !important; }
 
 /* Phase 5: Relationship, Listening Streak & Cloud TTS Safety Meter */
 .micro-pill-heart { border-color: #ff9ec4; color: #ffd4e6; }
@@ -463,3 +463,7 @@ input[type="password"], input[type="text"], select {
   cursor: pointer; font-weight: 400;
 }
 .cap-toggle-row input { width: 16px; height: 16px; min-height: 16px; accent-color: var(--snes-gold); }
+
+/* Phase 6.1: Relationship feedback pulse */
+.micro-pill-heart-up { border-color: #6bff9c !important; color: #b8ffd0 !important; }
+.micro-pill-heart-down { border-color: #ff7c8a !important; color: #ffc2c9 !important; }

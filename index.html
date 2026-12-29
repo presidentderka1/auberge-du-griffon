@@ -10,16 +10,16 @@
   <title>L'Auberge du Griffon : La Promesse Silencieuse</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=13",
-      "./src/audio.js": "./src/audio.js?v=13",
-      "./src/vocab.js": "./src/vocab.js?v=13",
-      "./src/dialogue.js": "./src/dialogue.js?v=13",
-      "./src/combat.js": "./src/combat.js?v=13",
-      "./src/world.js": "./src/world.js?v=13"
+      "./src/api.js": "./src/api.js?v=14",
+      "./src/audio.js": "./src/audio.js?v=14",
+      "./src/vocab.js": "./src/vocab.js?v=14",
+      "./src/dialogue.js": "./src/dialogue.js?v=14",
+      "./src/combat.js": "./src/combat.js?v=14",
+      "./src/world.js": "./src/world.js?v=14"
     }
   }
   </script>
@@ -406,16 +406,16 @@
 
   <script type="module">
     const statusEl = document.getElementById('boot-status');
-    import('./src/main.js?v=13')
+    import('./src/main.js?v=14')
       .then(() => {
         window.__GRIFFON_BOOTED__ = true;
         if (statusEl) {
-          statusEl.textContent = '✅ Phase 6 (Français moderne) prête ! Choisis un profil ci-dessus.';
+          statusEl.textContent = '✅ Phase 6.1 (Français moderne + Réponses sociales ♥) prête ! Choisis un profil ci-dessus.';
           statusEl.style.color = '#7bff9e';
         }
       })
       .catch(async (err) => {
-        const checks = ['./src/main.js?v=13', './src/api.js?v=13', './src/audio.js?v=13', './src/vocab.js?v=13', './src/dialogue.js?v=13', './src/combat.js?v=13', './src/world.js?v=13'];
+        const checks = ['./src/main.js?v=14', './src/api.js?v=14', './src/audio.js?v=14', './src/vocab.js?v=14', './src/dialogue.js?v=14', './src/combat.js?v=14', './src/world.js?v=14'];
         const missing = [];
         for (const url of checks) {
           try {
