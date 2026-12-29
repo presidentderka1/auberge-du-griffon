@@ -89,6 +89,9 @@ const NPC_PERSONAS = {
   helene: "Herboriste douce et curieuse. Vend des potions et éthers préparés avec les plantes de la Forêt d'Émeraude.",
   sybille: "Érudite attentive du village qui étudie les vieux blasons et les archives sur Seigneur Malakor.",
   margot: "Capitaine éclaireuse postée dans la Forêt d'Émeraude. Met en garde contre les slimes et la brume.",
+  thibault: "Vieux passeur expérimenté du Port de Brume-Lac. Parle de ses barques, de la marée, du Léviathan de Brume et du sentier vers les ruines.",
+  elara: "Gardienne sage et mystérieuse des Ruines de Val-Sombre. Connaît la vérité sur Le Serment Silencieux et le Sceau du Griffon.",
+  malakor: "Seigneur Malakor, sorcier en armure d'obsidienne au sommet de La Cime du Griffon. Fier, théâtral et convaincu que sa brume doit couvrir le royaume.",
 };
 
 // Character-specific contextual rescue beats (ONLY used if all Gemini models are overloaded—never generic!)
@@ -187,6 +190,42 @@ const RESCUE_BEATS = {
       freePromptHint: "Réponds à Capitaine Margot sur les monstres de la forêt.",
     },
   ],
+  thibault: [
+    {
+      npcLine: "Ahoy voyageur ! La marée est calme, mais un Léviathan de Brume bloque le grand quai. Tant qu'il rôde ici, personne n'ose partir vers le nord.",
+      choices: [
+        { french: "Je vais m'occuper du monstre sur le quai !" },
+        { french: "Où mène le chemin au nord du port ?" },
+        { french: "Merci capitaine, je vais jeter un œil aux quais.", isFarewell: true },
+      ],
+      tileChallenge: { template: "Je vais ___ vers le grand ___ pour affronter la brume.", answers: ["aller", "quai"], distractors: ["dormir", "pain", "chat"] },
+      freePromptHint: "Réponds à Passeur Thibault à propos du quai et du nord.",
+    },
+  ],
+  elara: [
+    {
+      npcLine: "Bienvenue dans Les Ruines de Val-Sombre. Jadis, nos ancêtres ont prêté le Serment Silencieux pour sceller la brume, mais le Gardien du Sceau a été corrompu.",
+      choices: [
+        { french: "Comment briser le sort qui corrompt ces ruines ?" },
+        { french: "Qui a réveillé Seigneur Malakor ?" },
+        { french: "Je vais affronter le Gardien et libérer le Sceau !", isFarewell: true },
+      ],
+      tileChallenge: { template: "Je dois ___ le Gardien pour libérer le ___ ancien.", answers: ["vaincre", "sceau"], distractors: ["chanter", "repas", "bateau"] },
+      freePromptHint: "Interroge Gardienne Élara sur le Serment Silencieux.",
+    },
+  ],
+  malakor: [
+    {
+      npcLine: "Te voilà enfin à La Cime du Griffon ! Tu crois vraiment qu'un vieil serment oublié suffira à dissiper ma brume éternelle ?",
+      choices: [
+        { french: "Ton règne de brume s'arrête ici, Malakor !" },
+        { french: "Pourquoi veux-tu plonger le village dans le silence ?" },
+        { french: "Je reviendrai mieux préparé.", isFarewell: true },
+      ],
+      tileChallenge: { template: "Je suis venu ___ fin à ta ___ à tout prix !", answers: ["mettre", "brume"], distractors: ["manger", "chanson", "table"] },
+      freePromptHint: "Défie Seigneur Malakor en français !",
+    },
+  ],
 };
 
 export class DialogueController {
@@ -200,6 +239,9 @@ export class DialogueController {
     onOpenShop,
     onQuestUpdated,
     onXpChanged,
+    getStoryContext,
+    onAwakenOath,
+    onChallengeMalakor,
   }) {
     this.saveState = saveState;
     this.persist = persist;
@@ -210,6 +252,9 @@ export class DialogueController {
     this.onOpenShop = onOpenShop;
     this.onQuestUpdated = onQuestUpdated;
     this.onXpChanged = onXpChanged;
+    this.getStoryContext = getStoryContext;
+    this.onAwakenOath = onAwakenOath;
+    this.onChallengeMalakor = onChallengeMalakor;
 
     this.currentNpc = null;
     this.currentTurn = null;
@@ -296,6 +341,7 @@ export class DialogueController {
         const prompt = JSON.stringify({
           region: regionId,
           chapter: this.saveState.chapter,
+      storyContext: this.getStoryContext ? this.getStoryContext() : null,
           linguisticTier: tierInfo.effectiveTier,
           targetVocab: flagged,
           activeQuests: activeQuests.map((q) => ({ title: q.title, nextStep: q.steps.find((s) => !s.done) || null })),
@@ -882,6 +928,34 @@ export class DialogueController {
         this.onInnRest?.();
       });
       row.appendChild(restBtn);
+    }
+
+    if (
+      this.saveState.chapter === 4 &&
+      !this.saveState.story?.oathAwakened &&
+      (this.currentNpc?.id === 'sybille' || this.currentNpc?.id === 'gaspard')
+    ) {
+      const oathBtn = document.createElement('button');
+      oathBtn.className = 'snes-btn snes-btn-gold';
+      oathBtn.textContent = '✨ Éveiller le Serment du Griffon (Chapitre 5)';
+      oathBtn.addEventListener('click', () => {
+        this.close();
+        this.onAwakenOath?.();
+      });
+      row.appendChild(oathBtn);
+    }
+
+    if (this.currentNpc?.isBossNpc) {
+      const bossBtn = document.createElement('button');
+      bossBtn.className = 'snes-btn snes-btn-danger';
+      bossBtn.textContent = this.saveState.story?.completed
+        ? '⚔️ Revanche : Seigneur Malakor'
+        : '⚔️ Affronter Seigneur Malakor !';
+      bossBtn.addEventListener('click', () => {
+        this.close();
+        this.onChallengeMalakor?.();
+      });
+      row.appendChild(bossBtn);
     }
 
     if (this.currentNpc?.shopType) {

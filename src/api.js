@@ -315,7 +315,9 @@ export async function generateDynamicQuest({
       { id: 'helene', name: 'Hélène', region: 'village', role: 'herboriste' },
       { id: 'sybille', name: 'Sybille', region: 'village', role: 'érudite' },
       { id: 'margot', name: 'Capitaine Margot', region: 'foret', role: 'éclaireuse' },
-    ],
+      { id: 'thibault', name: 'Passeur Thibault', region: 'port', role: 'capitaine du port' },
+      { id: 'elara', name: 'Gardienne Élara', region: 'ruines', role: 'gardienne du sceau' },
+    ].filter((n) => unlockedRegions.includes(n.region)),
     avoidDuplicateTitles: activeTitles,
     targetVocabToWeaveIn: flaggedWords.slice(0, 4),
     requiredJsonFormat: {

@@ -4,37 +4,40 @@ import { forgivingEquals } from './dialogue.js';
 
 export const ENEMIES = {
   slime: {
-    id: 'slime',
-    name: 'Slime Émeraude',
-    maxHp: 46,
-    atk: 8,
-    xp: 22,
-    gold: 16,
-    tint: 0xffffff,
-    scale: 1.55,
-    isBoss: false,
+    id: 'slime', name: 'Slime Émeraude', sprite: 'slime', anim: 'slime-hop',
+    maxHp: 46, atk: 8, xp: 22, gold: 16, tint: 0xffffff, scale: 1.55, isBoss: false,
   },
   mist_slime: {
-    id: 'mist_slime',
-    name: 'Slime de Brume',
-    maxHp: 62,
-    atk: 11,
-    xp: 32,
-    gold: 24,
-    tint: 0x9fa8ff,
-    scale: 1.75,
-    isBoss: false,
+    id: 'mist_slime', name: 'Slime de Brume', sprite: 'slime', anim: 'slime-hop',
+    maxHp: 62, atk: 11, xp: 32, gold: 24, tint: 0x9fa8ff, scale: 1.75, isBoss: false,
   },
   king_slime: {
-    id: 'king_slime',
-    name: 'Roi Slime de la Brume',
-    maxHp: 115,
-    atk: 15,
-    xp: 75,
-    gold: 65,
-    tint: 0xd980ff,
-    scale: 2.35,
-    isBoss: true,
+    id: 'king_slime', name: 'Roi Slime de la Brume', sprite: 'slime', anim: 'slime-hop',
+    maxHp: 110, atk: 14, xp: 75, gold: 65, tint: 0xd980ff, scale: 2.35, isBoss: true, storyBoss: 'king_slime',
+  },
+  harbor_slime: {
+    id: 'harbor_slime', name: 'Slime des Quais', sprite: 'slime', anim: 'slime-hop',
+    maxHp: 78, atk: 13, xp: 40, gold: 30, tint: 0x6ce5ff, scale: 1.8, isBoss: false,
+  },
+  abyssal_boss: {
+    id: 'abyssal_boss', name: 'Léviathan de Brume', sprite: 'slime', anim: 'slime-hop',
+    maxHp: 145, atk: 17, xp: 95, gold: 85, tint: 0x3ad1ff, scale: 2.55, isBoss: true, storyBoss: 'abyssal_boss',
+  },
+  shadow_wraith: {
+    id: 'shadow_wraith', name: 'Ombre de Val-Sombre', sprite: 'shadow', anim: 'shadow-float',
+    maxHp: 96, atk: 16, xp: 52, gold: 42, tint: 0xffffff, scale: 2.0, isBoss: false,
+  },
+  ruin_knight: {
+    id: 'ruin_knight', name: 'Gardien du Sceau', sprite: 'shadow', anim: 'shadow-float',
+    maxHp: 175, atk: 20, xp: 120, gold: 110, tint: 0xff9ec4, scale: 2.55, isBoss: true, storyBoss: 'ruin_knight',
+  },
+  summit_shade: {
+    id: 'summit_shade', name: 'Sentinelle de la Cime', sprite: 'shadow', anim: 'shadow-float',
+    maxHp: 120, atk: 19, xp: 68, gold: 55, tint: 0x9ef0ff, scale: 2.2, isBoss: false,
+  },
+  malakor: {
+    id: 'malakor', name: 'Seigneur Malakor', sprite: 'malakor', anim: 'malakor-idle',
+    maxHp: 250, atk: 23, xp: 200, gold: 250, tint: 0xffffff, scale: 2.7, isBoss: true, isFinalBoss: true, storyBoss: 'malakor',
   },
 };
 
@@ -48,6 +51,8 @@ const INCANTATION_POOL = [
   { template: "Je ___ un sort ancien pour ___ mes forces.", answers: ["prononce", "retrouver"], distractors: ["casse", "vendre", "cacher"] },
   { template: "Reste sur tes ___, l'ennemi ___ déjà !", answers: ["gardes", "approche"], distractors: ["tables", "dort", "mange"] },
   { template: "Grâce à ce ___, la nuit ___ bientôt.", answers: ["serment", "reculera"], distractors: ["chat", "pluie", "fleur"] },
+  { template: "Je tiens ma ___ pour ___ le royaume !", answers: ["parole", "sauver"], distractors: ["chaise", "perdre", "boire"] },
+  { template: "Au ___ de la montagne, la brume va ___ !", answers: ["sommet", "disparaître"], distractors: ["jardin", "manger", "dormir"] },
 ];
 
 // Spoken-French-ONLY Enemy Telegraphs for 🛡️ Parry / Guard Listening Check!
@@ -62,6 +67,9 @@ const TELEGRAPH_POOL = [
   { speech: "Je fonce tout droit devant moi pour percer ton bouclier !", stance: 'counter', hint: "Charge frontale" },
   { speech: "Garde-toi bien, j'arrive droit sur toi à toute vitesse !", stance: 'counter', hint: "Ruée en ligne droite" },
   { speech: "Je charge droit devant moi de toutes mes forces !", stance: 'counter', hint: "Charge directe" },
+  { speech: "Un éclair violet va tomber droit du ciel sur ta tête !", stance: 'high', hint: "Foudre céleste" },
+  { speech: "Les ombres rampent sous tes bottes, saute vite !", stance: 'jump', hint: "Ombres au sol" },
+  { speech: "Mon rayon d'obsidienne fonce droit devant toi !", stance: 'counter', hint: "Rayon frontal" },
 ];
 
 const SPELLS = [
@@ -91,13 +99,16 @@ export function createBattleScene(bridge) {
 
       // Animated Hero on right (facing left, row 7 idle = frame 24)
       this.heroSprite = this.add.sprite(0, 0, 'hero', 24).setScale(2.3).setDepth(10);
-      // Animated Enemy on left
-      this.enemySprite = this.add.sprite(0, 0, 'slime', 0)
+      // Animated Enemy / Boss on left
+      const sprKey = this.enemySpec.sprite || 'slime';
+      this.enemySprite = this.add.sprite(0, 0, sprKey, 0)
         .setScale(this.enemySpec.scale)
         .setTint(this.enemySpec.tint)
-        .setFlipX(true)
+        .setFlipX(sprKey === 'slime')
         .setDepth(10);
-      if (this.anims.exists('slime-hop')) this.enemySprite.play('slime-hop');
+      if (this.enemySpec.anim && this.anims.exists(this.enemySpec.anim)) {
+        this.enemySprite.play(this.enemySpec.anim);
+      }
 
       this.layoutSprites(width, height);
       this.cameras.main.fadeIn(260, 10, 12, 28);
@@ -115,33 +126,53 @@ export function createBattleScene(bridge) {
     }
 
     buildArena(w, h) {
-      // Layered 16-bit twilight forest battle backdrop
+      const reg = this.returnRegion || 'foret';
+      const palettes = {
+        foret:  { skyTop: 0x16224a, skyBot: 0x2a4a5e, moon: 0xfff8dc, sill: 0x173138, floor: 0x2d6140, pad: 0x3f824e },
+        port:   { skyTop: 0x142646, skyBot: 0x2c5678, moon: 0xdff6ff, sill: 0x183854, floor: 0x265978, pad: 0x8e6240 },
+        ruines: { skyTop: 0x19122e, skyBot: 0x3a2258, moon: 0xd9a8ff, sill: 0x251a3d, floor: 0x312c46, pad: 0x484066 },
+        cime:   { skyTop: 0x120b24, skyBot: 0x4b1f5e, moon: 0xffd0e8, sill: 0x241c38, floor: 0x4d536e, pad: 0x73799c },
+      };
+      const pal = palettes[reg] || palettes.foret;
+
       const sky = this.add.graphics().setDepth(0);
-      sky.fillGradientStyle(0x16224a, 0x16224a, 0x2a4a5e, 0x2a4a5e, 1);
+      sky.fillGradientStyle(pal.skyTop, pal.skyTop, pal.skyBot, pal.skyBot, 1);
       sky.fillRect(0, 0, Math.max(w, 1600), Math.max(h, 1200));
 
-      // Glowing moon & fireflies
-      this.add.circle(w * 0.22, h * 0.16, 26, 0xfff2c2, 0.22).setDepth(1);
-      this.add.circle(w * 0.22, h * 0.16, 18, 0xfff8dc, 0.85).setDepth(1);
+      this.add.circle(w * 0.22, h * 0.16, 28, pal.moon, 0.22).setDepth(1);
+      this.add.circle(w * 0.22, h * 0.16, 18, pal.moon, 0.88).setDepth(1);
 
-      // Distant silhouetted pines
-      const trees = this.add.graphics().setDepth(2);
-      trees.fillStyle(0x173138, 1);
-      for (let x = -20; x < Math.max(w, 1400); x += 48) {
-        const th = 70 + ((x * 13) % 42);
-        trees.fillTriangle(x, h * 0.44, x + 28, h * 0.44 - th, x + 56, h * 0.44);
+      const bg = this.add.graphics().setDepth(2);
+      bg.fillStyle(pal.sill, 1);
+      if (reg === 'ruines' || reg === 'cime') {
+        for (let x = 20; x < Math.max(w, 1400); x += 86) {
+          const ph = 55 + ((x * 11) % 45);
+          bg.fillRect(x, h * 0.44 - ph, 22, ph);
+        }
+      } else {
+        for (let x = -20; x < Math.max(w, 1400); x += 48) {
+          const th = 70 + ((x * 13) % 42);
+          bg.fillTriangle(x, h * 0.44, x + 28, h * 0.44 - th, x + 56, h * 0.44);
+        }
       }
 
-      // Grassy SNES battleground platform
       const ground = this.add.graphics().setDepth(3);
-      ground.fillStyle(0x2d6140, 1);
+      ground.fillStyle(pal.floor, 1);
       ground.fillRect(0, h * 0.42, Math.max(w, 1600), h);
-      ground.fillStyle(0x3f824e, 1);
+      ground.fillStyle(pal.pad, 1);
       ground.fillEllipse(w * 0.5, h * 0.47, w * 0.92, 92);
 
-      // Soft character shadows
       this.enemyShadow = this.add.ellipse(0, 0, 68, 20, 0x091214, 0.45).setDepth(5);
       this.heroShadow = this.add.ellipse(0, 0, 52, 16, 0x091214, 0.45).setDepth(5);
+    }
+
+    playPhaseTwoAura() {
+      bridge.audio.playSfx('boss_roar');
+      this.cameras.main.flash(350, 210, 90, 255);
+      this.cameras.main.shake(260, 0.014);
+      this.spawnBurst('enemy', 0xd980ff, 26);
+      this.enemySprite.setTint(0xff96d4);
+      this.spawnDamageNumber('enemy', '⚡ PHASE 2 — DÉCHAÎNÉ !', '#ff96d4', true);
     }
 
     layoutSprites(w, h) {
@@ -310,6 +341,7 @@ export class CombatController {
     this.lastBattleWord = '';
     this.usedIncantations = new Set();
     this.usedTelegraphs = new Set();
+    this.phaseTwoTriggered = false;
 
     this.bindUi();
   }
@@ -336,6 +368,7 @@ export class CombatController {
     this.usedWordsThisBattle = new Set();
     this.usedIncantations = new Set();
     this.usedTelegraphs = new Set();
+    this.phaseTwoTriggered = false;
 
     document.getElementById('hud-bar').classList.add('hidden');
     document.getElementById('touch-controls').classList.add('hidden');
@@ -747,6 +780,19 @@ export class CombatController {
       this.handleVictory();
       return;
     }
+    // Seigneur Malakor Phase 2 Transformation at 50% HP!
+    if (this.enemySpec.isFinalBoss && !this.phaseTwoTriggered && this.enemyHp <= this.enemySpec.maxHp * 0.5) {
+      this.phaseTwoTriggered = true;
+      this.scene.playPhaseTwoAura();
+      const taunt = "Tu oses braver la brume ?! Le Serment Silencieux ne te sauvera pas !";
+      this.showToast(`⚡ Malakor Déchaîné : « ${taunt} »`);
+      this.audio.speak(taunt, { voiceName: 'Malakor', rate: 1.0 });
+      this.pendingTelegraph = TELEGRAPH_POOL[TELEGRAPH_POOL.length - 3];
+      setTimeout(() => {
+        this.showCommandDeck("⚠️ MALAKOR DÉCHAÎNÉ charge une attaque dévastatrice ! Utilisez 🛡️ Parer !");
+      }, 900);
+      return;
+    }
     if (skipEnemyTurn) {
       this.prepareNextPlayerTurn();
     } else {
@@ -833,7 +879,7 @@ export class CombatController {
       const cont = document.createElement('button');
       cont.className = 'snes-btn snes-btn-primary';
       cont.textContent = '▶ Retourner sur la carte';
-      cont.addEventListener('click', () => this.exitBattle({ won: true }));
+      cont.addEventListener('click', () => this.exitBattle({ won: true, enemyId: this.enemySpec.id, storyBoss: this.enemySpec.storyBoss || null }));
       area.appendChild(cont);
     });
   }

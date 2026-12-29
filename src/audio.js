@@ -23,7 +23,8 @@ export const VOICE_PROFILES = {
   Aoede:  { gemini: 'Aoede',  pitch: 1.12, rateMul: 0.97 }, // Hélène
   Leda:   { gemini: 'Leda',   pitch: 1.02, rateMul: 0.95 }, // Sybille
   Orus:   { gemini: 'Orus',   pitch: 0.86, rateMul: 1.02 }, // Capitaine Margot
-  Boss:   { gemini: 'Charon', pitch: 0.66, rateMul: 0.90 }, // Enemies / Boss telegraphs
+  Boss:    { gemini: 'Charon', pitch: 0.66, rateMul: 0.90 }, // Enemies / Boss telegraphs
+  Malakor: { gemini: 'Fenrir', pitch: 0.62, rateMul: 0.88 }, // Seigneur Malakor
 };
 
 function openVoiceDb() {
@@ -208,6 +209,19 @@ export class AudioManager {
       g.gain.setValueAtTime(0.28, now);
       g.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
       osc.start(now); osc.stop(now + 0.22);
+    } else if (type === 'boss_roar') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(185, now);
+      osc.frequency.exponentialRampToValueAtTime(58, now + 0.52);
+      g.gain.setValueAtTime(0.5, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.56);
+      osc.start(now); osc.stop(now + 0.58);
+    } else if (type === 'fanfare') {
+      osc.type = 'triangle';
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.12));
+      g.gain.setValueAtTime(0.5, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 1.05);
+      osc.start(now); osc.stop(now + 1.08);
     }
   }
 

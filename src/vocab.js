@@ -441,6 +441,18 @@ export const BATTLE_VOCAB_POOL = [
   { fr: "de temps en temps", en: "from time to time", pos: "idiom" },
   { fr: "s'inquiéter", en: "to worry", pos: "verb" },
   { fr: "tout de suite", en: "right away / immediately", pos: "idiom" },
+  { fr: "le quai", en: "the dock / pier", pos: "noun" },
+  { fr: "la marée", en: "the tide", pos: "noun" },
+  { fr: "un phare", en: "a lighthouse", pos: "noun" },
+  { fr: "un sceau", en: "a seal / emblem", pos: "noun" },
+  { fr: "le sommet", en: "the summit / peak", pos: "noun" },
+  { fr: "la tempête", en: "the storm", pos: "noun" },
+  { fr: "tenir parole", en: "to keep one's word", pos: "idiom" },
+  { fr: "à tout prix", en: "at all costs", pos: "idiom" },
+  { fr: "mettre fin à", en: "to put an end to", pos: "idiom" },
+  { fr: "avoir le courage", en: "to have the courage", pos: "idiom" },
+  { fr: "un brouillard", en: "a thick fog", pos: "noun" },
+  { fr: "une ombre", en: "a shadow", pos: "noun" },
 ];
 
 export function getBattleVocabQuestion(saveState, excludeSet = new Set(), lastWord = '') {

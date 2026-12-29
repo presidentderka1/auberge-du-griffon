@@ -8,6 +8,40 @@ import { getActiveFlaggedWords } from './vocab.js';
 
 const SAVE_KEY = 'auberge_griffon_save_v1';
 
+
+const STORY_CHAPTERS = [
+  {
+    chapter: 1,
+    title: "Chapitre 1 : L'Appel de la Brume",
+    objective: "Explorez La Forêt d'Émeraude à l'est du village et vainquez le 👑 Roi Slime près des ruines moussues.",
+    unlockHint: "Vainquez le 👑 Roi Slime dans La Forêt d'Émeraude pour dégager la route vers Le Port de Brume-Lac !",
+  },
+  {
+    chapter: 2,
+    title: "Chapitre 2 : Les Quais de Brume-Lac",
+    objective: "Voyagez jusqu'au Port de Brume-Lac, parlez à Passeur Thibault et terrassez le 👑 Léviathan de Brume sur le grand quai.",
+    unlockHint: "Vainquez le 👑 Léviathan de Brume au Port de Brume-Lac pour ouvrir la route vers Les Ruines de Val-Sombre !",
+  },
+  {
+    chapter: 3,
+    title: "Chapitre 3 : Le Secret du Blason",
+    objective: "Explorez Les Ruines de Val-Sombre, parlez à Gardienne Élara et battez le 👑 Gardien du Sceau.",
+    unlockHint: "Libérez le Sceau dans Les Ruines de Val-Sombre pour avancer dans le Serment Silencieux.",
+  },
+  {
+    chapter: 4,
+    title: "Chapitre 4 : L'Éveil du Serment",
+    objective: "Retournez voir Sybille (au Village) ou Gaspard (à l'Auberge) pour éveiller le Serment du Griffon et ouvrir La Cime !",
+    unlockHint: "Parlez à Sybille ou Gaspard pour éveiller le Serment du Griffon et accéder à La Cime du Griffon !",
+  },
+  {
+    chapter: 5,
+    title: "Chapitre 5 : La Cime du Griffon",
+    objective: "Grimpez à La Cime du Griffon (au nord des Ruines ou via 🗺️ Carte) et affrontez 👑 Seigneur Malakor !",
+    unlockHint: "La Cime du Griffon vous attend !",
+  },
+];
+
 const SHOP_CATALOG = {
   potions: {
     title: "🧪 Boutique d'Hélène",
@@ -34,7 +68,7 @@ const SHOP_CATALOG = {
 
 function createDefaultSave() {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     chapter: 1,
     region: 'auberge',
     player: { hp: 34, maxHp: 40, mp: 16, maxMp: 20, gold: 45, level: 1, xp: 0 },
@@ -43,6 +77,7 @@ function createDefaultSave() {
     settings: { ttsQuality: 'fast', bgmVolume: 0.55, voiceVolume: 1.0 },
     inventory: { potion: 2, hiPotion: 0, ether: 1 },
     unlockedRegions: ['auberge', 'village', 'foret'],
+    story: { defeatedBosses: [], oathAwakened: false, completed: false, battlesWon: 0 },
     quests: [],
     dialogueLog: [],
   };
@@ -62,6 +97,12 @@ function loadSaveState() {
       linguistics: { ...def.linguistics, ...(parsed.linguistics || {}) },
       settings: { ...def.settings, ...(parsed.settings || {}) },
       inventory: { ...def.inventory, ...(parsed.inventory || {}) },
+      story: {
+        ...def.story,
+        ...(parsed.story || {}),
+        defeatedBosses: Array.isArray(parsed.story?.defeatedBosses) ? parsed.story.defeatedBosses : [],
+      },
+      unlockedRegions: Array.isArray(parsed.unlockedRegions) && parsed.unlockedRegions.length ? parsed.unlockedRegions : def.unlockedRegions,
       quests: Array.isArray(parsed.quests) ? parsed.quests : [],
       dialogueLog: Array.isArray(parsed.dialogueLog) ? parsed.dialogueLog : [],
     };
@@ -121,7 +162,7 @@ function getPlayerStats() {
   const w = getGearItem(saveState.equipment.weapon);
   const a = getGearItem(saveState.equipment.armor);
   return {
-    atk: 9 + (p.level - 1) * 2 + (w ? w.bonus : 0),
+    atk: 9 + (p.level - 1) * 2 + (w ? w.bonus : 0) + (saveState.story.oathAwakened ? 4 : 0),
     def: 1 + Math.floor((p.level - 1) / 2) + (a ? a.bonus : 0),
     weaponName: w ? w.name : 'Dague simple',
     armorName: a ? a.name : 'Tunique de voyage',
@@ -156,6 +197,7 @@ function performInnRest() {
     defeatedInSession.clear(); // Respawn forest slimes after resting at the Inn!
     persistSaveState();
     updateHud();
+    updateStoryHud();
     showToast("✨ Vous avez bien dormi à l'Auberge du Griffon !");
   });
 }
@@ -239,6 +281,145 @@ function renderShopModal() {
 }
 document.getElementById('btn-close-shop').addEventListener('click', () => shopModal.classList.add('hidden'));
 
+
+// ============================================================
+// 5-Chapter Storyline Engine (Le Serment Silencieux)
+// ============================================================
+function isRegionUnlocked(regionId) {
+  return (saveState.unlockedRegions || ['auberge', 'village', 'foret']).includes(regionId);
+}
+
+function unlockRegion(regionId) {
+  if (!saveState.unlockedRegions.includes(regionId)) {
+    saveState.unlockedRegions.push(regionId);
+  }
+}
+
+function getStoryContext() {
+  if (saveState.story.completed) {
+    return {
+      chapter: 5,
+      title: "Épilogue : L'Aube sur le Griffon",
+      objective: "La brume de Seigneur Malakor est dissipée ! Continuez à explorer, perfectionner votre français et accepter des quêtes à l'auberge.",
+      completed: true,
+    };
+  }
+  const ch = STORY_CHAPTERS[Math.max(0, Math.min(4, (saveState.chapter || 1) - 1))];
+  return { chapter: ch.chapter, title: ch.title, objective: ch.objective, completed: false };
+}
+
+function showLockedRegionHint(targetMap) {
+  const hints = {
+    port: STORY_CHAPTERS[0].unlockHint,
+    ruines: STORY_CHAPTERS[1].unlockHint,
+    cime: STORY_CHAPTERS[3].unlockHint,
+  };
+  audio.playSfx('miss');
+  showToast(`🔒 ${hints[targetMap] || 'Poursuivez votre quête principale pour débloquer cette région !'}`);
+}
+
+function advanceStoryFromBoss(storyBoss) {
+  if (!storyBoss) return;
+  if (!saveState.story.defeatedBosses.includes(storyBoss)) {
+    saveState.story.defeatedBosses.push(storyBoss);
+  }
+
+  if (storyBoss === 'king_slime' && saveState.chapter < 2) {
+    saveState.chapter = 2;
+    unlockRegion('port');
+    audio.playSfx('fanfare');
+    showToast('📖 Chapitre 2 débloqué ! Route ouverte vers ⚓ Le Port de Brume-Lac !');
+  } else if (storyBoss === 'abyssal_boss' && saveState.chapter < 3) {
+    saveState.chapter = 3;
+    unlockRegion('ruines');
+    audio.playSfx('fanfare');
+    showToast('📖 Chapitre 3 débloqué ! Route ouverte vers 🏚️ Les Ruines de Val-Sombre !');
+  } else if (storyBoss === 'ruin_knight' && saveState.chapter < 4) {
+    saveState.chapter = 4;
+    audio.playSfx('fanfare');
+    showToast("📖 Chapitre 4 ! Retournez voir Sybille ou Gaspard pour éveiller le Serment du Griffon !");
+  } else if (storyBoss === 'malakor') {
+    const firstWin = !saveState.story.completed;
+    saveState.story.completed = true;
+    saveState.chapter = 5;
+    audio.playSfx('fanfare');
+    setTimeout(() => openVictoryChronicle(firstWin), 350);
+  }
+  persistSaveState();
+  updateStoryHud();
+}
+
+function awakenGriffonOath() {
+  if (saveState.story.oathAwakened) return;
+  saveState.story.oathAwakened = true;
+  saveState.chapter = 5;
+  unlockRegion('cime');
+  saveState.player.maxHp += 15;
+  saveState.player.maxMp += 10;
+  saveState.player.hp = saveState.player.maxHp;
+  saveState.player.mp = saveState.player.maxMp;
+  persistSaveState();
+  updateHud();
+  updateStoryHud();
+  audio.playSfx('fanfare');
+  activeScene?.showFloatingText('✨ SERMENT ÉVEILLÉ ! +15 PV, +10 PM, +4 ATQ', '#ffe46b');
+  showToast('⛰️ Chapitre 5 débloqué ! La Cime du Griffon est ouverte sur 🗺️ Carte et au nord des Ruines !');
+}
+
+function updateStoryHud() {
+  const ctx = getStoryContext();
+  const pill = document.getElementById('hud-chapter');
+  if (pill) {
+    pill.textContent = ctx.completed ? '🏆 Épilogue' : `📖 Ch.${ctx.chapter}/5`;
+  }
+}
+
+const storyModal = document.getElementById('story-modal');
+function openStoryModal() {
+  clearDpad();
+  audio.playSfx('blip');
+  const body = document.getElementById('story-body');
+  body.innerHTML = '';
+
+  const cur = getStoryContext();
+  const banner = document.createElement('div');
+  banner.className = 'quest-card';
+  banner.innerHTML = `<strong style="color:var(--snes-gold)">${cur.title}</strong><p class="item-desc" style="margin:6px 0 0">${cur.objective}</p>`;
+  body.appendChild(banner);
+
+  for (const ch of STORY_CHAPTERS) {
+    const done = saveState.story.completed || saveState.chapter > ch.chapter;
+    const active = !saveState.story.completed && saveState.chapter === ch.chapter;
+    const row = document.createElement('div');
+    row.className = done ? 'quest-card quest-done' : 'quest-card';
+    row.style.opacity = (!done && !active) ? '0.52' : '1';
+    const icon = done ? '✅' : active ? '🔥' : '🔒';
+    row.innerHTML = `<strong>${icon} ${ch.title}</strong><div class="item-desc">${done || active ? ch.objective : 'Chapitre verrouillé'}</div>`;
+    body.appendChild(row);
+  }
+  storyModal.classList.remove('hidden');
+}
+document.getElementById('btn-close-story').addEventListener('click', () => storyModal.classList.add('hidden'));
+document.getElementById('hud-chapter').addEventListener('click', openStoryModal);
+
+const epilogueModal = document.getElementById('epilogue-modal');
+function openVictoryChronicle(firstWin) {
+  const vocab = Object.values(saveState.linguistics.flaggedVocab || {});
+  const masteredCount = vocab.filter((w) => (w.mastery || 0) >= 3).length;
+  document.getElementById('epilogue-stats').innerHTML = `
+    <div class="item-row"><span>⭐ Niveau du Héros</span><strong>Niveau ${saveState.player.level}</strong></div>
+    <div class="item-row"><span>🗣️ XP Linguistique</span><strong>${saveState.linguistics.xp} / 1000</strong></div>
+    <div class="item-row"><span>🌟 Mots &amp; expressions maîtrisés</span><strong>${masteredCount} (${vocab.length} suivis)</strong></div>
+    <div class="item-row"><span>⚔️ Combats remportés</span><strong>${saveState.story.battlesWon || 1}</strong></div>
+  `;
+  document.getElementById('epilogue-subtitle').textContent = firstWin
+    ? "La brume se dissipe enfin sur le village et le Serment Silencieux est accompli !"
+    : "Une nouvelle victoire éclatante au sommet de La Cime du Griffon !";
+  epilogueModal.classList.remove('hidden');
+}
+document.getElementById('btn-close-epilogue').addEventListener('click', () => epilogueModal.classList.add('hidden'));
+document.getElementById('btn-epilogue-continue').addEventListener('click', () => epilogueModal.classList.add('hidden'));
+
 // Controllers
 const dialogue = new DialogueController({
   saveState,
@@ -250,6 +431,9 @@ const dialogue = new DialogueController({
   onOpenShop: openShopModal,
   onQuestUpdated: () => updateHud(),
   onXpChanged: (delta) => activeScene?.showFloatingText(`+${delta} XP Ling.`, '#ffd86b'),
+  getStoryContext,
+  onAwakenOath: awakenGriffonOath,
+  onChallengeMalakor: () => activeScene?.startMalakorBossFight?.(),
 });
 
 const combat = new CombatController({
@@ -259,7 +443,12 @@ const combat = new CombatController({
   showToast,
   getPlayerStats,
   onBattleEnd: (res) => {
-    if (res.won && res.enemyKey) defeatedInSession.add(res.enemyKey);
+    if (res.won) {
+      saveState.story.battlesWon = (saveState.story.battlesWon || 0) + 1;
+      if (res.enemyKey) defeatedInSession.add(res.enemyKey);
+      if (res.storyBoss) advanceStoryFromBoss(res.storyBoss);
+      persistSaveState();
+    }
     updateHud();
     if (!phaserGame) return;
     if (res.rescuedToInn) {
@@ -281,7 +470,9 @@ function isModalOpen() {
     !document.getElementById('bag-modal').classList.contains('hidden') ||
     !document.getElementById('map-modal').classList.contains('hidden') ||
     !document.getElementById('log-modal').classList.contains('hidden') ||
-    !document.getElementById('quest-modal').classList.contains('hidden')
+    !document.getElementById('quest-modal').classList.contains('hidden') ||
+    !storyModal.classList.contains('hidden') ||
+    !epilogueModal.classList.contains('hidden')
   );
 }
 
@@ -365,6 +556,8 @@ const bridge = {
   },
   prefetchNpc: (npcInfo) => dialogue.prefetchNpc(npcInfo),
   openQuestBoard,
+  isRegionUnlocked,
+  showLockedRegionHint,
   showToast,
   setActiveScene(scene) { activeScene = scene; },
   onRegionEntered(region) {
@@ -444,10 +637,11 @@ document.getElementById('btn-map').addEventListener('click', () => {
     row.className = 'item-row';
     const isHere = saveState.region === r.id;
     row.innerHTML = `<div><strong>${r.icon} ${r.name}</strong><div class="item-desc">${r.desc}</div></div>`;
+    const unlocked = isRegionUnlocked(r.id);
     const btn = document.createElement('button');
     btn.className = isHere ? 'snes-btn' : 'snes-btn snes-btn-primary';
-    btn.disabled = !r.unlocked || isHere;
-    btn.textContent = isHere ? 'Ici' : (r.unlocked ? 'Voyager' : '🔒');
+    btn.disabled = !unlocked || isHere;
+    btn.textContent = isHere ? 'Ici' : (unlocked ? 'Voyager' : `🔒 Ch.${r.minChapter}`);
     btn.addEventListener('click', () => {
       mapModal.classList.add('hidden');
       activeScene?.travelTo(r.id, r.defaultSpawn);
@@ -542,4 +736,11 @@ document.getElementById('btn-start-audio').addEventListener('click', async () =>
   } catch (err) {
     showErrorBanner(`Démarrage impossible : ${err.message}`);
   }
+});
+
+
+document.getElementById('btn-reset-save').addEventListener('click', () => {
+  if (!window.confirm('Réinitialiser votre progression (votre clé API sera conservée) ?')) return;
+  localStorage.removeItem(SAVE_KEY);
+  window.location.reload();
 });

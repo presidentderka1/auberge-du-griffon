@@ -2,38 +2,41 @@
 
 export const REGIONS = {
   auberge: {
-    id: 'auberge',
-    name: "L'Auberge du Griffon",
-    icon: '🏰',
-    mapUrl: './maps/auberge.json',
-    bgm: 'auberge',
-    defaultSpawn: { x: 9.5, y: 8.5, facing: 'down' },
-    unlocked: true,
+    id: 'auberge', name: "L'Auberge du Griffon", icon: '🏰',
+    mapUrl: './maps/auberge.json', bgm: 'auberge',
+    defaultSpawn: { x: 9.5, y: 8.5, facing: 'down' }, minChapter: 1,
     desc: 'Votre refuge chaleureux : comptoir de Gaspard, panneau de quêtes et cheminée.',
   },
   village: {
-    id: 'village',
-    name: 'La Place du Village',
-    icon: '🏘️',
-    mapUrl: './maps/village.json',
-    bgm: 'village',
-    defaultSpawn: { x: 15.5, y: 11.0, facing: 'down' },
-    unlocked: true,
+    id: 'village', name: 'La Place du Village', icon: '🏘️',
+    mapUrl: './maps/village.json', bgm: 'village',
+    defaultSpawn: { x: 15.5, y: 11.0, facing: 'down' }, minChapter: 1,
     desc: "Place pavée, fontaine centrale, forge de Mireille et herboristerie d'Hélène.",
   },
   foret: {
-    id: 'foret',
-    name: "La Forêt d'Émeraude",
-    icon: '🌲',
-    mapUrl: './maps/foret.json',
-    bgm: 'foret',
-    defaultSpawn: { x: 4.5, y: 11.0, facing: 'right' },
-    unlocked: true,
-    desc: "Sentiers boisés, slimes à combattre dès le niveau 1 et Roi Slime près des ruines !",
+    id: 'foret', name: "La Forêt d'Émeraude", icon: '🌲',
+    mapUrl: './maps/foret.json', bgm: 'foret',
+    defaultSpawn: { x: 4.5, y: 11.0, facing: 'right' }, minChapter: 1,
+    desc: "Sentiers boisés, slimes et Roi Slime gardant le passage vers le port à l'est.",
   },
-  port: { id: 'port', name: 'Le Port de Brume-Lac', icon: '⚓', unlocked: false, desc: 'Bientôt disponible (Phase 4)' },
-  ruines: { id: 'ruines', name: 'Les Ruines de Val-Sombre', icon: '🏚️', unlocked: false, desc: 'Bientôt disponible (Phase 4)' },
-  cime: { id: 'cime', name: 'La Cime du Griffon', icon: '⛰️', unlocked: false, desc: 'Bientôt disponible (Phase 4)' },
+  port: {
+    id: 'port', name: 'Le Port de Brume-Lac', icon: '⚓',
+    mapUrl: './maps/port.json', bgm: 'port',
+    defaultSpawn: { x: 4.5, y: 10.5, facing: 'right' }, minChapter: 2,
+    desc: 'Quais en bois, voiliers amarrés, Passeur Thibault et Léviathan de Brume.',
+  },
+  ruines: {
+    id: 'ruines', name: 'Les Ruines de Val-Sombre', icon: '🏚️',
+    mapUrl: './maps/ruines.json', bgm: 'ruines',
+    defaultSpawn: { x: 14.5, y: 18.0, facing: 'up' }, minChapter: 3,
+    desc: "Salles d'obsidienne, Gardienne Élara, ombres rôdeuses et Sceau du Griffon.",
+  },
+  cime: {
+    id: 'cime', name: 'La Cime du Griffon', icon: '⛰️',
+    mapUrl: './maps/cime.json', bgm: 'cime',
+    defaultSpawn: { x: 12.5, y: 18.0, facing: 'up' }, minChapter: 5,
+    desc: 'Sommet enneigé et sanctuaire ancien où vous attend Seigneur Malakor.',
+  },
 };
 
 export const CAST = {
@@ -64,6 +67,18 @@ export const CAST = {
   margot: {
     id: 'margot', name: 'Capitaine Margot', role: 'Éclaireuse', sprite: 'margot', voice: 'Orus', interactRange: 38,
     greeting: "Reste sur tes gardes ! Ces slimes ne sont qu'un début : un Roi Slime de la Brume rôde près des ruines moussues.",
+  },
+  thibault: {
+    id: 'thibault', name: 'Passeur Thibault', role: 'Capitaine du port', sprite: 'thibault', voice: 'Charon', interactRange: 40,
+    greeting: "Ahoy ! La brume monte du lac et un Léviathan bloque la grande jetée. Sans ton aide, la route vers les ruines reste coupée !",
+  },
+  elara: {
+    id: 'elara', name: 'Gardienne Élara', role: 'Gardienne du Sceau', sprite: 'elara', voice: 'Leda', interactRange: 40,
+    greeting: "Bienvenue à Val-Sombre. Jadis, le Serment Silencieux protégeait ces pierres. Vaincs le Gardien corrompu pour réveiller le Sceau !",
+  },
+  malakor: {
+    id: 'malakor', name: 'Seigneur Malakor', role: 'Maître de la Brume', sprite: 'malakor', voice: 'Malakor', isBossNpc: true, interactRange: 52,
+    greeting: "Te voilà enfin à La Cime du Griffon ! Penses-tu vraiment pouvoir briser la brume éternelle et accomplir le Serment Silencieux ?",
   },
   quest_board: {
     id: 'quest_board', name: 'Panneau de Quêtes', role: "Auberge du Griffon", isQuestBoard: true, interactRange: 40,
@@ -114,7 +129,7 @@ export function createWorldScene(bridge) {
       if (!this.textures.exists('hero')) {
         this.load.spritesheet('hero', './assets/sprites/hero.png', { frameWidth: 64, frameHeight: 64 });
       }
-      for (const key of ['gaspard', 'leo', 'helene', 'mireille', 'sybille', 'margot']) {
+      for (const key of ['gaspard', 'leo', 'helene', 'mireille', 'sybille', 'margot', 'thibault', 'elara']) {
         if (!this.textures.exists(key)) {
           this.load.spritesheet(key, `./assets/sprites/${key}.png`, { frameWidth: 32, frameHeight: 32 });
         }
@@ -122,10 +137,12 @@ export function createWorldScene(bridge) {
       if (!this.textures.exists('pipo')) {
         this.load.spritesheet('pipo', './assets/sprites/pipo.png', { frameWidth: 32, frameHeight: 32 });
       }
-      if (!this.textures.exists('slime')) {
-        this.load.spritesheet('slime', './assets/sprites/slime.png', { frameWidth: 64, frameHeight: 64 });
+      for (const mon of ['slime', 'shadow', 'malakor']) {
+        if (!this.textures.exists(mon)) {
+          this.load.spritesheet(mon, `./assets/sprites/${mon}.png`, { frameWidth: 64, frameHeight: 64 });
+        }
       }
-      for (const id of ['auberge', 'village', 'foret']) {
+      for (const id of ['auberge', 'village', 'foret', 'port', 'ruines', 'cime']) {
         if (!this.cache.tilemap.exists(id)) {
           this.load.tilemapTiledJSON(id, REGIONS[id].mapUrl);
         }
@@ -158,6 +175,18 @@ export function createWorldScene(bridge) {
         key: 'slime-hop',
         frames: this.anims.generateFrameNumbers('slime', { start: 0, end: 3 }),
         frameRate: 5,
+        repeat: -1,
+      });
+      this.anims.create({
+        key: 'shadow-float',
+        frames: this.anims.generateFrameNumbers('shadow', { start: 0, end: 3 }),
+        frameRate: 4.5,
+        repeat: -1,
+      });
+      this.anims.create({
+        key: 'malakor-idle',
+        frames: this.anims.generateFrameNumbers('malakor', { start: 0, end: 3 }),
+        frameRate: 3.5,
         repeat: -1,
       });
     }
@@ -221,16 +250,29 @@ export function createWorldScene(bridge) {
           const info = CAST[npcId];
           if (!info) continue;
           const f = getProp(obj, 'facing', 'down');
-          const sprite = this.physics.add.sprite(cx, cy, info.sprite, info.isCat ? 0 : this.getNpcFrame(f));
+          const sprite = this.physics.add.sprite(cx, cy, info.sprite, (info.isCat || info.isBossNpc) ? 0 : this.getNpcFrame(f));
           sprite.setImmovable(true);
           sprite.setDepth(9);
-          sprite.body.setSize(14, 12);
-          sprite.body.setOffset(9, 18);
-          if (info.isCat) sprite.play('pipo-idle');
+          if (info.isBossNpc) {
+            sprite.setScale(1.15);
+            sprite.body.setSize(20, 16);
+            sprite.body.setOffset(22, 34);
+            sprite.play('malakor-idle');
+          } else {
+            sprite.body.setSize(14, 12);
+            sprite.body.setOffset(9, 18);
+            if (info.isCat) sprite.play('pipo-idle');
+          }
           this.physics.add.collider(this.player, sprite);
 
-          const tagText = info.shopType === 'potions' ? `${info.name} 🧪` : info.shopType === 'forge' ? `${info.name} ⚒️` : info.name;
-          const label = this.add.text(cx, cy - 19, tagText, {
+          const tagText = info.shopType === 'potions'
+            ? `${info.name} 🧪`
+            : info.shopType === 'forge'
+            ? `${info.name} ⚒️`
+            : info.isBossNpc
+            ? `👑 ${info.name}`
+            : info.name;
+          const label = this.add.text(cx, cy - (info.isBossNpc ? 28 : 19), tagText, {
             fontFamily: 'Trebuchet MS, sans-serif', fontSize: '8px', color: '#f6f1dc',
             backgroundColor: 'rgba(12,16,38,0.78)', padding: { x: 3, y: 1 },
           }).setOrigin(0.5).setDepth(25);
@@ -248,18 +290,21 @@ export function createWorldScene(bridge) {
           }
         } else if (obj.type === 'enemy') {
           enemyIdx += 1;
-          const key = `${this.regionId}_en_${enemyIdx}`;
+          const rawId = getProp(obj, 'enemyId', 'slime');
+          const enemyId = (this.regionId === 'foret' && rawId === 'slime' && enemyIdx === 2) ? 'mist_slime' : rawId;
+          const key = `${this.regionId}_${enemyId}_${enemyIdx}`;
           if (this.defeatedKeys.has(key)) continue;
-          const enemyId = enemyIdx === 2 ? 'mist_slime' : 'slime';
-          this.spawnEnemy({
-            key,
-            enemyId,
-            name: enemyId === 'mist_slime' ? 'Slime de Brume' : 'Slime Émeraude',
-            x: cx,
-            y: cy,
-            tint: enemyId === 'mist_slime' ? 0x9fa8ff : 0xffffff,
-            scale: 1.0,
-          });
+          const presets = {
+            slime:         { sprite: 'slime',  anim: 'slime-hop',    name: 'Slime Émeraude',     tint: 0xffffff, scale: 1.0 },
+            mist_slime:    { sprite: 'slime',  anim: 'slime-hop',    name: 'Slime de Brume',     tint: 0x9fa8ff, scale: 1.05 },
+            harbor_slime:  { sprite: 'slime',  anim: 'slime-hop',    name: 'Slime des Quais',    tint: 0x6ce5ff, scale: 1.05 },
+            abyssal_boss:  { sprite: 'slime',  anim: 'slime-hop',    name: '👑 Léviathan',       tint: 0x3ad1ff, scale: 1.4 },
+            shadow_wraith: { sprite: 'shadow', anim: 'shadow-float', name: 'Ombre Val-Sombre',   tint: 0xffffff, scale: 0.95 },
+            ruin_knight:   { sprite: 'shadow', anim: 'shadow-float', name: '👑 Gardien du Sceau', tint: 0xff9ec4, scale: 1.3 },
+            summit_shade:  { sprite: 'shadow', anim: 'shadow-float', name: 'Sentinelle Cime',    tint: 0x9ef0ff, scale: 1.05 },
+          };
+          const pr = presets[enemyId] || presets.slime;
+          this.spawnEnemy({ key, enemyId, x: cx, y: cy, ...pr });
         }
       }
 
@@ -351,12 +396,12 @@ export function createWorldScene(bridge) {
       bridge.preloadRoom(this.regionId, this.npcs.map((n) => n.info));
     }
 
-    spawnEnemy({ key, enemyId, name, x, y, tint, scale }) {
-      const sprite = this.physics.add.sprite(x, y, 'slime', 0);
+    spawnEnemy({ key, enemyId, name, x, y, tint, scale, sprite: sprKey = 'slime', anim = 'slime-hop' }) {
+      const sprite = this.physics.add.sprite(x, y, sprKey, 0);
       sprite.setDepth(9).setImmovable(true).setTint(tint).setScale(scale);
       sprite.body.setSize(18, 14);
       sprite.body.setOffset(23, 28);
-      sprite.play('slime-hop');
+      sprite.play(anim);
       const label = this.add.text(x, y - 16 * scale, `⚔️ ${name}`, {
         fontFamily: 'Trebuchet MS, sans-serif', fontSize: '7px', color: '#ffb8c0',
         backgroundColor: 'rgba(38,10,18,0.78)', padding: { x: 2, y: 1 },
@@ -395,6 +440,47 @@ export function createWorldScene(bridge) {
             duration: 2200 + Math.random() * 1800,
             yoyo: true,
             repeat: -1,
+          });
+        }
+      } else if (this.regionId === 'port') {
+        for (let i = 0; i < 18; i++) {
+          const mist = this.add.circle(
+            Math.random() * map.widthInPixels,
+            13 * 16 + Math.random() * (9 * 16),
+            2.2, 0xd4f4ff, 0.42
+          ).setDepth(24);
+          this.tweens.add({
+            targets: mist, x: mist.x + 24, alpha: 0.1,
+            duration: 2600 + Math.random() * 1800, yoyo: true, repeat: -1,
+          });
+        }
+      } else if (this.regionId === 'ruines') {
+        for (let i = 0; i < 18; i++) {
+          const spark = this.add.circle(
+            Math.random() * map.widthInPixels,
+            Math.random() * map.heightInPixels,
+            1.8, 0xd88cff, 0.65
+          ).setDepth(24);
+          this.tweens.add({
+            targets: spark, y: spark.y - 22, alpha: 0.12,
+            duration: 2100 + Math.random() * 1600, yoyo: true, repeat: -1,
+          });
+        }
+      } else if (this.regionId === 'cime') {
+        const won = Boolean(bridge.saveState.story?.completed);
+        const col = won ? 0xffe88c : 0xd88cff;
+        for (let i = 0; i < 24; i++) {
+          const flk = this.add.circle(
+            Math.random() * map.widthInPixels,
+            Math.random() * map.heightInPixels,
+            1.8, col, 0.7
+          ).setDepth(24);
+          this.tweens.add({
+            targets: flk,
+            y: flk.y + (won ? -16 : 26),
+            x: flk.x + (Math.random() * 24 - 12),
+            alpha: 0.15,
+            duration: 1800 + Math.random() * 1500, yoyo: true, repeat: -1,
           });
         }
       }
@@ -444,7 +530,12 @@ export function createWorldScene(bridge) {
     }
 
     travelTo(targetMap, spawn) {
-      if (this.isTransitioning || !REGIONS[targetMap]?.unlocked) return;
+      if (this.isTransitioning || !REGIONS[targetMap]) return;
+      if (!bridge.isRegionUnlocked(targetMap)) {
+        this.portalCooldownUntil = this.time.now + 1500;
+        bridge.showLockedRegionHint(targetMap);
+        return;
+      }
       this.isTransitioning = true;
       this.tapTarget = null;
       this.pendingInteractTarget = null;
@@ -496,13 +587,17 @@ export function createWorldScene(bridge) {
       this.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       this.player.setFrame(this.getIdleFrame(this.facing));
 
-      if (target.sprite && !target.info.isCat) {
+      if (target.sprite && !target.info.isCat && !target.info.isBossNpc) {
         const npcDir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'left' : 'right') : (dy > 0 ? 'up' : 'down');
         target.sprite.setFrame(this.getNpcFrame(npcDir));
       }
 
       if (target.info.isQuestBoard) bridge.openQuestBoard();
       else bridge.openDialogue(target.info);
+    }
+
+    startMalakorBossFight() {
+      this.engageEnemy({ key: 'cime_malakor', enemyId: 'malakor', name: 'Seigneur Malakor' });
     }
 
     tryInteract() {
