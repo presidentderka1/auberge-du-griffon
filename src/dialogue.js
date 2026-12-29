@@ -38,6 +38,15 @@ export function pickAdaptiveMode(xp, pace) {
   return 'free';
 }
 
+
+export function getRelationshipInfo(score = 0) {
+  const s = Math.max(0, Math.min(100, Number(score) || 0));
+  if (s >= 80) return { score: s, level: 4, label: 'Allié(e) fidèle', hearts: '❤️❤️❤️', discount: 0.15 };
+  if (s >= 50) return { score: s, level: 3, label: 'Ami(e)',          hearts: '❤️❤️🤍', discount: 0.10 };
+  if (s >= 20) return { score: s, level: 2, label: 'Connaissance',    hearts: '❤️🤍🤍', discount: 0.05 };
+  return              { score: s, level: 1, label: 'Inconnu',         hearts: '🤍🤍🤍', discount: 0.00 };
+}
+
 function normalizeForMatch(s) {
   return (s || '')
     .toLowerCase()
@@ -400,6 +409,10 @@ export class DialogueController {
     getStoryContext,
     onAwakenOath,
     onChallengeMalakor,
+    getHeldRelicsForNpc,
+    onTurnInRelic,
+    onRelationshipChanged,
+    onMarkersDirty,
   }) {
     this.saveState = saveState;
     this.persist = persist;
@@ -413,8 +426,13 @@ export class DialogueController {
     this.getStoryContext = getStoryContext;
     this.onAwakenOath = onAwakenOath;
     this.onChallengeMalakor = onChallengeMalakor;
+    this.getHeldRelicsForNpc = getHeldRelicsForNpc;
+    this.onTurnInRelic = onTurnInRelic;
+    this.onRelationshipChanged = onRelationshipChanged;
+    this.onMarkersDirty = onMarkersDirty;
 
     this.currentNpc = null;
+    this.revealedThisTurn = false;
     this.currentTurn = null;
     this.textRevealed = false;
     this.lookedUpThisTurn = new Set();
@@ -629,11 +647,22 @@ export class DialogueController {
     this.usedNpcLines = new Set();
     this.lookedUpThisTurn = new Set();
     this.textRevealed = false;
+    this.revealedThisTurn = false;
     this.audio.playSfx('blip');
+
+    if (!this.saveState.story) this.saveState.story = {};
+    if (!Array.isArray(this.saveState.story.metNpcs)) this.saveState.story.metNpcs = [];
+    if (!this.saveState.story.metNpcs.includes(npcInfo.id)) {
+      this.saveState.story.metNpcs.push(npcInfo.id);
+      this.persist();
+      this.onMarkersDirty?.();
+    }
 
     document.getElementById('dlg-speaker').textContent = npcInfo.name;
     document.getElementById('dlg-role').textContent = npcInfo.role;
     this.updateTierBadge();
+    this.updateRelBadge();
+    this.updateStreakBadge();
     this.setVoiceBadge('loading');
 
     document.getElementById('dialogue-box').classList.remove('hidden');
@@ -687,6 +716,46 @@ export class DialogueController {
     document.getElementById('dlg-tier-badge').textContent = `Palier ${info.tier} · ${info.xp} XP`;
   }
 
+  updateRelBadge() {
+    const el = document.getElementById('dlg-rel-badge');
+    if (!el || !this.currentNpc) return;
+    if (!this.saveState.relationships) this.saveState.relationships = {};
+    const score = this.saveState.relationships[this.currentNpc.id] || 0;
+    const rel = getRelationshipInfo(score);
+    const discTxt = rel.discount > 0 && this.currentNpc.shopType ? ` · -${Math.round(rel.discount * 100)}%` : '';
+    el.textContent = `${rel.hearts} ${rel.label}${discTxt}`;
+  }
+
+  updateStreakBadge() {
+    const el = document.getElementById('dlg-streak-badge');
+    if (!el) return;
+    const st = this.saveState.linguistics.listenStreak || 0;
+    if (st >= 1) {
+      el.textContent = `🎧 ×${st}`;
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  }
+
+  addRelationship(npcId, delta) {
+    if (!npcId || !delta) return;
+    if (!this.saveState.relationships) this.saveState.relationships = {};
+    const before = getRelationshipInfo(this.saveState.relationships[npcId] || 0);
+    const nextScore = Math.max(0, Math.min(100, (this.saveState.relationships[npcId] || 0) + delta));
+    this.saveState.relationships[npcId] = nextScore;
+    const after = getRelationshipInfo(nextScore);
+    this.persist();
+    this.updateRelBadge();
+    if (after.level > before.level) {
+      this.audio.playSfx('chime');
+      const name = this.currentNpc?.id === npcId ? this.currentNpc.name : npcId;
+      const bonus = after.discount > 0 && this.currentNpc?.shopType ? ` (-${Math.round(after.discount * 100)}% en boutique !)` : '';
+      this.showToast(`💖 ${name} : ${after.label} !${bonus}`);
+    }
+    this.onRelationshipChanged?.(npcId, nextScore);
+  }
+
   setVoiceBadge(engine) {
     const el = document.getElementById('dlg-voice-badge');
     if (engine === 'loading') el.textContent = '⏳ Voix…';
@@ -725,6 +794,7 @@ export class DialogueController {
   revealText() {
     if (!this.currentTurn) return;
     this.textRevealed = true;
+    this.revealedThisTurn = true;
     const el = document.getElementById('dlg-text');
     el.classList.remove('dlg-hidden-text');
     renderTappableFrench(
@@ -759,13 +829,22 @@ export class DialogueController {
       "RÈGLE ANTI-RÉPÉTITION ABSOLUE : Réagis DIRECTEMENT à ce que le joueur vient de dire (playerJustSaid) et apporte une NOUVELLE information, réaction ou question. NE RÉPÈTE JAMAIS une phrase de alreadySaidByNpc.",
       "RÉACTION AU JOUEUR : Si playerChoiceQuality est 'partial', réagis avec un sourire amusé au décalage puis recentre doucement le sujet. Si playerChoiceQuality est 'nonsense', réagis avec étonnement humoristique (« Hein ? De quoi tu parles ? ») avant de ramener la conversation sur le sujet !",
       "RÈGLE DES 3 CHOIX (COMPRÉHENSION) : Fournis exactement 3 choix en bon français : 1) quality:'best' (la meilleure réponse logique à ta nouvelle npcLine), 2) quality:'partial' (même thème/sujet mais non-sequitur décalé), 3) quality:'nonsense' (complètement hors sujet et absurde). Après 3 échanges, mets isClosing:true pour conclure naturellement.",
+      "Adapte chaleureusement ton ton selon npc.relationship.label (ex: plus amical et complice si Ami(e) ou Allié(e) fidèle).",
+      "Si npc.playerHoldsRelicsForYou n'est pas vide, mentionne joyeusement l'objet retrouvé !",
       "Si targetVocab est non vide, glisse naturellement 1 mot dans npcLine ou choices.",
       "Si le joueur a une quête active pour ce PNJ, reconnais-la et mets questProgress.completedStep à true.",
       "Réponds UNIQUEMENT en JSON valide.",
     ].join(' ');
 
     const promptObj = {
-      npc: { id: npcInfo.id, name: npcInfo.name, role: npcInfo.role, persona: NPC_PERSONAS[npcInfo.id] || npcInfo.role },
+      npc: {
+        id: npcInfo.id,
+        name: npcInfo.name,
+        role: npcInfo.role,
+        persona: NPC_PERSONAS[npcInfo.id] || npcInfo.role,
+        relationship: getRelationshipInfo(this.saveState.relationships?.[npcInfo.id] || 0),
+        playerHoldsRelicsForYou: (this.getHeldRelicsForNpc ? this.getHeldRelicsForNpc(npcInfo.id) : []).map((r) => r.name),
+      },
       region: this.saveState.region,
       chapter: this.saveState.chapter,
       storyContext: this.getStoryContext ? this.getStoryContext() : null,
@@ -878,6 +957,7 @@ export class DialogueController {
     const feedbackEl = document.getElementById('dlg-feedback');
 
     this.textRevealed = false;
+    this.revealedThisTurn = false;
     textEl.classList.add('dlg-hidden-text');
     textEl.textContent = "🎧 Écoutez d'abord… (touchez ici ou 👁️ pour révéler le français)";
 
@@ -1166,6 +1246,24 @@ export class DialogueController {
     const row = document.createElement('div');
     row.className = 'dlg-util-row';
 
+    const heldRelics = this.currentNpc && this.getHeldRelicsForNpc ? this.getHeldRelicsForNpc(this.currentNpc.id) : [];
+    for (const relic of heldRelics) {
+      const rBtn = document.createElement('button');
+      rBtn.className = 'snes-btn snes-btn-gold';
+      rBtn.textContent = relic.turnInLabel || `${relic.icon} Rendre ${relic.name}`;
+      rBtn.addEventListener('click', () => {
+        const res = this.onTurnInRelic?.(relic, this.currentNpc.id);
+        this.addRelationship(this.currentNpc.id, 35);
+        this.audio.playSfx('fanfare');
+        this.onMarkersDirty?.();
+        const msg = relic.turnInMsg || `Merci pour ${relic.name} !`;
+        this.close();
+        this.showToast(`🏆 ${this.currentNpc.name} : « ${msg.slice(0, 75)}${msg.length > 75 ? '…' : ''} »`);
+        if (res?.summary) setTimeout(() => this.showToast(res.summary), 2200);
+      });
+      row.appendChild(rBtn);
+    }
+
     if (this.currentNpc?.canRest) {
       const restBtn = document.createElement('button');
       restBtn.className = 'snes-btn snes-btn-primary';
@@ -1253,13 +1351,41 @@ export class DialogueController {
       this.showToast(`🌟 Mot maîtrisé : « ${m.lemma} » !`);
     }
 
+    // Relationship gain based on comprehension / effort
+    if (choiceQuality === 'best') this.addRelationship(this.currentNpc.id, 10);
+    else if (choiceQuality === 'partial') this.addRelationship(this.currentNpc.id, 3);
+    else if (choiceQuality === 'nonsense') this.addRelationship(this.currentNpc.id, -2);
+    else this.addRelationship(this.currentNpc.id, xpGain >= 24 ? 10 : 8);
+
+    // Audio-First Listening Streak Bonus (rewarding replies without hitting 👁️!)
+    let listenMul = 1.0;
+    let streakGold = 0;
+    if (!this.revealedThisTurn) {
+      const nextStreak = (this.saveState.linguistics.listenStreak || 0) + 1;
+      this.saveState.linguistics.listenStreak = nextStreak;
+      this.saveState.linguistics.bestListenStreak = Math.max(
+        this.saveState.linguistics.bestListenStreak || 0,
+        nextStreak
+      );
+      listenMul = nextStreak >= 5 ? 2.0 : nextStreak === 4 ? 1.7 : nextStreak === 3 ? 1.55 : nextStreak === 2 ? 1.4 : 1.25;
+      streakGold = nextStreak >= 5 ? 8 : nextStreak >= 2 ? (nextStreak - 1) * 2 : 0;
+      if (streakGold > 0) {
+        this.saveState.player.gold += streakGold;
+        this.audio.playSfx('streak');
+        this.showToast(`🔥 Série d'écoute ×${nextStreak} ! (+${streakGold} or · ×${listenMul} XP)`);
+      }
+    } else {
+      this.saveState.linguistics.listenStreak = 0;
+    }
+
     const paceMul = this.saveState.linguistics.pace === 'rapide' ? 1.35 : this.saveState.linguistics.pace === 'lent' ? 0.75 : 1.0;
-    const bonus = this.textRevealed ? 1.0 : 1.25;
-    const delta = Math.round(xpGain * paceMul * bonus);
+    const delta = Math.round(xpGain * paceMul * listenMul);
     this.saveState.linguistics.xp = Math.min(1000, (this.saveState.linguistics.xp || 0) + delta);
     this.persist();
     this.updateTierBadge();
+    this.updateStreakBadge();
     this.onXpChanged?.(delta);
+    this.onQuestUpdated?.();
 
     // Farewell choice or typed goodbye -> auto-close dialogue cleanly so player can move immediately!
     if (endsConversation || isFarewellChoice({ french: playerText })) {
@@ -1284,6 +1410,8 @@ export class DialogueController {
     if (!nextStep) return;
 
     nextStep.done = true;
+    this.addRelationship(this.currentNpc.id, 15);
+    this.onMarkersDirty?.();
     if (targetQuest.steps.every((s) => s.done)) {
       targetQuest.completed = true;
       this.saveState.player.gold += targetQuest.rewardGold || 25;

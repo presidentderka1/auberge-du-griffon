@@ -2,6 +2,8 @@
 
 const STORAGE_API_KEY = 'auberge_griffon_api_key';
 const STORAGE_CLOUD_TTS_KEY = 'auberge_griffon_cloud_tts_key';
+const STORAGE_CLOUD_TTS_USAGE = 'auberge_griffon_cloud_tts_usage';
+export const CLOUD_TTS_SAFETY_CAP = 900000; // 100k buffer under 1,000,000 free Chirp 3: HD chars/month
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const CLOUD_TTS_URL = 'https://texttospeech.googleapis.com/v1/text:synthesize';
 
@@ -48,6 +50,63 @@ export function setCloudTtsKey(key) {
 
 export function getEffectiveCloudTtsKey() {
   return getCloudTtsKey() || getApiKey();
+}
+
+function currentMonthKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function getCloudTtsUsage() {
+  const month = currentMonthKey();
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_CLOUD_TTS_USAGE) || '{}');
+    if (raw.month !== month) {
+      return { month, chars: 0, capEnabled: raw.capEnabled !== false, cap: CLOUD_TTS_SAFETY_CAP };
+    }
+    return {
+      month,
+      chars: Math.max(0, Number(raw.chars) || 0),
+      capEnabled: raw.capEnabled !== false,
+      cap: CLOUD_TTS_SAFETY_CAP,
+    };
+  } catch (_) {
+    return { month, chars: 0, capEnabled: true, cap: CLOUD_TTS_SAFETY_CAP };
+  }
+}
+
+export function saveCloudTtsUsage(usage) {
+  try {
+    localStorage.setItem(
+      STORAGE_CLOUD_TTS_USAGE,
+      JSON.stringify({
+        month: usage.month || currentMonthKey(),
+        chars: Math.max(0, Math.round(Number(usage.chars) || 0)),
+        capEnabled: usage.capEnabled !== false,
+      })
+    );
+  } catch (_) {}
+}
+
+export function recordCloudTtsChars(charCount) {
+  const u = getCloudTtsUsage();
+  u.chars += Math.max(0, Math.round(Number(charCount) || 0));
+  saveCloudTtsUsage(u);
+  return u;
+}
+
+export function setCloudTtsCapEnabled(enabled) {
+  const u = getCloudTtsUsage();
+  u.capEnabled = Boolean(enabled);
+  saveCloudTtsUsage(u);
+  return u;
+}
+
+export function resetCloudTtsUsage() {
+  const u = getCloudTtsUsage();
+  u.chars = 0;
+  saveCloudTtsUsage(u);
+  return u;
 }
 
 function isBusyStatus(status, msg = '') {
@@ -291,6 +350,13 @@ export async function synthesizeCloudTts({
   const cleanText = String(text || '').trim();
   if (!cleanText) throw new Error('Texte vide.');
 
+  const usage = getCloudTtsUsage();
+  if (usage.capEnabled && usage.chars + cleanText.length > CLOUD_TTS_SAFETY_CAP) {
+    const capErr = new Error(`Plafond de sécurité mensuel atteint (${usage.chars.toLocaleString('fr-FR')} / ${CLOUD_TTS_SAFETY_CAP.toLocaleString('fr-FR')} car.).`);
+    capErr.isCapReached = true;
+    throw capErr;
+  }
+
   const ssmlGender = gender === 'MALE' ? 'MALE' : 'FEMALE';
   const start = performance.now();
 
@@ -354,6 +420,8 @@ export async function synthesizeCloudTts({
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+  recordCloudTtsChars(cleanText.length);
 
   return {
     bytes,
@@ -504,7 +572,9 @@ export async function runApiDiagnostics({ quality = 'fast', voiceEngine = 'cloud
         gender: 'MALE',
         speakingRate: 1.0,
       });
+      const uNow = getCloudTtsUsage();
       report.push(`✅ Cloud TTS OK — ${tts.model} (${tts.latencyMs} ms, MP3)`);
+      report.push(`   📊 Compteur mensuel : ${uNow.chars.toLocaleString('fr-FR')} / ${uNow.cap.toLocaleString('fr-FR')} car.`);
       if (audioManager) {
         await audioManager.playRawBytes(tts.bytes, tts.mimeType, { rate: 1.0 });
         report.push('🔊 Lecture audio confirmée !');

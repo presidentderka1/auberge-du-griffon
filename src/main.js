@@ -1,8 +1,8 @@
 // Entry Point: Save State v3, HUD, Smart Dialogue, Tactical Battles, Shops (Hélène & Mireille), Quest Board & Phaser 4.3
-import { getApiKey, setApiKey, getCloudTtsKey, setCloudTtsKey, runApiDiagnostics, generateDynamicQuest } from './api.js';
+import { getApiKey, setApiKey, getCloudTtsKey, setCloudTtsKey, getCloudTtsUsage, setCloudTtsCapEnabled, resetCloudTtsUsage, runApiDiagnostics, generateDynamicQuest } from './api.js';
 import { AudioManager } from './audio.js';
-import { createWorldScene, REGIONS, CAST } from './world.js';
-import { DialogueController } from './dialogue.js';
+import { createWorldScene, REGIONS, CAST, COLLECTIBLES } from './world.js';
+import { DialogueController, getRelationshipInfo } from './dialogue.js';
 import { createBattleScene, CombatController } from './combat.js';
 import { getActiveFlaggedWords } from './vocab.js';
 
@@ -111,11 +111,13 @@ function createDefaultSave() {
     region: 'auberge',
     player: { hp: 34, maxHp: 40, mp: 16, maxMp: 20, gold: 45, level: 1, xp: 0 },
     equipment: { weapon: null, armor: null, owned: [] },
-    linguistics: { xp: 0, pace: 'normal', flaggedVocab: {} },
+    linguistics: { xp: 0, pace: 'normal', flaggedVocab: {}, listenStreak: 0, bestListenStreak: 0 },
     settings: { voiceEngine: 'cloud', ttsQuality: 'fast', bgmVolume: 0.55, voiceVolume: 1.0 },
     inventory: { potion: 2, hiPotion: 0, ether: 1 },
+    relationships: {},
+    collectibles: { found: [], returned: [] },
     unlockedRegions: ['auberge', 'village', 'foret'],
-    story: { defeatedBosses: [], oathAwakened: false, completed: false, battlesWon: 0 },
+    story: { defeatedBosses: [], metNpcs: [], oathAwakened: false, completed: false, battlesWon: 0 },
     quests: [],
     dialogueLog: [],
   };
@@ -131,10 +133,16 @@ function hydrateSave(parsed) {
     linguistics: { ...def.linguistics, ...(parsed.linguistics || {}) },
     settings: { ...def.settings, ...(parsed.settings || {}) },
     inventory: { ...def.inventory, ...(parsed.inventory || {}) },
+    relationships: { ...(parsed.relationships || {}) },
+    collectibles: {
+      found: Array.isArray(parsed.collectibles?.found) ? parsed.collectibles.found : [],
+      returned: Array.isArray(parsed.collectibles?.returned) ? parsed.collectibles.returned : [],
+    },
     story: {
       ...def.story,
       ...(parsed.story || {}),
       defeatedBosses: Array.isArray(parsed.story?.defeatedBosses) ? parsed.story.defeatedBosses : [],
+      metNpcs: Array.isArray(parsed.story?.metNpcs) ? parsed.story.metNpcs : [],
     },
     unlockedRegions: Array.isArray(parsed.unlockedRegions) && parsed.unlockedRegions.length ? parsed.unlockedRegions : def.unlockedRegions,
     quests: Array.isArray(parsed.quests) ? parsed.quests : [],
@@ -192,6 +200,9 @@ const audio = new AudioManager();
 audio.voiceEngine = saveState.settings.voiceEngine || 'cloud';
 audio.ttsQuality = saveState.settings.ttsQuality;
 audio.setVolumes({ bgm: saveState.settings.bgmVolume, voice: saveState.settings.voiceVolume });
+audio.onCapReached = (usage) => {
+  showToast(`🛡️ Plafond Cloud TTS atteint (${usage.chars.toLocaleString('fr-FR')} car.) — bascule automatique vers voix appareil gratuite.`);
+};
 
 let phaserGame = null;
 let activeScene = null;
@@ -247,6 +258,80 @@ function performInnRest() {
   });
 }
 
+
+function renderCloudTtsMeter() {
+  const usage = getCloudTtsUsage();
+  const pct = Math.min(100, (usage.chars / usage.cap) * 100);
+  const txt = document.getElementById('cloud-tts-usage-text');
+  const fill = document.getElementById('cloud-tts-usage-fill');
+  const chk = document.getElementById('chk-cloud-cap');
+  if (txt) {
+    const stateIcon = usage.capEnabled && usage.chars >= usage.cap ? '🛑' : pct >= 75 ? '⚠️' : '☁️';
+    txt.textContent = `${stateIcon} Chirp 3: HD (${usage.month}) : ${usage.chars.toLocaleString('fr-FR')} / ${usage.cap.toLocaleString('fr-FR')} car. (${pct.toFixed(1)}%)`;
+  }
+  if (fill) {
+    fill.style.width = `${pct.toFixed(1)}%`;
+    fill.style.background = pct >= 90 ? '#ff6b7a' : pct >= 70 ? '#ffd86b' : 'linear-gradient(90deg, #43b5ff, #6bff9c)';
+  }
+  if (chk) chk.checked = usage.capEnabled;
+}
+
+function getHeldRelicsForNpc(npcId) {
+  const found = saveState.collectibles?.found || [];
+  const returned = saveState.collectibles?.returned || [];
+  return COLLECTIBLES.filter(
+    (c) => (c.ownerNpc === npcId || c.altOwnerNpc === npcId) && found.includes(c.id) && !returned.includes(c.id)
+  );
+}
+
+function getNpcMarker(npcId) {
+  if (getHeldRelicsForNpc(npcId).length > 0) {
+    return { symbol: '?', color: '#6bff9c' };
+  }
+  if (saveState.chapter === 4 && !saveState.story?.oathAwakened && (npcId === 'sybille' || npcId === 'gaspard')) {
+    return { symbol: '?', color: '#ffe46b' };
+  }
+  const hasQuestStep = (saveState.quests || []).some(
+    (q) => !q.completed && q.steps.some((s) => !s.done && s.npcId === npcId)
+  );
+  if (hasQuestStep) {
+    return { symbol: '!', color: '#ffe46b' };
+  }
+  if (saveState.chapter === 2 && npcId === 'thibault') return { symbol: '!', color: '#ffe46b' };
+  if (saveState.chapter === 3 && npcId === 'elara') return { symbol: '!', color: '#ffe46b' };
+  if (saveState.chapter === 5 && !saveState.story?.completed && npcId === 'malakor') return { symbol: '!', color: '#ff8c9a' };
+  const met = saveState.story?.metNpcs || [];
+  if (!met.includes(npcId) && npcId !== 'malakor') {
+    return { symbol: '✨', color: '#9de8ff' };
+  }
+  return null;
+}
+
+function renderRelicsInBag() {
+  const box = document.getElementById('bag-relics-list');
+  const title = document.getElementById('bag-relics-title');
+  if (!box) return;
+  const found = saveState.collectibles?.found || [];
+  const returned = saveState.collectibles?.returned || [];
+  if (title) title.textContent = `🏺 Reliques & Trésors (${found.length}/${COLLECTIBLES.length})`;
+  box.innerHTML = '';
+  for (const c of COLLECTIBLES) {
+    const isFound = found.includes(c.id);
+    const isReturned = returned.includes(c.id);
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.style.opacity = isFound ? '1' : '0.52';
+    const regName = REGIONS[c.regionId]?.name || c.regionId;
+    const status = isReturned
+      ? ' · ✅ Rendu'
+      : isFound
+      ? (c.ownerNpc ? ` · À rendre à ${CAST[c.ownerNpc]?.name || c.ownerNpc}` : ' · Trouvé')
+      : ` · Caché : ${regName}`;
+    row.innerHTML = `<div><strong>${isFound ? c.icon : '❓'} ${isFound ? c.name : 'Relique inconnue'}</strong><div class="item-desc">${isFound ? c.desc : 'Explorez les recoins de cette région !'}${status}</div></div>`;
+    box.appendChild(row);
+  }
+}
+
 // ============================================================
 // Working Shops Modal (Hélène's Apothecary & Mireille's Forge)
 // ============================================================
@@ -264,8 +349,12 @@ function openShopModal(shopType) {
 function renderShopModal() {
   const shop = SHOP_CATALOG[activeShopType];
   if (!shop) return;
+  const shopNpcId = activeShopType === 'potions' ? 'helene' : activeShopType === 'forge' ? 'mireille' : null;
+  const rel = getRelationshipInfo(shopNpcId ? (saveState.relationships?.[shopNpcId] || 0) : 0);
+  const discPct = Math.round(rel.discount * 100);
+  const discTag = discPct > 0 ? ` · ${rel.hearts} Remise amitié -${discPct}%` : '';
   document.getElementById('shop-title').textContent = shop.title;
-  document.getElementById('shop-gold-line').textContent = `${shop.subtitle} · Votre bourse : 🪙 ${saveState.player.gold} or`;
+  document.getElementById('shop-gold-line').textContent = `${shop.subtitle} · Bourse : 🪙 ${saveState.player.gold} or${discTag}`;
 
   const list = document.getElementById('shop-list');
   list.innerHTML = '';
@@ -299,12 +388,13 @@ function renderShopModal() {
         showToast(`${item.name} équipé !`);
       });
     } else {
+      const finalPrice = Math.max(1, Math.round(item.price * (1 - rel.discount)));
       btn.className = 'snes-btn snes-btn-primary';
-      btn.disabled = saveState.player.gold < item.price;
-      btn.textContent = `🪙 ${item.price}`;
+      btn.disabled = saveState.player.gold < finalPrice;
+      btn.textContent = finalPrice < item.price ? `🪙 ${finalPrice} (au lieu de ${item.price})` : `🪙 ${finalPrice}`;
       btn.addEventListener('click', () => {
-        if (saveState.player.gold < item.price) return showToast("Pas assez d'or !");
-        saveState.player.gold -= item.price;
+        if (saveState.player.gold < finalPrice) return showToast("Pas assez d'or !");
+        saveState.player.gold -= finalPrice;
         if (item.kind === 'item') {
           saveState.inventory[item.id] = (saveState.inventory[item.id] || 0) + 1;
         } else {
@@ -456,6 +546,8 @@ function openVictoryChronicle(firstWin) {
     <div class="item-row"><span>🗣️ XP Linguistique</span><strong>${saveState.linguistics.xp} / 1000</strong></div>
     <div class="item-row"><span>🌟 Mots &amp; expressions maîtrisés</span><strong>${masteredCount} (${vocab.length} suivis)</strong></div>
     <div class="item-row"><span>⚔️ Combats remportés</span><strong>${saveState.story.battlesWon || 1}</strong></div>
+    <div class="item-row"><span>🔥 Meilleure série d'écoute</span><strong>×${saveState.linguistics.bestListenStreak || 0}</strong></div>
+    <div class="item-row"><span>🏺 Reliques trouvées</span><strong>${(saveState.collectibles?.found || []).length} / ${COLLECTIBLES.length}</strong></div>
   `;
   document.getElementById('epilogue-subtitle').textContent = firstWin
     ? "La brume se dissipe enfin sur le village et le Serment Silencieux est accompli !"
@@ -479,6 +571,21 @@ const dialogue = new DialogueController({
   getStoryContext,
   onAwakenOath: awakenGriffonOath,
   onChallengeMalakor: () => activeScene?.startMalakorBossFight?.(),
+  getHeldRelicsForNpc,
+  onTurnInRelic: (relic) => {
+    if (!saveState.collectibles.returned.includes(relic.id)) {
+      saveState.collectibles.returned.push(relic.id);
+    }
+    const g = relic.turnInGold || 30;
+    const x = relic.turnInXp || 30;
+    saveState.player.gold += g;
+    saveState.linguistics.xp = Math.min(1000, (saveState.linguistics.xp || 0) + x);
+    persistSaveState();
+    updateHud();
+    return { summary: `🎁 Récompense : +${g} or · +${x} XP Ling.` };
+  },
+  onRelationshipChanged: () => activeScene?.refreshNpcMarkers?.(),
+  onMarkersDirty: () => activeScene?.refreshNpcMarkers?.(),
 });
 
 const combat = new CombatController({
@@ -577,6 +684,7 @@ document.getElementById('btn-new-quest').addEventListener('click', async () => {
     persistSaveState();
     audio.playSfx('chime');
     renderQuestList();
+    activeScene?.refreshNpcMarkers?.();
     showToast(`📋 Nouvelle quête : ${quest.title}`);
   } catch (err) {
     showErrorBanner(err.message);
@@ -622,6 +730,20 @@ const bridge = {
       el.textContent = `🔊 Voix ${done}/${total} prêtes`;
     });
   },
+  getNpcMarker,
+  onCollectibleFound(meta) {
+    if (!saveState.collectibles) saveState.collectibles = { found: [], returned: [] };
+    if (saveState.collectibles.found.includes(meta.id)) return;
+    saveState.collectibles.found.push(meta.id);
+    if (meta.rewardGold) saveState.player.gold += meta.rewardGold;
+    if (meta.rewardXp) saveState.linguistics.xp = Math.min(1000, (saveState.linguistics.xp || 0) + meta.rewardXp);
+    if (meta.healHp) saveState.player.hp = Math.min(saveState.player.maxHp, saveState.player.hp + meta.healHp);
+    persistSaveState();
+    updateHud();
+    audio.playSfx('relic');
+    const extra = meta.ownerNpc ? ` · À rendre à ${CAST[meta.ownerNpc]?.name || meta.ownerNpc} !` : '';
+    showToast(`${meta.icon} Trouvé : ${meta.name} (+${meta.rewardGold || 0} or)${extra}`);
+  },
   updateActionHint(label) {
     const btn = document.getElementById('btn-action');
     const hint = document.getElementById('action-hint');
@@ -646,7 +768,7 @@ document.getElementById('btn-action').addEventListener('click', () => activeScen
 document.getElementById('btn-log').addEventListener('click', () => { clearDpad(); audio.playSfx('blip'); dialogue.openLogModal(); });
 
 const bagModal = document.getElementById('bag-modal');
-document.getElementById('btn-bag').addEventListener('click', () => { clearDpad(); audio.playSfx('blip'); updateHud(); bagModal.classList.remove('hidden'); });
+document.getElementById('btn-bag').addEventListener('click', () => { clearDpad(); audio.playSfx('blip'); updateHud(); renderRelicsInBag(); bagModal.classList.remove('hidden'); });
 document.getElementById('btn-close-bag').addEventListener('click', () => bagModal.classList.add('hidden'));
 
 function drinkOverworldHeal(key, hpAmt, mpAmt) {
@@ -709,6 +831,7 @@ document.getElementById('btn-settings').addEventListener('click', () => {
   document.getElementById('select-pace').value = saveState.linguistics.pace;
   document.getElementById('vol-bgm').value = saveState.settings.bgmVolume;
   document.getElementById('vol-voice').value = saveState.settings.voiceVolume;
+  renderCloudTtsMeter();
   settingsModal.classList.remove('hidden');
 });
 document.getElementById('btn-close-settings').addEventListener('click', () => settingsModal.classList.add('hidden'));
@@ -733,6 +856,7 @@ document.getElementById('btn-test-api').addEventListener('click', async () => {
     voiceEngine: saveState.settings.voiceEngine || 'cloud',
     audioManager: audio,
   });
+  renderCloudTtsMeter();
 });
 document.getElementById('select-voice-engine').addEventListener('change', (e) => {
   saveState.settings.voiceEngine = e.target.value;
@@ -749,6 +873,18 @@ document.getElementById('select-pace').addEventListener('change', (e) => {
 });
 document.getElementById('vol-bgm').addEventListener('input', (e) => {
   const v = parseFloat(e.target.value); saveState.settings.bgmVolume = v; audio.setVolumes({ bgm: v }); persistSaveState();
+});
+document.getElementById('chk-cloud-cap').addEventListener('change', (e) => {
+  setCloudTtsCapEnabled(e.target.checked);
+  audio.capToastShown = false;
+  renderCloudTtsMeter();
+});
+document.getElementById('btn-reset-cloud-usage').addEventListener('click', () => {
+  if (!window.confirm('Remettre le compteur mensuel local Chirp 3: HD à 0 ? (Ne réinitialise pas le compteur chez Google Cloud.)')) return;
+  resetCloudTtsUsage();
+  audio.capToastShown = false;
+  renderCloudTtsMeter();
+  showToast('↺ Compteur local remis à 0.');
 });
 document.getElementById('vol-voice').addEventListener('input', (e) => {
   const v = parseFloat(e.target.value); saveState.settings.voiceVolume = v; audio.setVolumes({ voice: v }); persistSaveState();

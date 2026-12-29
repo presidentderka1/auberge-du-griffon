@@ -39,6 +39,90 @@ export const REGIONS = {
   },
 };
 
+
+export const COLLECTIBLES = [
+  {
+    id: 'feve_auberge',
+    regionId: 'auberge',
+    icon: '👑',
+    name: 'Fève dorée',
+    desc: "Une petite fève brillante cachée près d'une table de l'auberge.",
+    prefTile: { x: 16.5, y: 11.5 },
+    rewardGold: 15,
+    rewardXp: 20,
+    ownerNpc: null,
+  },
+  {
+    id: 'canne_meme',
+    regionId: 'village',
+    icon: '🦯',
+    name: 'Canne de Mémé',
+    desc: "La petite canne rouge-brun que Mémé a perdue sur la Place du Village !",
+    prefTile: { x: 24.5, y: 14.5 },
+    rewardGold: 10,
+    rewardXp: 15,
+    ownerNpc: 'meme',
+    turnInLabel: '🦯 Rendre la canne à Mémé (+45 or · +50 XP)',
+    turnInGold: 45,
+    turnInXp: 50,
+    turnInMsg: "Oh mon trésor, ma canne ! Mille mercis ! Tiens, voilà pour ton voyage et prends une part de galette !",
+  },
+  {
+    id: 'part_galette',
+    regionId: 'foret',
+    icon: '🥧',
+    name: 'Part de Galette',
+    desc: "Une part de galette des Rois encore tiède, posée sur une souche moussue (+20 PV).",
+    prefTile: { x: 10.5, y: 16.5 },
+    rewardGold: 12,
+    rewardXp: 20,
+    healHp: 20,
+    ownerNpc: null,
+  },
+  {
+    id: 'coquillage_port',
+    regionId: 'port',
+    icon: '🐚',
+    name: 'Coquillage Chantant',
+    desc: "Un coquillage nacré qui murmure le bruit des vagues près de la jetée.",
+    prefTile: { x: 27.5, y: 12.5 },
+    rewardGold: 15,
+    rewardXp: 20,
+    ownerNpc: 'thibault',
+    turnInLabel: '🐚 Offrir le Coquillage à Thibault (+30 or · +30 XP)',
+    turnInGold: 30,
+    turnInXp: 30,
+    turnInMsg: "Ahoy ! Un Coquillage Chantant ! Mon grand-père disait qu'il porte chance en mer. Merci matelot !",
+  },
+  {
+    id: 'sceau_ruines',
+    regionId: 'ruines',
+    icon: '📜',
+    name: 'Fragment du Serment',
+    desc: "Un parchemin ancien gravé du blason du Griffon, caché dans l'ombre des ruines.",
+    prefTile: { x: 4.5, y: 6.5 },
+    rewardGold: 20,
+    rewardXp: 25,
+    ownerNpc: 'sybille',
+    altOwnerNpc: 'elara',
+    turnInLabel: '📜 Montrer le Fragment du Serment (+40 or · +40 XP)',
+    turnInGold: 40,
+    turnInXp: 40,
+    turnInMsg: "Incroyable ! Ce Fragment du Serment éclaire des siècles d'histoire oubliée. Merci infiniment !",
+  },
+  {
+    id: 'cristal_cime',
+    regionId: 'cime',
+    icon: '💎',
+    name: 'Éclat de Griffon',
+    desc: "Un cristal pur scintillant sous la neige de La Cime du Griffon.",
+    prefTile: { x: 6.5, y: 11.5 },
+    rewardGold: 60,
+    rewardXp: 50,
+    ownerNpc: null,
+  },
+];
+
 export const CAST = {
   gaspard: {
     id: 'gaspard', name: 'Gaspard', role: 'Aubergiste', sprite: 'gaspard', voice: 'Charon', canRest: true, interactRange: 48,
@@ -113,7 +197,14 @@ export function createWorldScene(bridge) {
       this.enemies = [];
       this.portals = [];
       this.interactables = [];
+      this.collectibles = [];
       this.nearestTarget = null;
+      this.walkGrid = [];
+      this.mapW = 0;
+      this.mapH = 0;
+      this.pathWaypoints = [];
+      this.pathDots = [];
+      this.repathTried = false;
     }
 
     init(data = {}) {
@@ -123,6 +214,9 @@ export function createWorldScene(bridge) {
       this.isTransitioning = false;
       this.tapTarget = null;
       this.pendingInteractTarget = null;
+      this.pathWaypoints = [];
+      this.pathDots = [];
+      this.repathTried = false;
       this.stuckMs = 0;
     }
 
@@ -223,6 +317,18 @@ export function createWorldScene(bridge) {
       colLayer.setCollisionByExclusion([-1, 0]);
 
       this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+      this.colLayer = colLayer;
+      this.mapW = map.width;
+      this.mapH = map.height;
+      this.walkGrid = [];
+      for (let ty = 0; ty < map.height; ty++) {
+        const row = [];
+        for (let tx = 0; tx < map.width; tx++) {
+          const tile = colLayer.getTileAt(tx, ty);
+          row.push(!(tile && tile.index > 0));
+        }
+        this.walkGrid.push(row);
+      }
 
       const sp = this.spawnOverride || region.defaultSpawn;
       this.facing = sp.facing || 'down';
@@ -233,13 +339,18 @@ export function createWorldScene(bridge) {
       this.player.body.setOffset(26, 34);
       this.physics.add.collider(this.player, colLayer);
 
+      const htx = Math.floor(this.player.x / 16);
+      const hty = Math.floor((this.player.y + 7) / 16);
+      if (this.walkGrid[hty] && this.walkGrid[hty][htx] !== undefined) this.walkGrid[hty][htx] = true;
       this.lastPos = { x: this.player.x, y: this.player.y };
-      this.tapMarker = this.add.circle(0, 0, 6, 0xf2c96b, 0.5).setDepth(5).setVisible(false);
+      this.tapMarker = this.add.circle(0, 0, 6, 0xf2c96b, 0.55).setDepth(5).setVisible(false);
+      this.pathDots = [];
 
       this.npcs = [];
       this.enemies = [];
       this.portals = [];
       this.interactables = [];
+      this.collectibles = [];
 
       const triggerLayer = map.getObjectLayer('triggers');
       let enemyIdx = 0;
@@ -291,7 +402,24 @@ export function createWorldScene(bridge) {
             backgroundColor: 'rgba(12,16,38,0.78)', padding: { x: 3, y: 1 },
           }).setOrigin(0.5).setDepth(25);
 
-          this.npcs.push({ id: npcId, info, sprite, label, x: cx, y: cy });
+          const ntx = Math.floor(cx / 16);
+          const nty = Math.floor(cy / 16);
+          if (this.walkGrid[nty] && this.walkGrid[nty][ntx] !== undefined) {
+            this.walkGrid[nty][ntx] = false;
+          }
+          const marker = this.add.text(cx, cy - (info.isBossNpc ? 39 : 30), '', {
+            fontFamily: 'Trebuchet MS, sans-serif', fontSize: '10px', fontStyle: 'bold',
+            color: '#ffe46b', stroke: '#080b18', strokeThickness: 3,
+          }).setOrigin(0.5).setDepth(26).setVisible(false);
+          this.tweens.add({
+            targets: marker,
+            y: marker.y - 3.5,
+            duration: 720,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+          this.npcs.push({ id: npcId, info, sprite, label, marker, x: cx, y: cy });
         } else if (obj.type === 'interactable') {
           const interactId = getProp(obj, 'interactId');
           const info = CAST[interactId];
@@ -336,6 +464,8 @@ export function createWorldScene(bridge) {
       }
 
       this.spawnAtmosphere(map);
+      this.spawnRegionCollectibles();
+      this.refreshNpcMarkers();
 
       this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
       this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
@@ -353,7 +483,7 @@ export function createWorldScene(bridge) {
       this.input.keyboard.on('keydown-E', () => this.tryInteract());
       this.input.keyboard.on('keydown-SPACE', () => this.tryInteract());
 
-      // Tap-to-Walk + Auto-Interact + Walk-Over Prefetch + Tap-to-Battle!
+      // Tap-to-Walk with A* Pathfinding + Auto-Interact + Walk-Over Prefetch + Collectibles + Tap-to-Battle!
       this.input.on('pointerdown', (pointer) => {
         if (this.isTransitioning) return;
         if (bridge.isModalOpen()) {
@@ -362,8 +492,9 @@ export function createWorldScene(bridge) {
         const wx = pointer.worldX;
         const wy = pointer.worldY;
         this.stuckMs = 0;
+        this.repathTried = false;
 
-        // 1. Tap on an Enemy -> walk over and engage immediately (works from Level 1!)
+        // 1. Tap on an Enemy -> pathfind to enemy & engage
         for (const en of this.enemies) {
           if (window.Phaser.Math.Distance.Between(wx, wy, en.sprite.x, en.sprite.y) < 26) {
             if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, en.sprite.x, en.sprite.y) <= 36) {
@@ -371,13 +502,12 @@ export function createWorldScene(bridge) {
               return;
             }
             this.pendingInteractTarget = { isEnemy: true, enemy: en, x: en.sprite.x, y: en.sprite.y, info: { name: en.name, interactRange: 34 } };
-            this.tapTarget = { x: en.sprite.x, y: en.sprite.y };
-            this.tapMarker.setPosition(en.sprite.x, en.sprite.y).setFillStyle(0xff6b7a, 0.65).setVisible(true);
+            this.setPathToWorld(en.sprite.x, en.sprite.y, 0xff6b7a);
             return;
           }
         }
 
-        // 2. Tap on an NPC or Quest Board -> fire walk-over prefetch IMMEDIATELY and auto-talk on arrival!
+        // 2. Tap on an NPC or Quest Board -> prefetch immediately & A*-route to closest reachable open tile!
         const allTargets = [...this.npcs, ...this.interactables];
         for (const t of allTargets) {
           const tx = t.sprite ? t.sprite.x : t.x;
@@ -392,16 +522,23 @@ export function createWorldScene(bridge) {
               return;
             }
             this.pendingInteractTarget = t;
-            this.tapTarget = { x: tx, y: ty + (t.id === 'gaspard' ? 30 : 12) };
-            this.tapMarker.setPosition(tx, ty).setFillStyle(0x7bff9e, 0.55).setVisible(true);
+            this.setPathToTarget(tx, ty, reach, 0x7bff9e);
             return;
           }
         }
 
-        // 3. Regular tap-to-walk
+        // 3. Tap on a sparkling Collectible -> route straight to it
+        for (const col of this.collectibles) {
+          if (window.Phaser.Math.Distance.Between(wx, wy, col.x, col.y) < 22) {
+            this.pendingInteractTarget = null;
+            this.setPathToWorld(col.x, col.y, 0xffe46b);
+            return;
+          }
+        }
+
+        // 4. Regular tap-to-walk around obstacles using A*
         this.pendingInteractTarget = null;
-        this.tapTarget = { x: wx, y: wy };
-        this.tapMarker.setPosition(wx, wy).setFillStyle(0xf2c96b, 0.5).setVisible(true);
+        this.setPathToWorld(wx, wy, 0xf2c96b);
       });
 
       bridge.setActiveScene(this);
@@ -529,7 +666,7 @@ export function createWorldScene(bridge) {
 
     playInnRestFade(onMidpoint) {
       this.isTransitioning = true;
-      this.tapTarget = null;
+      this.clearPath();
       this.pendingInteractTarget = null;
       this.player.setVelocity(0, 0);
       this.cameras.main.fadeOut(450, 6, 8, 22);
@@ -551,7 +688,7 @@ export function createWorldScene(bridge) {
         return;
       }
       this.isTransitioning = true;
-      this.tapTarget = null;
+      this.clearPath();
       this.pendingInteractTarget = null;
       this.player.setVelocity(0, 0);
       bridge.clearDpad();
@@ -565,9 +702,8 @@ export function createWorldScene(bridge) {
     engageEnemy(enemy) {
       if (this.isTransitioning) return;
       this.isTransitioning = true;
-      this.tapTarget = null;
+      this.clearPath();
       this.pendingInteractTarget = null;
-      this.tapMarker.setVisible(false);
       this.player.setVelocity(0, 0);
       bridge.clearDpad();
       bridge.audio.playSfx('slash');
@@ -583,9 +719,8 @@ export function createWorldScene(bridge) {
     }
 
     interactWith(target) {
-      this.tapTarget = null;
+      this.clearPath();
       this.pendingInteractTarget = null;
-      this.tapMarker.setVisible(false);
       this.player.setVelocity(0, 0);
       this.player.anims.stop();
 
@@ -619,6 +754,217 @@ export function createWorldScene(bridge) {
       if (this.nearestTarget) this.interactWith(this.nearestTarget);
     }
 
+    getHeroTile() {
+      const tx = Math.max(0, Math.min(this.mapW - 1, Math.floor(this.player.x / 16)));
+      const ty = Math.max(0, Math.min(this.mapH - 1, Math.floor((this.player.y + 7) / 16)));
+      return { x: tx, y: ty };
+    }
+
+    isWalkableTile(tx, ty) {
+      if (tx < 0 || ty < 0 || tx >= this.mapW || ty >= this.mapH) return false;
+      return Boolean(this.walkGrid[ty]?.[tx]);
+    }
+
+    findNearestWalkable(tx, ty, maxRadius = 7) {
+      tx = Math.max(0, Math.min(this.mapW - 1, tx));
+      ty = Math.max(0, Math.min(this.mapH - 1, ty));
+      if (this.isWalkableTile(tx, ty)) return { x: tx, y: ty };
+      const q = [{ x: tx, y: ty, d: 0 }];
+      const seen = new Set([`${tx},${ty}`]);
+      const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+      while (q.length) {
+        const cur = q.shift();
+        if (cur.d >= maxRadius) continue;
+        for (const [dx, dy] of dirs) {
+          const nx = cur.x + dx;
+          const ny = cur.y + dy;
+          const key = `${nx},${ny}`;
+          if (seen.has(key) || nx < 0 || ny < 0 || nx >= this.mapW || ny >= this.mapH) continue;
+          seen.add(key);
+          if (this.isWalkableTile(nx, ny)) return { x: nx, y: ny };
+          q.push({ x: nx, y: ny, d: cur.d + 1 });
+        }
+      }
+      return this.getHeroTile();
+    }
+
+    computeAStar(start, goal) {
+      if (!this.mapW || !this.mapH) return [];
+      const sx = start.x, sy = start.y;
+      const gx = goal.x, gy = goal.y;
+      if (sx === gx && sy === gy) return [{ x: gx, y: gy }];
+
+      const key = (x, y) => `${x},${y}`;
+      const h = (x, y) => Math.abs(x - gx) + Math.abs(y - gy);
+      const open = [{ x: sx, y: sy, g: 0, f: h(sx, sy) }];
+      const cameFrom = new Map();
+      const gScore = new Map([[key(sx, sy), 0]]);
+      const closed = new Set();
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+      let bestNode = open[0];
+      let bestH = h(sx, sy);
+
+      while (open.length) {
+        open.sort((a, b) => a.f - b.f);
+        const cur = open.shift();
+        const ck = key(cur.x, cur.y);
+        if (closed.has(ck)) continue;
+        closed.add(ck);
+
+        const ch = h(cur.x, cur.y);
+        if (ch < bestH) { bestH = ch; bestNode = cur; }
+
+        if (cur.x === gx && cur.y === gy) {
+          bestNode = cur;
+          break;
+        }
+
+        for (const [dx, dy] of dirs) {
+          const nx = cur.x + dx;
+          const ny = cur.y + dy;
+          if (!this.isWalkableTile(nx, ny) && !(nx === gx && ny === gy)) continue;
+          const nk = key(nx, ny);
+          if (closed.has(nk)) continue;
+          const ng = cur.g + 1;
+          if (ng < (gScore.get(nk) ?? Infinity)) {
+            cameFrom.set(nk, cur);
+            gScore.set(nk, ng);
+            open.push({ x: nx, y: ny, g: ng, f: ng + h(nx, ny) });
+          }
+        }
+      }
+
+      const path = [];
+      let n = bestNode;
+      while (n && !(n.x === sx && n.y === sy)) {
+        path.push({ x: n.x, y: n.y });
+        n = cameFrom.get(key(n.x, n.y));
+      }
+      path.reverse();
+      return path;
+    }
+
+    clearPath() {
+      this.pathWaypoints = [];
+      this.tapTarget = null;
+      this.tapMarker?.setVisible(false);
+      if (Array.isArray(this.pathDots)) {
+        for (const dot of this.pathDots) {
+          try { dot.destroy(); } catch (_) {}
+        }
+      }
+      this.pathDots = [];
+    }
+
+    applyPath(tilePath, color = 0xf2c96b, exactGoal = null) {
+      if (Array.isArray(this.pathDots)) {
+        for (const dot of this.pathDots) { try { dot.destroy(); } catch (_) {} }
+      }
+      this.pathDots = [];
+
+      this.pathWaypoints = tilePath.map((t) => ({
+        x: t.x * 16 + 8,
+        y: t.y * 16 + 8 - 7, // Align hero collision box center directly on tile center!
+      }));
+
+      if (exactGoal && tilePath.length <= 1 && this.isWalkableTile(Math.floor(exactGoal.x / 16), Math.floor(exactGoal.y / 16))) {
+        this.pathWaypoints = [{ x: exactGoal.x, y: exactGoal.y - 7 }];
+      }
+
+      if (this.pathWaypoints.length) {
+        const last = this.pathWaypoints[this.pathWaypoints.length - 1];
+        this.tapTarget = last;
+        this.tapMarker.setPosition(last.x, last.y + 7).setFillStyle(color, 0.58).setVisible(true);
+        const step = Math.max(1, Math.ceil(this.pathWaypoints.length / 10));
+        for (let i = 0; i < this.pathWaypoints.length - 1; i += step) {
+          const wp = this.pathWaypoints[i];
+          const dot = this.add.circle(wp.x, wp.y + 7, 2.1, color, 0.48).setDepth(4);
+          this.pathDots.push(dot);
+        }
+      } else {
+        this.tapTarget = null;
+        this.tapMarker.setVisible(false);
+      }
+    }
+
+    setPathToWorld(wx, wy, color = 0xf2c96b) {
+      const start = this.getHeroTile();
+      const rawGoal = { x: Math.floor(wx / 16), y: Math.floor(wy / 16) };
+      const goal = this.findNearestWalkable(rawGoal.x, rawGoal.y, 7);
+      const path = this.computeAStar(start, goal);
+      const keepExact = goal.x === rawGoal.x && goal.y === rawGoal.y && path.length <= 1;
+      this.applyPath(path, color, keepExact ? { x: wx, y: wy } : null);
+    }
+
+    setPathToTarget(tx, ty, reach, color = 0x7bff9e) {
+      const start = this.getHeroTile();
+      const goalTile = { x: Math.floor(tx / 16), y: Math.floor(ty / 16) };
+      const radius = Math.max(2, Math.ceil(reach / 16) + 1);
+      let bestPath = null;
+
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          const cx = goalTile.x + dx;
+          const cy = goalTile.y + dy;
+          if (!this.isWalkableTile(cx, cy)) continue;
+          const wx = cx * 16 + 8;
+          const wy = cy * 16 + 8;
+          if (window.Phaser.Math.Distance.Between(wx, wy, tx, ty) > reach + 4) continue;
+          const p = this.computeAStar(start, { x: cx, y: cy });
+          if (p.length && (!bestPath || p.length < bestPath.length)) {
+            bestPath = p;
+          }
+        }
+      }
+
+      if (bestPath) {
+        this.applyPath(bestPath, color, null);
+      } else {
+        const nearest = this.findNearestWalkable(goalTile.x, goalTile.y, 8);
+        this.applyPath(this.computeAStar(start, nearest), color, null);
+      }
+    }
+
+    spawnRegionCollectibles() {
+      const foundList = bridge.saveState.collectibles?.found || [];
+      for (const meta of COLLECTIBLES) {
+        if (meta.regionId !== this.regionId) continue;
+        if (foundList.includes(meta.id)) continue;
+
+        const open = this.findNearestWalkable(
+          Math.floor(meta.prefTile.x),
+          Math.floor(meta.prefTile.y),
+          9
+        );
+        const cx = open.x * 16 + 8;
+        const cy = open.y * 16 + 8;
+
+        const aura = this.add.circle(cx, cy, 8, 0xffe46b, 0.34).setDepth(7);
+        this.tweens.add({ targets: aura, scale: 1.55, alpha: 0.08, duration: 950, repeat: -1 });
+
+        const icon = this.add.text(cx, cy, meta.icon, { fontSize: '12px' }).setOrigin(0.5).setDepth(8);
+        this.tweens.add({ targets: icon, y: cy - 3.5, duration: 850, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+
+        const label = this.add.text(cx, cy - 13, '✨', { fontSize: '7px' }).setOrigin(0.5).setDepth(24);
+        this.collectibles.push({ id: meta.id, meta, x: cx, y: cy, aura, icon, label });
+      }
+    }
+
+    refreshNpcMarkers() {
+      for (const npc of this.npcs) {
+        if (!npc.marker) continue;
+        const info = bridge.getNpcMarker ? bridge.getNpcMarker(npc.id) : null;
+        if (!info) {
+          npc.marker.setVisible(false);
+        } else {
+          npc.marker.setText(info.symbol);
+          npc.marker.setColor(info.color || '#ffe46b');
+          npc.marker.setVisible(true);
+        }
+      }
+    }
+
     update(_, delta) {
       if (this.isTransitioning || bridge.isModalOpen()) {
         this.player.setVelocity(0, 0);
@@ -649,37 +995,55 @@ export function createWorldScene(bridge) {
       if (this.cursors.down.isDown || this.wasd.S.isDown || dpad.down) vy += 1;
 
       if (vx !== 0 || vy !== 0) {
-        this.tapTarget = null;
+        this.clearPath();
         this.pendingInteractTarget = null;
-        this.tapMarker.setVisible(false);
         this.stuckMs = 0;
-      } else if (this.tapTarget) {
+        this.repathTried = false;
+      } else if (this.pathWaypoints.length) {
         const moved = Math.hypot(this.player.x - this.lastPos.x, this.player.y - this.lastPos.y);
-        this.stuckMs = moved < 0.35 ? this.stuckMs + delta : 0;
+        this.stuckMs = moved < 0.25 ? this.stuckMs + delta : 0;
 
-        if (this.stuckMs > 220) {
-          const pending = this.pendingInteractTarget;
-          this.tapTarget = null;
-          this.pendingInteractTarget = null;
-          this.tapMarker.setVisible(false);
+        if (this.stuckMs > 300) {
           this.stuckMs = 0;
-          if (pending) {
-            const tx = pending.isEnemy ? pending.enemy.sprite.x : pending.sprite ? pending.sprite.x : pending.x;
-            const ty = pending.isEnemy ? pending.enemy.sprite.y : pending.sprite ? pending.sprite.y : pending.y;
-            if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, tx, ty) <= 62) {
-              this.interactWith(pending);
-              return;
+          if (!this.repathTried) {
+            this.repathTried = true;
+            const goal = this.pathWaypoints[this.pathWaypoints.length - 1];
+            const start = this.getHeroTile();
+            const gTile = this.findNearestWalkable(Math.floor(goal.x / 16), Math.floor((goal.y + 7) / 16), 6);
+            this.applyPath(this.computeAStar(start, gTile), 0xf2c96b, null);
+          } else {
+            const pending = this.pendingInteractTarget;
+            this.clearPath();
+            this.pendingInteractTarget = null;
+            this.repathTried = false;
+            if (pending) {
+              const tx = pending.isEnemy ? pending.enemy.sprite.x : pending.sprite ? pending.sprite.x : pending.x;
+              const ty = pending.isEnemy ? pending.enemy.sprite.y : pending.sprite ? pending.sprite.y : pending.y;
+              if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, tx, ty) <= 64) {
+                this.interactWith(pending);
+                return;
+              }
             }
           }
         } else {
-          const dx = this.tapTarget.x - this.player.x;
-          const dy = this.tapTarget.y - this.player.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 6) {
+          let wp = this.pathWaypoints[0];
+          let dx = wp.x - this.player.x;
+          let dy = wp.y - this.player.y;
+          let dist = Math.hypot(dx, dy);
+
+          while (dist < 4 && this.pathWaypoints.length > 1) {
+            this.pathWaypoints.shift();
+            wp = this.pathWaypoints[0];
+            dx = wp.x - this.player.x;
+            dy = wp.y - this.player.y;
+            dist = Math.hypot(dx, dy);
+          }
+
+          if (dist < 5 && this.pathWaypoints.length <= 1) {
             const pending = this.pendingInteractTarget;
-            this.tapTarget = null;
+            this.clearPath();
             this.pendingInteractTarget = null;
-            this.tapMarker.setVisible(false);
+            this.repathTried = false;
             if (pending) {
               this.interactWith(pending);
               return;
@@ -703,6 +1067,20 @@ export function createWorldScene(bridge) {
         this.player.setVelocity(0, 0);
         this.player.anims.stop();
         this.player.setFrame(this.getIdleFrame(this.facing));
+      }
+
+      // Sparkling Collectible pickup (walking over or tapping!)
+      for (let i = this.collectibles.length - 1; i >= 0; i--) {
+        const col = this.collectibles[i];
+        if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y + 5, col.x, col.y) < 17) {
+          col.aura.destroy();
+          col.icon.destroy();
+          col.label.destroy();
+          this.collectibles.splice(i, 1);
+          bridge.onCollectibleFound?.(col.meta);
+          this.showFloatingText(`${col.meta.icon} ${col.meta.name} !`, '#ffe46b');
+          this.refreshNpcMarkers();
+        }
       }
 
       // Walk-into-Slime encounter trigger (after brief post-battle grace period)

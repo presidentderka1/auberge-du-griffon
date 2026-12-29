@@ -1,5 +1,5 @@
 // Single-Channel Voice/TTS Manager, Distinct Voices, Rate-Safe Preloader, BGM Ducking & 16-bit Battle SFX
-import { synthesizeGeminiTts, synthesizeCloudTts, getApiKey, getEffectiveCloudTtsKey } from './api.js';
+import { synthesizeGeminiTts, synthesizeCloudTts, getApiKey, getEffectiveCloudTtsKey, getCloudTtsUsage } from './api.js';
 
 const DB_NAME = 'AubergeVoiceCache';
 const STORE_NAME = 'clips';
@@ -84,6 +84,8 @@ export class AudioManager {
     this.ttsQuality = 'fast';
     this.voiceEngine = 'cloud'; // 'cloud' | 'gemini-fast' | 'device'
     this.cloudTtsCooldownUntil = 0;
+    this.onCapReached = null;
+    this.capToastShown = false;
 
     this.playSessionId = 0;
     this.preloadGeneration = 0;
@@ -222,6 +224,18 @@ export class AudioManager {
       g.gain.setValueAtTime(0.5, now);
       g.gain.exponentialRampToValueAtTime(0.01, now + 0.56);
       osc.start(now); osc.stop(now + 0.58);
+    } else if (type === 'relic') {
+      osc.type = 'triangle';
+      [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.07));
+      g.gain.setValueAtTime(0.46, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.56);
+      osc.start(now); osc.stop(now + 0.58);
+    } else if (type === 'streak') {
+      osc.type = 'sine';
+      [659.25, 880, 1318.5].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.06));
+      g.gain.setValueAtTime(0.4, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.34);
+      osc.start(now); osc.stop(now + 0.36);
     } else if (type === 'fanfare') {
       osc.type = 'triangle';
       [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.12));
@@ -278,6 +292,14 @@ export class AudioManager {
       if (!getEffectiveCloudTtsKey() || Date.now() < this.cloudTtsCooldownUntil) {
         throw new Error('Cloud TTS en pause');
       }
+      const usage = getCloudTtsUsage();
+      if (usage.capEnabled && usage.chars >= usage.cap) {
+        if (!this.capToastShown) {
+          this.capToastShown = true;
+          this.onCapReached?.(usage);
+        }
+        throw new Error('Plafond mensuel Cloud TTS atteint');
+      }
       const cacheKey = `chirp3g::${profile.gender}::${profile.cloud}::${text}`;
       const cached = await getCachedClip(cacheKey);
       if (cached?.bytes) return { ...cached, engineTag: `cloud:${profile.label}` };
@@ -297,7 +319,10 @@ export class AudioManager {
         })
         .catch((err) => {
           // If 403/disabled, pause Cloud TTS for 60s so every turn drops instantly to device voice (zero lag!)
-          if (err.status === 403 || err.status === 401) {
+          if (err.isCapReached && !this.capToastShown) {
+            this.capToastShown = true;
+            this.onCapReached?.(getCloudTtsUsage());
+          } else if (err.status === 403 || err.status === 401) {
             this.cloudTtsCooldownUntil = Date.now() + 60000;
           }
           throw err;
