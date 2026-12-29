@@ -1,4 +1,4 @@
-// Phase 1+2: Living SNES Overworld Scene (Phaser 4.3, Tiled JSON Maps, Auto-Interact Tap-to-NPC, 800ms Portal Guard)
+// Phase 1+2+3: Living SNES Overworld Scene (Tiled Maps, Auto-Interact + Walk-Over Prefetch, Battle Encounters & Shops)
 
 export const REGIONS = {
   auberge: {
@@ -29,7 +29,7 @@ export const REGIONS = {
     bgm: 'foret',
     defaultSpawn: { x: 4.5, y: 11.0, facing: 'right' },
     unlocked: true,
-    desc: "Sentiers boisés, ruines moussues et brume mystérieuse à l'est.",
+    desc: "Sentiers boisés, slimes à combattre dès le niveau 1 et Roi Slime près des ruines !",
   },
   port: { id: 'port', name: 'Le Port de Brume-Lac', icon: '⚓', unlocked: false, desc: 'Bientôt disponible (Phase 4)' },
   ruines: { id: 'ruines', name: 'Les Ruines de Val-Sombre', icon: '🏚️', unlocked: false, desc: 'Bientôt disponible (Phase 4)' },
@@ -50,12 +50,12 @@ export const CAST = {
     greeting: "Miaou ! Ne me regarde pas comme ça, oui je parle français. Jette un œil dehors : la fontaine du village brille drôlement aujourd'hui.",
   },
   mireille: {
-    id: 'mireille', name: 'Mireille', role: 'Forgeronne', sprite: 'mireille', voice: 'Kore', interactRange: 38,
-    greeting: "Hé, voyageur ! Mon enclume ne refroidit jamais. Dès que les monstres de la forêt approcheront, passe me voir pour forger une vraie lame.",
+    id: 'mireille', name: 'Mireille', role: 'Forgeronne', sprite: 'mireille', voice: 'Kore', shopType: 'forge', interactRange: 40,
+    greeting: "Hé, voyageur ! Mon enclume ne refroidit jamais. Passe voir ma forge si tu veux une vraie lame contre les monstres de la forêt.",
   },
   helene: {
-    id: 'helene', name: 'Hélène', role: 'Herboriste', sprite: 'helene', voice: 'Aoede', interactRange: 38,
-    greeting: "Bonjour ! Je prépare des décoctions avec les herbes de la Forêt d'Émeraude. Pense toujours à garder une potion dans ton sac !",
+    id: 'helene', name: 'Hélène', role: 'Herboriste', sprite: 'helene', voice: 'Aoede', shopType: 'potions', interactRange: 40,
+    greeting: "Bonjour ! Je prépare des potions avec les herbes de la Forêt d'Émeraude. Pense toujours à garder des soins dans ton sac !",
   },
   sybille: {
     id: 'sybille', name: 'Sybille', role: 'Érudite du village', sprite: 'sybille', voice: 'Leda', interactRange: 38,
@@ -63,7 +63,7 @@ export const CAST = {
   },
   margot: {
     id: 'margot', name: 'Capitaine Margot', role: 'Éclaireuse', sprite: 'margot', voice: 'Orus', interactRange: 38,
-    greeting: "Reste sur tes gardes ! Ces slimes ne sont qu'un début : la brume de Seigneur Malakor avance plus vite que prévu dans les sous-bois.",
+    greeting: "Reste sur tes gardes ! Ces slimes ne sont qu'un début : un Roi Slime de la Brume rôde près des ruines moussues.",
   },
   quest_board: {
     id: 'quest_board', name: 'Panneau de Quêtes', role: "Auberge du Griffon", isQuestBoard: true, interactRange: 40,
@@ -83,6 +83,7 @@ export function createWorldScene(bridge) {
       this.regionId = 'auberge';
       this.spawnOverride = null;
       this.portalCooldownUntil = 0;
+      this.encounterCooldownUntil = 0;
       this.isTransitioning = false;
       this.tapTarget = null;
       this.pendingInteractTarget = null;
@@ -99,6 +100,7 @@ export function createWorldScene(bridge) {
     init(data = {}) {
       this.regionId = data.regionId || bridge.saveState.region || 'auberge';
       this.spawnOverride = data.spawn || null;
+      this.defeatedKeys = new Set(data.defeatedKeys || []);
       this.isTransitioning = false;
       this.tapTarget = null;
       this.pendingInteractTarget = null;
@@ -199,6 +201,7 @@ export function createWorldScene(bridge) {
       this.interactables = [];
 
       const triggerLayer = map.getObjectLayer('triggers');
+      let enemyIdx = 0;
       for (const obj of triggerLayer?.objects || []) {
         const cx = obj.x + (obj.width || 16) / 2;
         const cy = obj.y + (obj.height || 16) / 2;
@@ -226,9 +229,10 @@ export function createWorldScene(bridge) {
           if (info.isCat) sprite.play('pipo-idle');
           this.physics.add.collider(this.player, sprite);
 
-          const label = this.add.text(cx, cy - 19, info.name, {
+          const tagText = info.shopType === 'potions' ? `${info.name} 🧪` : info.shopType === 'forge' ? `${info.name} ⚒️` : info.name;
+          const label = this.add.text(cx, cy - 19, tagText, {
             fontFamily: 'Trebuchet MS, sans-serif', fontSize: '8px', color: '#f6f1dc',
-            backgroundColor: 'rgba(12,16,38,0.75)', padding: { x: 3, y: 1 },
+            backgroundColor: 'rgba(12,16,38,0.78)', padding: { x: 3, y: 1 },
           }).setOrigin(0.5).setDepth(25);
 
           this.npcs.push({ id: npcId, info, sprite, label, x: cx, y: cy });
@@ -238,27 +242,38 @@ export function createWorldScene(bridge) {
           if (info) {
             this.add.text(cx, cy - 14, '📋 Quêtes', {
               fontFamily: 'Trebuchet MS, sans-serif', fontSize: '7px', color: '#f2c96b',
-              backgroundColor: 'rgba(12,16,38,0.75)', padding: { x: 2, y: 1 },
+              backgroundColor: 'rgba(12,16,38,0.78)', padding: { x: 2, y: 1 },
             }).setOrigin(0.5).setDepth(25);
             this.interactables.push({ id: interactId, info, x: cx, y: cy });
           }
         } else if (obj.type === 'enemy') {
-          const sprite = this.physics.add.sprite(cx, cy, 'slime', 0);
-          sprite.setDepth(9);
-          sprite.setImmovable(true);
-          sprite.body.setSize(16, 12);
-          sprite.body.setOffset(24, 30);
-          sprite.play('slime-hop');
-          this.tweens.add({
-            targets: sprite,
-            x: cx + 22,
-            duration: 1800,
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut',
+          enemyIdx += 1;
+          const key = `${this.regionId}_en_${enemyIdx}`;
+          if (this.defeatedKeys.has(key)) continue;
+          const enemyId = enemyIdx === 2 ? 'mist_slime' : 'slime';
+          this.spawnEnemy({
+            key,
+            enemyId,
+            name: enemyId === 'mist_slime' ? 'Slime de Brume' : 'Slime Émeraude',
+            x: cx,
+            y: cy,
+            tint: enemyId === 'mist_slime' ? 0x9fa8ff : 0xffffff,
+            scale: 1.0,
           });
-          this.enemies.push({ sprite, name: 'Slime Émeraude' });
         }
+      }
+
+      // Bonus Forest Mini-Boss near the ancient mossy pillars!
+      if (this.regionId === 'foret' && !this.defeatedKeys.has('foret_boss')) {
+        this.spawnEnemy({
+          key: 'foret_boss',
+          enemyId: 'king_slime',
+          name: '👑 Roi Slime',
+          x: 27.5 * 16,
+          y: 10.5 * 16,
+          tint: 0xd980ff,
+          scale: 1.35,
+        });
       }
 
       this.spawnAtmosphere(map);
@@ -269,8 +284,9 @@ export function createWorldScene(bridge) {
       this.scale.on('resize', () => this.applyResponsiveZoom());
       this.cameras.main.fadeIn(260, 10, 12, 28);
 
-      // Non-negotiable: 800ms portal cooldown + cleared input on room entry
+      // Non-negotiable: 800ms portal cooldown + 1400ms post-battle grace period
       this.portalCooldownUntil = this.time.now + 800;
+      this.encounterCooldownUntil = this.time.now + 1400;
       bridge.clearDpad();
 
       this.cursors = this.input.keyboard.createCursorKeys();
@@ -278,25 +294,41 @@ export function createWorldScene(bridge) {
       this.input.keyboard.on('keydown-E', () => this.tryInteract());
       this.input.keyboard.on('keydown-SPACE', () => this.tryInteract());
 
-      // Smart Tap-to-Walk & Auto-Interact Tap-to-NPC (Fixes walking into NPCs without talking!)
+      // Tap-to-Walk + Auto-Interact + Walk-Over Prefetch + Tap-to-Battle!
       this.input.on('pointerdown', (pointer) => {
         if (bridge.isModalOpen() || this.isTransitioning) return;
         const wx = pointer.worldX;
         const wy = pointer.worldY;
         this.stuckMs = 0;
 
-        // 1. Did player tap an NPC or Quest Board?
+        // 1. Tap on an Enemy -> walk over and engage immediately (works from Level 1!)
+        for (const en of this.enemies) {
+          if (window.Phaser.Math.Distance.Between(wx, wy, en.sprite.x, en.sprite.y) < 26) {
+            if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, en.sprite.x, en.sprite.y) <= 36) {
+              this.engageEnemy(en);
+              return;
+            }
+            this.pendingInteractTarget = { isEnemy: true, enemy: en, x: en.sprite.x, y: en.sprite.y, info: { name: en.name, interactRange: 34 } };
+            this.tapTarget = { x: en.sprite.x, y: en.sprite.y };
+            this.tapMarker.setPosition(en.sprite.x, en.sprite.y).setFillStyle(0xff6b7a, 0.65).setVisible(true);
+            return;
+          }
+        }
+
+        // 2. Tap on an NPC or Quest Board -> fire walk-over prefetch IMMEDIATELY and auto-talk on arrival!
         const allTargets = [...this.npcs, ...this.interactables];
         for (const t of allTargets) {
           const tx = t.sprite ? t.sprite.x : t.x;
           const ty = t.sprite ? t.sprite.y : t.y;
           if (window.Phaser.Math.Distance.Between(wx, wy, tx, ty) < 26) {
+            if (!t.info.isQuestBoard) {
+              bridge.prefetchNpc(t.info);
+            }
             const reach = t.info.interactRange || 38;
             if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, tx, ty) <= reach) {
               this.interactWith(t);
               return;
             }
-            // Walk up to the character and AUTO-INTERACT on arrival!
             this.pendingInteractTarget = t;
             this.tapTarget = { x: tx, y: ty + (t.id === 'gaspard' ? 30 : 12) };
             this.tapMarker.setPosition(tx, ty).setFillStyle(0x7bff9e, 0.55).setVisible(true);
@@ -304,16 +336,7 @@ export function createWorldScene(bridge) {
           }
         }
 
-        // 2. Did player tap a Slime?
-        for (const en of this.enemies) {
-          if (window.Phaser.Math.Distance.Between(wx, wy, en.sprite.x, en.sprite.y) < 24) {
-            bridge.showToast('⚔️ Slime Émeraude — Le combat tactique arrive juste après dans la Phase 3 !');
-            bridge.audio.playSfx('blip');
-            return;
-          }
-        }
-
-        // 3. Regular tap-to-walk on ground
+        // 3. Regular tap-to-walk
         this.pendingInteractTarget = null;
         this.tapTarget = { x: wx, y: wy };
         this.tapMarker.setPosition(wx, wy).setFillStyle(0xf2c96b, 0.5).setVisible(true);
@@ -321,9 +344,30 @@ export function createWorldScene(bridge) {
 
       bridge.setActiveScene(this);
 
-      // Proactively preload distinct character voices for this region (greeting clips)
-      const preloadItems = this.npcs.map((n) => ({ text: n.info.greeting, voiceName: n.info.voice }));
-      bridge.preloadVoices(preloadItems);
+      // Batch-preload contextual openings & voices for all NPCs in this room on entrance!
+      bridge.preloadRoom(this.regionId, this.npcs.map((n) => n.info));
+    }
+
+    spawnEnemy({ key, enemyId, name, x, y, tint, scale }) {
+      const sprite = this.physics.add.sprite(x, y, 'slime', 0);
+      sprite.setDepth(9).setImmovable(true).setTint(tint).setScale(scale);
+      sprite.body.setSize(18, 14);
+      sprite.body.setOffset(23, 28);
+      sprite.play('slime-hop');
+      const label = this.add.text(x, y - 16 * scale, `⚔️ ${name}`, {
+        fontFamily: 'Trebuchet MS, sans-serif', fontSize: '7px', color: '#ffb8c0',
+        backgroundColor: 'rgba(38,10,18,0.78)', padding: { x: 2, y: 1 },
+      }).setOrigin(0.5).setDepth(25);
+
+      this.tweens.add({
+        targets: [sprite, label],
+        x: '+=18',
+        duration: 1850,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+      this.enemies.push({ key, enemyId, name, sprite, label });
     }
 
     spawnAtmosphere(map) {
@@ -406,7 +450,27 @@ export function createWorldScene(bridge) {
       bridge.audio.playSfx('portal');
       this.cameras.main.fadeOut(220, 8, 10, 24);
       this.time.delayedCall(240, () => {
-        this.scene.restart({ regionId: targetMap, spawn });
+        this.scene.restart({ regionId: targetMap, spawn, defeatedKeys: [] });
+      });
+    }
+
+    engageEnemy(enemy) {
+      if (this.isTransitioning) return;
+      this.isTransitioning = true;
+      this.tapTarget = null;
+      this.pendingInteractTarget = null;
+      this.tapMarker.setVisible(false);
+      this.player.setVelocity(0, 0);
+      bridge.clearDpad();
+      bridge.audio.playSfx('slash');
+      this.cameras.main.flash(220, 255, 255, 255);
+      this.time.delayedCall(230, () => {
+        this.scene.start('BattleScene', {
+          enemyId: enemy.enemyId,
+          enemyKey: enemy.key,
+          returnRegion: this.regionId,
+          returnSpawn: { x: this.player.x / 16, y: this.player.y / 16, facing: this.facing },
+        });
       });
     }
 
@@ -416,6 +480,11 @@ export function createWorldScene(bridge) {
       this.tapMarker.setVisible(false);
       this.player.setVelocity(0, 0);
       this.player.anims.stop();
+
+      if (target.isEnemy) {
+        this.engageEnemy(target.enemy);
+        return;
+      }
 
       const tx = target.sprite ? target.sprite.x : target.x;
       const ty = target.sprite ? target.sprite.y : target.y;
@@ -429,23 +498,13 @@ export function createWorldScene(bridge) {
         target.sprite.setFrame(this.getNpcFrame(npcDir));
       }
 
-      if (target.info.isQuestBoard) {
-        bridge.openQuestBoard();
-      } else {
-        bridge.openDialogue(target.info);
-      }
+      if (target.info.isQuestBoard) bridge.openQuestBoard();
+      else bridge.openDialogue(target.info);
     }
 
     tryInteract() {
       if (bridge.isModalOpen() || this.isTransitioning) return;
-      if (this.nearestTarget) {
-        if (this.nearestTarget.isEnemy) {
-          bridge.showToast('⚔️ Slime Émeraude — Le combat tactique arrive juste après dans la Phase 3 !');
-          bridge.audio.playSfx('blip');
-        } else {
-          this.interactWith(this.nearestTarget);
-        }
-      }
+      if (this.nearestTarget) this.interactWith(this.nearestTarget);
     }
 
     update(_, delta) {
@@ -456,11 +515,11 @@ export function createWorldScene(bridge) {
         return;
       }
 
-      // Check auto-interact arrival BEFORE moving
+      // Auto-interact on arrival
       if (this.pendingInteractTarget) {
         const t = this.pendingInteractTarget;
-        const tx = t.sprite ? t.sprite.x : t.x;
-        const ty = t.sprite ? t.sprite.y : t.y;
+        const tx = t.isEnemy ? t.enemy.sprite.x : t.sprite ? t.sprite.x : t.x;
+        const ty = t.isEnemy ? t.enemy.sprite.y : t.sprite ? t.sprite.y : t.y;
         const reach = t.info.interactRange || 38;
         if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, tx, ty) <= reach) {
           this.interactWith(t);
@@ -483,13 +542,8 @@ export function createWorldScene(bridge) {
         this.tapMarker.setVisible(false);
         this.stuckMs = 0;
       } else if (this.tapTarget) {
-        // Stuck detection so hero NEVER pushes endlessly into a wall, counter, or NPC!
         const moved = Math.hypot(this.player.x - this.lastPos.x, this.player.y - this.lastPos.y);
-        if (moved < 0.35) {
-          this.stuckMs += delta;
-        } else {
-          this.stuckMs = 0;
-        }
+        this.stuckMs = moved < 0.35 ? this.stuckMs + delta : 0;
 
         if (this.stuckMs > 220) {
           const pending = this.pendingInteractTarget;
@@ -497,11 +551,10 @@ export function createWorldScene(bridge) {
           this.pendingInteractTarget = null;
           this.tapMarker.setVisible(false);
           this.stuckMs = 0;
-          // If blocked near the NPC we tapped (e.g. Gaspard's counter), go ahead and talk!
           if (pending) {
-            const tx = pending.sprite ? pending.sprite.x : pending.x;
-            const ty = pending.sprite ? pending.sprite.y : pending.y;
-            if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, tx, ty) <= 60) {
+            const tx = pending.isEnemy ? pending.enemy.sprite.x : pending.sprite ? pending.sprite.x : pending.x;
+            const ty = pending.isEnemy ? pending.enemy.sprite.y : pending.sprite ? pending.sprite.y : pending.y;
+            if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, tx, ty) <= 62) {
               this.interactWith(pending);
               return;
             }
@@ -540,7 +593,17 @@ export function createWorldScene(bridge) {
         this.player.setFrame(this.getIdleFrame(this.facing));
       }
 
-      // Check portals ONLY after 800ms cooldown
+      // Walk-into-Slime encounter trigger (after brief post-battle grace period)
+      if (this.time.now >= this.encounterCooldownUntil) {
+        for (const en of this.enemies) {
+          if (window.Phaser.Math.Distance.Between(this.player.x, this.player.y, en.sprite.x, en.sprite.y) < 20) {
+            this.engageEnemy(en);
+            return;
+          }
+        }
+      }
+
+      // Portals after 800ms cooldown
       if (this.time.now >= this.portalCooldownUntil) {
         for (const p of this.portals) {
           if (this.physics.overlap(this.player, p.zone)) {
@@ -565,7 +628,7 @@ export function createWorldScene(bridge) {
       }
       for (const en of this.enemies) {
         const d = window.Phaser.Math.Distance.Between(this.player.x, this.player.y, en.sprite.x, en.sprite.y);
-        if (d < 28 && d < bestDist) { bestDist = d; best = { isEnemy: true, info: { name: en.name } }; }
+        if (d < 34 && d < bestDist) { bestDist = d; best = { isEnemy: true, enemy: en, info: { name: 'Combattre' } }; }
       }
 
       if (best !== this.nearestTarget) {

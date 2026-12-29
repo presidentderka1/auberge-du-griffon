@@ -1,4 +1,4 @@
-// Single-Channel Voice/TTS Manager, Distinct Character Voices, Region Preloader, BGM Ducking & 16-bit SFX
+// Single-Channel Voice/TTS Manager, Distinct Voices, Rate-Safe Preloader, BGM Ducking & 16-bit Battle SFX
 import { synthesizeGeminiTts, getApiKey } from './api.js';
 
 const DB_NAME = 'AubergeVoiceCache';
@@ -15,15 +15,15 @@ export const BGM_TRACKS = {
   boss: './assets/bgm/24. Battle Theme IV (loop).mp3',
 };
 
-// Distinct character voice profiles (Gemini TTS voice + offline browser pitch/rate differentiation)
 export const VOICE_PROFILES = {
-  Charon: { gemini: 'Charon', pitch: 0.78, rateMul: 0.94, gender: 'male' },   // Gaspard (warm deep innkeeper)
-  Puck:   { gemini: 'Puck',   pitch: 1.08, rateMul: 1.04, gender: 'male' },   // Léo (lively bard)
-  Fenrir: { gemini: 'Fenrir', pitch: 1.32, rateMul: 1.08, gender: 'quirky' }, // Pipo (talking cat)
-  Kore:   { gemini: 'Kore',   pitch: 0.92, rateMul: 0.98, gender: 'female' }, // Mireille (strong blacksmith)
-  Aoede:  { gemini: 'Aoede',  pitch: 1.12, rateMul: 0.97, gender: 'female' }, // Hélène (gentle herbalist)
-  Leda:   { gemini: 'Leda',   pitch: 1.02, rateMul: 0.95, gender: 'female' }, // Sybille (scholar)
-  Orus:   { gemini: 'Orus',   pitch: 0.86, rateMul: 1.02, gender: 'female' }, // Capitaine Margot (scout)
+  Charon: { gemini: 'Charon', pitch: 0.78, rateMul: 0.94 }, // Gaspard
+  Puck:   { gemini: 'Puck',   pitch: 1.08, rateMul: 1.04 }, // Léo
+  Fenrir: { gemini: 'Fenrir', pitch: 1.32, rateMul: 1.08 }, // Pipo
+  Kore:   { gemini: 'Kore',   pitch: 0.92, rateMul: 0.98 }, // Mireille
+  Aoede:  { gemini: 'Aoede',  pitch: 1.12, rateMul: 0.97 }, // Hélène
+  Leda:   { gemini: 'Leda',   pitch: 1.02, rateMul: 0.95 }, // Sybille
+  Orus:   { gemini: 'Orus',   pitch: 0.86, rateMul: 1.02 }, // Capitaine Margot
+  Boss:   { gemini: 'Charon', pitch: 0.66, rateMul: 0.90 }, // Enemies / Boss telegraphs
 };
 
 function openVoiceDb() {
@@ -78,8 +78,8 @@ export class AudioManager {
     this.voiceVolume = 1.0;
     this.ttsQuality = 'fast';
 
-    // Strict single-channel monotonic lock (prevents overlapping voices)
     this.playSessionId = 0;
+    this.preloadGeneration = 0;
     this.activeVoiceSource = null;
     this.inFlightFetches = new Map();
     this.lastEngine = null;
@@ -94,7 +94,7 @@ export class AudioManager {
       this.sfxGain = this.ctx.createGain();
       this.bgmGain.gain.value = this.bgmVolume;
       this.voiceGain.gain.value = this.voiceVolume;
-      this.sfxGain.gain.value = 0.25;
+      this.sfxGain.gain.value = 0.28;
       this.bgmGain.connect(this.ctx.destination);
       this.voiceGain.connect(this.ctx.destination);
       this.sfxGain.connect(this.ctx.destination);
@@ -140,40 +140,73 @@ export class AudioManager {
       osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
       g.gain.setValueAtTime(0.38, now);
       g.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
-      osc.start(now);
-      osc.stop(now + 0.09);
+      osc.start(now); osc.stop(now + 0.09);
     } else if (type === 'portal') {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(340, now);
       osc.frequency.exponentialRampToValueAtTime(680, now + 0.18);
       g.gain.setValueAtTime(0.45, now);
       g.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
-      osc.start(now);
-      osc.stop(now + 0.23);
+      osc.start(now); osc.stop(now + 0.23);
     } else if (type === 'heal' || type === 'chime') {
       osc.type = 'triangle';
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, i) => osc.frequency.setValueAtTime(freq, now + i * 0.075));
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.075));
       g.gain.setValueAtTime(0.42, now);
       g.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-      osc.start(now);
-      osc.stop(now + 0.42);
+      osc.start(now); osc.stop(now + 0.42);
     } else if (type === 'inn') {
       osc.type = 'sine';
-      const notes = [392, 493.88, 587.33, 783.99, 659.25, 783.99];
-      notes.forEach((freq, i) => osc.frequency.setValueAtTime(freq, now + i * 0.14));
+      [392, 493.88, 587.33, 783.99, 659.25, 783.99].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.14));
       g.gain.setValueAtTime(0.48, now);
       g.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
-      osc.start(now);
-      osc.stop(now + 0.98);
-    } else if (type === 'miss') {
+      osc.start(now); osc.stop(now + 0.98);
+    } else if (type === 'slash') {
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(240, now);
-      osc.frequency.exponentialRampToValueAtTime(140, now + 0.18);
+      osc.frequency.setValueAtTime(620, now);
+      osc.frequency.exponentialRampToValueAtTime(120, now + 0.14);
+      g.gain.setValueAtTime(0.45, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+      osc.start(now); osc.stop(now + 0.17);
+    } else if (type === 'crit') {
+      osc.type = 'square';
+      [587.33, 880, 1174.66].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.055));
+      g.gain.setValueAtTime(0.42, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.26);
+      osc.start(now); osc.stop(now + 0.28);
+    } else if (type === 'spell') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(1180, now + 0.32);
+      g.gain.setValueAtTime(0.45, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.36);
+      osc.start(now); osc.stop(now + 0.38);
+    } else if (type === 'parry') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(980, now);
+      osc.frequency.setValueAtTime(1480, now + 0.06);
+      g.gain.setValueAtTime(0.5, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+      osc.start(now); osc.stop(now + 0.24);
+    } else if (type === 'hit' || type === 'miss') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.exponentialRampToValueAtTime(85, now + 0.18);
+      g.gain.setValueAtTime(0.4, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+      osc.start(now); osc.stop(now + 0.21);
+    } else if (type === 'victory') {
+      osc.type = 'triangle';
+      [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.11));
+      g.gain.setValueAtTime(0.48, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.85);
+      osc.start(now); osc.stop(now + 0.88);
+    } else if (type === 'coin') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(988, now);
+      osc.frequency.setValueAtTime(1318.5, now + 0.07);
       g.gain.setValueAtTime(0.28, now);
       g.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-      osc.start(now);
-      osc.stop(now + 0.21);
+      osc.start(now); osc.stop(now + 0.22);
     }
   }
 
@@ -281,7 +314,6 @@ export class AudioManager {
       .getVoices()
       .filter((v) => v.lang && v.lang.toLowerCase().startsWith('fr'));
     if (!voices.length) return null;
-    // Deterministically spread characters across available French voices
     const names = Object.keys(VOICE_PROFILES);
     const idx = Math.max(0, names.indexOf(voiceName));
     return voices[idx % voices.length];
@@ -323,7 +355,6 @@ export class AudioManager {
       }
     }
 
-    // Distinct-pitch fr-FR browser fallback
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window)) return resolve({ engine: 'none' });
       const profile = VOICE_PROFILES[voiceName] || VOICE_PROFILES.Aoede;
@@ -349,24 +380,31 @@ export class AudioManager {
     });
   }
 
+  /**
+   * Staggered 1-at-a-time preloader so region entry never triggers Gemini 429 rate bursts.
+   */
   async preloadRegionVoices(items, onProgress) {
+    this.preloadGeneration += 1;
+    const gen = this.preloadGeneration;
     let done = 0;
     const total = items.length;
     onProgress?.(done, total);
     if (!total || !getApiKey()) return;
-    const queue = [...items];
-    const worker = async () => {
-      while (queue.length) {
-        const item = queue.shift();
-        try {
-          await this.fetchOrLoadClip(item.text, item.voiceName || 'Aoede');
-        } catch (_) {}
-        finally {
+
+    for (const item of items) {
+      if (gen !== this.preloadGeneration) return;
+      try {
+        await this.fetchOrLoadClip(item.text, item.voiceName || 'Aoede');
+      } catch (_) {
+        // If TTS is rate-limited right now, stop preloading quietly to avoid piling up errors
+        return;
+      } finally {
+        if (gen === this.preloadGeneration) {
           done += 1;
           onProgress?.(done, total);
         }
       }
-    };
-    await Promise.all([worker(), worker()]);
+      await new Promise((r) => setTimeout(r, 350));
+    }
   }
 }

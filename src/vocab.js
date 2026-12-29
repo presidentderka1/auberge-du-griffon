@@ -405,3 +405,63 @@ export function recordCleanEncounters(saveState, texts = [], lookedUpThisTurn = 
   }
   return masteredNow;
 }
+
+
+// Curated conversational French vocab pool (7-8yo native / fantasy everyday) used alongside flagged words in Battle Attack Strikes
+export const BATTLE_VOCAB_POOL = [
+  { fr: "jeter un œil", en: "to take a quick look", pos: "idiom" },
+  { fr: "rester sur ses gardes", en: "to stay on one's guard", pos: "idiom" },
+  { fr: "la brume", en: "the mist / fog", pos: "noun" },
+  { fr: "une enclume", en: "an anvil", pos: "noun" },
+  { fr: "le serment", en: "the oath / vow", pos: "noun" },
+  { fr: "avoir hâte", en: "to look forward to", pos: "idiom" },
+  { fr: "tout à coup", en: "suddenly", pos: "idiom" },
+  { fr: "s'épaissir", en: "to thicken / grow dense", pos: "verb" },
+  { fr: "le sous-bois", en: "the forest undergrowth", pos: "noun" },
+  { fr: "un blason", en: "a coat of arms / crest", pos: "noun" },
+  { fr: "une lame", en: "a blade", pos: "noun" },
+  { fr: "prendre soin de", en: "to take care of", pos: "idiom" },
+  { fr: "se rendre compte", en: "to realize", pos: "idiom" },
+  { fr: "plus vite que prévu", en: "faster than expected", pos: "idiom" },
+  { fr: "un bouclier", en: "a shield", pos: "noun" },
+  { fr: "esquiver", en: "to dodge / evade", pos: "verb" },
+  { fr: "un sentier", en: "a forest path / trail", pos: "noun" },
+  { fr: "s'approcher", en: "to approach / come closer", pos: "verb" },
+  { fr: "grâce à", en: "thanks to", pos: "idiom" },
+  { fr: "à peine", en: "barely / hardly", pos: "idiom" },
+  { fr: "un souffle", en: "a breath / gust", pos: "noun" },
+  { fr: "briller", en: "to shine / sparkle", pos: "verb" },
+  { fr: "un murmure", en: "a whisper / murmur", pos: "noun" },
+  { fr: "se méfier", en: "to be wary / distrust", pos: "verb" },
+];
+
+export function getBattleVocabQuestion(saveState) {
+  const flagged = getActiveFlaggedWords(saveState, 12).filter((w) => w.translation && w.translation.length > 1);
+  // 65% chance to draw directly from player's flagged vocabulary when available!
+  let target = null;
+  let fromFlagged = false;
+  if (flagged.length && Math.random() < 0.68) {
+    const pick = flagged[Math.floor(Math.random() * flagged.length)];
+    target = { fr: pick.lemma, en: pick.translation, pos: pick.partOfSpeech || 'mot' };
+    fromFlagged = true;
+  } else {
+    target = BATTLE_VOCAB_POOL[Math.floor(Math.random() * BATTLE_VOCAB_POOL.length)];
+  }
+
+  const distractors = [];
+  const shuffled = [...BATTLE_VOCAB_POOL].sort(() => Math.random() - 0.5);
+  for (const item of shuffled) {
+    if (item.en.toLowerCase() !== target.en.toLowerCase() && item.fr.toLowerCase() !== target.fr.toLowerCase()) {
+      distractors.push(item.en);
+    }
+    if (distractors.length >= 3) break;
+  }
+
+  const options = [target.en, ...distractors].sort(() => Math.random() - 0.5);
+  return {
+    fr: target.fr,
+    correct: target.en,
+    options,
+    fromFlagged,
+  };
+}

@@ -1,4 +1,4 @@
-// Gemini Text + TTS Client with Fallback Chains, Sticky Fast-Path, Word Lookup & Dynamic Quests
+// Gemini Text + TTS Client with Fallback Chain, Per-Model 429/503 Cooldowns, Batch Room Preload & Diagnostics
 
 const STORAGE_API_KEY = 'auberge_griffon_api_key';
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -15,9 +15,9 @@ export const TTS_MODELS = {
   studio: 'gemini-3.8-flash-tts',
 };
 
-// Session sticky cache so working models are tried first (saves latency!)
 let stickyTextModel = null;
 let stickyTtsModel = null;
+const modelCooldownUntil = new Map();
 
 export function getApiKey() {
   return (localStorage.getItem(STORAGE_API_KEY) || '').trim();
@@ -29,6 +29,38 @@ export function setApiKey(key) {
   else localStorage.removeItem(STORAGE_API_KEY);
   stickyTextModel = null;
   stickyTtsModel = null;
+  modelCooldownUntil.clear();
+}
+
+function isBusyStatus(status, msg = '') {
+  if (status === 429 || status === 503 || status === 500) return true;
+  const low = String(msg).toLowerCase();
+  return (
+    low.includes('high demand') ||
+    low.includes('overloaded') ||
+    low.includes('resource_exhausted') ||
+    low.includes('rate limit') ||
+    low.includes('quota') ||
+    low.includes('temporarily unavailable')
+  );
+}
+
+function markModelBusy(model, ms = 30000) {
+  modelCooldownUntil.set(model, Date.now() + ms);
+  if (stickyTextModel === model) stickyTextModel = null;
+  if (stickyTtsModel === model) stickyTtsModel = null;
+}
+
+function getOrderedAvailable(baseChain, preferred) {
+  const now = Date.now();
+  const ordered =
+    preferred && baseChain.includes(preferred)
+      ? [preferred, ...baseChain.filter((m) => m !== preferred)]
+      : [...baseChain];
+  const ready = ordered.filter((m) => (modelCooldownUntil.get(m) || 0) <= now);
+  // If every model is on cooldown, still try the one whose cooldown expires soonest
+  if (ready.length) return ready;
+  return ordered.sort((a, b) => (modelCooldownUntil.get(a) || 0) - (modelCooldownUntil.get(b) || 0));
 }
 
 export function parseHardenedJson(rawText) {
@@ -52,9 +84,14 @@ export function parseHardenedJson(rawText) {
   }
 }
 
-function orderedChain(baseChain, preferred) {
-  if (!preferred || !baseChain.includes(preferred)) return [...baseChain];
-  return [preferred, ...baseChain.filter((m) => m !== preferred)];
+async function fetchWithTimeout(url, options, timeoutMs = 11000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function generateStructuredJson({
@@ -62,14 +99,18 @@ export async function generateStructuredJson({
   prompt,
   responseSchema = null,
   temperature = 0.7,
+  timeoutMs = 10500,
 }) {
   const apiKey = getApiKey();
   if (!apiKey) {
-    throw new Error('Aucune clé API Gemini configurée (ouvrez ⚙️ Réglages).');
+    const e = new Error('Aucune clé API configurée.');
+    e.code = 'NO_KEY';
+    throw e;
   }
 
-  const chain = orderedChain(TEXT_MODEL_CHAIN, stickyTextModel);
-  const errors = [];
+  const chain = getOrderedAvailable(TEXT_MODEL_CHAIN, stickyTextModel);
+  let sawBusy = false;
+  let lastShortReason = 'Service indisponible';
 
   for (const model of chain) {
     const start = performance.now();
@@ -88,18 +129,26 @@ export async function generateStructuredJson({
         body.generationConfig.responseSchema = responseSchema;
       }
 
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `${API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
-        }
+        },
+        timeoutMs
       );
 
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        errors.push(`${model}: ${payload?.error?.message || `HTTP ${res.status}`}`);
+        const msg = payload?.error?.message || `HTTP ${res.status}`;
+        if (isBusyStatus(res.status, msg)) {
+          sawBusy = true;
+          markModelBusy(model, 35000);
+          lastShortReason = 'Serveurs Gemini très sollicités';
+        } else {
+          lastShortReason = msg.slice(0, 90);
+        }
         continue;
       }
 
@@ -113,25 +162,30 @@ export async function generateStructuredJson({
         latencyMs: Math.round(performance.now() - start),
       };
     } catch (err) {
-      errors.push(`${model}: ${err.message}`);
+      if (err.name === 'AbortError') {
+        sawBusy = true;
+        markModelBusy(model, 20000);
+        lastShortReason = 'Délai dépassé';
+      } else {
+        lastShortReason = (err.message || 'Erreur réseau').slice(0, 90);
+      }
     }
   }
 
-  throw new Error(`Tous les modèles texte ont échoué — ${errors.join(' | ')}`);
+  const finalErr = new Error(sawBusy ? 'Gemini est très sollicité en ce moment.' : lastShortReason);
+  finalErr.isBusy = sawBusy;
+  throw finalErr;
 }
 
 export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality = 'fast' }) {
   const apiKey = getApiKey();
-  if (!apiKey) {
-    throw new Error('Aucune clé API Gemini configurée.');
-  }
+  if (!apiKey) throw new Error('Aucune clé API.');
 
   const defaultChain =
     quality === 'studio'
       ? [TTS_MODELS.studio, TTS_MODELS.fast]
       : [TTS_MODELS.fast, TTS_MODELS.studio];
-  const chain = orderedChain(defaultChain, stickyTtsModel);
-  const errors = [];
+  const chain = getOrderedAvailable(defaultChain, stickyTtsModel);
 
   for (const model of chain) {
     const start = performance.now();
@@ -148,34 +202,31 @@ export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality =
         },
       };
 
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `${API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
-        }
+        },
+        9500
       );
 
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        errors.push(`${model}: ${payload?.error?.message || `HTTP ${res.status}`}`);
+        const msg = payload?.error?.message || `HTTP ${res.status}`;
+        if (isBusyStatus(res.status, msg)) markModelBusy(model, 40000);
         continue;
       }
 
       const inlineData = payload?.candidates?.[0]?.content?.parts?.find(
         (p) => p.inlineData
       )?.inlineData;
-      if (!inlineData?.data) {
-        errors.push(`${model}: aucune piste audio`);
-        continue;
-      }
+      if (!inlineData?.data) continue;
 
       const binary = atob(inlineData.data);
       const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 
       stickyTtsModel = model;
       return {
@@ -184,16 +235,18 @@ export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality =
         model,
         latencyMs: Math.round(performance.now() - start),
       };
-    } catch (err) {
-      errors.push(`${model}: ${err.message}`);
+    } catch (_) {
+      markModelBusy(model, 20000);
     }
   }
 
-  throw new Error(`TTS Gemini indisponible — ${errors.join(' | ')}`);
+  const err = new Error('TTS Gemini occupé');
+  err.isBusy = true;
+  throw err;
 }
 
 /**
- * Exact dictionary/idiom lookup via Gemini (zero generic placeholder definitions).
+ * Exact dictionary/idiom lookup on-demand (zero generic placeholder definitions).
  */
 export async function defineWordWithGemini({ word, sentence = '' }) {
   const systemInstruction =
@@ -211,7 +264,7 @@ export async function defineWordWithGemini({ word, sentence = '' }) {
       translation: 'exact concise English meaning (2-6 words)',
       partOfSpeech: 'noun | verb | adj | adv | idiom | expr | pron | prep',
       isIdiom: 'boolean',
-      note: 'brief helpful nuance or tense note in English (max 14 words, or empty string)',
+      note: 'brief helpful nuance or tense note in English (max 12 words, or empty string)',
     },
   });
 
@@ -219,6 +272,7 @@ export async function defineWordWithGemini({ word, sentence = '' }) {
     systemInstruction,
     prompt,
     temperature: 0.15,
+    timeoutMs: 8000,
   });
 
   return {
@@ -232,7 +286,7 @@ export async function defineWordWithGemini({ word, sentence = '' }) {
 }
 
 /**
- * Generates a fresh multi-step Tavern Quest Board mission weaving in flagged vocabulary.
+ * Generates fresh multi-step Tavern Quest Board missions weaving in flagged vocabulary.
  */
 export async function generateDynamicQuest({
   unlockedRegions,
@@ -242,7 +296,7 @@ export async function generateDynamicQuest({
 }) {
   const systemInstruction =
     'Tu es le maître du jeu du RPG 16-bit "L\'Auberge du Griffon : Le Serment Silencieux". ' +
-    'Crée une quête secondaire vivante en français naturel (niveau enfant francophone 7-8 ans, passé/futur en contexte). ' +
+    'Crée une quête secondaire vivante en français naturel (niveau 7-8 ans natif, passé/futur en contexte). ' +
     'Réponds uniquement en JSON valide.';
 
   const prompt = JSON.stringify({
@@ -264,10 +318,10 @@ export async function generateDynamicQuest({
       title: 'Titre court et évocateur en français',
       summary: 'Description claire de 1-2 phrases en français naturel',
       targetWords: ['mot1', 'mot2'],
-      rewardGold: 25,
+      rewardGold: 28,
       rewardXp: 35,
       steps: [
-        { npcId: 'one of the availableNpcs ids', regionId: 'matching region', objective: 'Objectif court en français' },
+        { npcId: 'one of availableNpcs ids', regionId: 'matching region', objective: 'Objectif court en français' },
         { npcId: 'another npcId', regionId: 'matching region', objective: 'Deuxième étape en français' },
       ],
     },
@@ -289,7 +343,7 @@ export async function generateDynamicQuest({
     title: data.title || 'Un murmure dans la brume',
     summary: data.summary || "Plusieurs villageois ont remarqué d'étranges traces près de la forêt.",
     targetWords: Array.isArray(data.targetWords) ? data.targetWords : flaggedWords.slice(0, 2),
-    rewardGold: Number(data.rewardGold) || 25,
+    rewardGold: Number(data.rewardGold) || 28,
     rewardXp: Number(data.rewardXp) || 35,
     steps: steps.map((s) => ({
       npcId: s.npcId || 'gaspard',
