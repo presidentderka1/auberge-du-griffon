@@ -7,19 +7,19 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>L'Auberge du Griffon : Le Serment Silencieux</title>
+  <title>L'Auberge du Griffon : La Promesse Silencieuse</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link rel="stylesheet" href="./styles.css?v=13" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=12",
-      "./src/audio.js": "./src/audio.js?v=12",
-      "./src/vocab.js": "./src/vocab.js?v=12",
-      "./src/dialogue.js": "./src/dialogue.js?v=12",
-      "./src/combat.js": "./src/combat.js?v=12",
-      "./src/world.js": "./src/world.js?v=12"
+      "./src/api.js": "./src/api.js?v=13",
+      "./src/audio.js": "./src/audio.js?v=13",
+      "./src/vocab.js": "./src/vocab.js?v=13",
+      "./src/dialogue.js": "./src/dialogue.js?v=13",
+      "./src/combat.js": "./src/combat.js?v=13",
+      "./src/world.js": "./src/world.js?v=13"
     }
   }
   </script>
@@ -67,13 +67,13 @@
           </div>
         </div>
       </div>
-      <button id="hud-chapter" class="hud-pill hud-pill-chapter" title="Progression de l'histoire">📖 Ch.1/5</button>
+      <button id="hud-chapter" class="hud-pill hud-pill-chapter" title="Ton avancement">📖 Ch.1/5</button>
       <span id="hud-voices" class="hud-pill hud-pill-muted">🔊 Voix…</span>
     </div>
     <div class="hud-right">
       <button id="btn-map" class="hud-btn" title="Carte">🗺️</button>
-      <button id="btn-bag" class="hud-btn" title="Sac &amp; Équipement">🧪</button>
-      <button id="btn-log" class="hud-btn" title="Journal &amp; Mots">📜</button>
+      <button id="btn-bag" class="hud-btn" title="Sac et équipement">🧪</button>
+      <button id="btn-log" class="hud-btn" title="Historique et mots">📜</button>
       <button id="btn-settings" class="hud-btn hud-btn-accent" title="Réglages">⚙️</button>
     </div>
   </header>
@@ -100,11 +100,11 @@
     <div class="battle-top-bar">
       <div class="snes-panel btl-stat-box">
         <div class="btl-stat-head">
-          <strong id="btl-enemy-name">Slime Émeraude</strong>
+          <strong id="btl-enemy-name">Slime vert</strong>
           <span id="btl-enemy-hp-text">46/46</span>
         </div>
         <div class="bar-track"><div id="btl-enemy-hp-fill" class="bar-fill bar-enemy" style="width:100%"></div></div>
-        <div id="btl-telegraph-badge" class="telegraph-pill hidden">⚠️ Attaque chargée — 🛡️ Parer !</div>
+        <div id="btl-telegraph-badge" class="telegraph-pill hidden">⚠️ Grosse attaque — 🛡️ Bloquer !</div>
       </div>
 
       <div class="snes-panel btl-stat-box">
@@ -127,13 +127,13 @@
     </div>
 
     <div class="snes-panel battle-deck">
-      <div id="btl-banner" class="btl-banner">Choisissez votre action !</div>
+      <div id="btl-banner" class="btl-banner">À toi de jouer !</div>
       <div id="btl-commands" class="btl-cmd-grid">
         <button id="btn-cmd-attack" class="snes-btn snes-btn-primary">⚔️ Attaquer<div class="cmd-sub">Vocabulaire</div></button>
-        <button id="btn-cmd-magic" class="snes-btn">✨ Magie<div class="cmd-sub">Incantation</div></button>
-        <button id="btn-cmd-parry" class="snes-btn">🛡️ Parer<div class="cmd-sub">Écoute audio</div></button>
+        <button id="btn-cmd-magic" class="snes-btn">✨ Pouvoir<div class="cmd-sub">Phrase</div></button>
+        <button id="btn-cmd-parry" class="snes-btn">🛡️ Bloquer<div class="cmd-sub">Écoute audio</div></button>
         <button id="btn-cmd-item" class="snes-btn">🧪 Objets<div class="cmd-sub">Soins &amp; PM</div></button>
-        <button id="btn-cmd-flee" class="snes-btn btl-flee-btn">🏃 Fuir</button>
+        <button id="btn-cmd-flee" class="snes-btn btl-flee-btn">🏃 Partir</button>
       </div>
       <div id="btl-challenge" class="btl-challenge hidden"></div>
     </div>
@@ -146,12 +146,12 @@
         <div class="dlg-meta">
           <div>
             <strong id="dlg-speaker" class="dlg-speaker">Gaspard</strong>
-            <span id="dlg-role" class="dlg-role">Aubergiste</span>
+            <span id="dlg-role" class="dlg-role">Patron du café</span>
           </div>
           <div class="dlg-badges">
             <span id="dlg-voice-badge" class="micro-pill">☁️ Chirp3</span>
             <span id="dlg-tier-badge" class="micro-pill micro-pill-gold">Palier 1 · 0 XP</span>
-            <span id="dlg-rel-badge" class="micro-pill micro-pill-heart">🤍🤍🤍 Inconnu</span>
+            <span id="dlg-rel-badge" class="micro-pill micro-pill-heart">🤍🤍🤍 Nouveau</span>
             <span id="dlg-streak-badge" class="micro-pill micro-pill-streak hidden">🎧 ×1</span>
           </div>
         </div>
@@ -164,7 +164,7 @@
         </div>
       </div>
       <div id="dlg-feedback" class="dlg-feedback hidden"></div>
-      <div id="dlg-text" class="dlg-text dlg-hidden-text">🎧 Écoutez d'abord… (touchez ici ou 👁️ pour révéler le français)</div>
+      <div id="dlg-text" class="dlg-text dlg-hidden-text">🎧 Écoute d'abord… (appuie ici ou sur 👁️ pour voir le texte)</div>
       <div id="dlg-actions" class="dlg-actions"></div>
     </div>
   </section>
@@ -172,14 +172,14 @@
   <!-- Title Screen -->
   <section id="title-overlay" class="overlay-screen">
     <div class="snes-panel title-card">
-      <div class="crest-badge">⚔️ ÉDITION COMPLÈTE — LE SERMENT SILENCIEUX</div>
+      <div class="crest-badge">✨ FRANÇAIS MODERNE — LA PROMESSE SILENCIEUSE</div>
       <h1 class="game-title">L'Auberge du Griffon</h1>
-      <p class="game-subtitle">Le Serment Silencieux</p>
+      <p class="game-subtitle">La Promesse Silencieuse</p>
       <p class="title-desc">
-        Les 6 régions complètes, la quête en 5 chapitres contre Seigneur Malakor, dialogues Gemini, combats tactiques et répétition espacée organique.
+        6 endroits à explorer, une histoire en 5 chapitres contre Malakor, des discussions en vrai français de tous les jours, des combats et du vocabulaire moderne.
       </p>
       <div id="profile-list" class="profile-list"></div>
-      <p class="tiny-hint">Votre clé API Gemini est partagée entre les 3 profils · Réinitialisez un profil test sans toucher votre partie principale</p>
+      <p class="tiny-hint">Ta clé API Gemini est partagée entre les 3 profils · Tu peux remettre un profil test à zéro sans toucher ta partie principale</p>
       <p id="boot-status" class="tiny-hint" style="color:#f2c96b;">⏳ Chargement du jeu…</p>
     </div>
   </section>
@@ -211,7 +211,7 @@
         <button id="btn-close-shop" class="btn-mini">✕</button>
       </div>
       <div class="modal-body">
-        <div id="shop-gold-line" class="bag-stats">Votre bourse : 🪙 45 or</div>
+        <div id="shop-gold-line" class="bag-stats">Ton argent : 🪙 45 pièces</div>
         <div id="shop-list" class="quest-list"></div>
       </div>
     </div>
@@ -236,11 +236,11 @@
   <div id="quest-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
-        <h2>📋 Panneau de Quêtes</h2>
+        <h2>📋 Tableau des missions</h2>
         <button id="btn-close-quest" class="btn-mini">✕</button>
       </div>
       <div class="modal-body">
-        <button id="btn-new-quest" class="snes-btn snes-btn-primary">✨ Générer une nouvelle quête</button>
+        <button id="btn-new-quest" class="snes-btn snes-btn-primary">✨ Nouvelle mission</button>
         <div id="quest-list" class="quest-list"></div>
       </div>
     </div>
@@ -250,7 +250,7 @@
   <div id="bag-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
-        <h2>🧪 Sac &amp; Équipement</h2>
+        <h2>🧪 Sac et équipement</h2>
         <button id="btn-close-bag" class="btn-mini">✕</button>
       </div>
       <div class="modal-body">
@@ -258,27 +258,27 @@
         <div class="item-desc" id="bag-gear-line">ATQ 9 · DÉF 1</div>
         <div class="item-row">
           <div>
-            <strong>🧪 Potion de soin</strong>
-            <div class="item-desc">Restaure +25 PV · Qté : <span id="qty-potion">2</span></div>
+            <strong>🧪 Boisson soin</strong>
+            <div class="item-desc">Rend +25 PV · Qté : <span id="qty-potion">2</span></div>
           </div>
           <button id="btn-use-potion" class="snes-btn snes-btn-primary">Boire</button>
         </div>
         <div class="item-row">
           <div>
-            <strong>🏺 Grande Potion</strong>
-            <div class="item-desc">Restaure +55 PV · Qté : <span id="qty-hipotion">0</span></div>
+            <strong>🏺 Grande boisson soin</strong>
+            <div class="item-desc">Rend +55 PV · Qté : <span id="qty-hipotion">0</span></div>
           </div>
           <button id="btn-use-hipotion" class="snes-btn">Boire</button>
         </div>
         <div class="item-row">
           <div>
-            <strong>💧 Éther clair</strong>
-            <div class="item-desc">Restaure +15 PM · Qté : <span id="qty-ether">1</span></div>
+            <strong>💧 Boisson énergie</strong>
+            <div class="item-desc">Rend +15 PM · Qté : <span id="qty-ether">1</span></div>
           </div>
           <button id="btn-use-ether" class="snes-btn">Boire</button>
         </div>
         <hr class="snes-divider" />
-        <div class="bag-stats" id="bag-relics-title">🏺 Reliques &amp; Trésors (0/6)</div>
+        <div class="bag-stats" id="bag-relics-title">🏺 Objets trouvés (0/6)</div>
         <div id="bag-relics-list" class="quest-list"></div>
       </div>
     </div>
@@ -288,7 +288,7 @@
   <div id="map-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
-        <h2>🗺️ Carte du Royaume</h2>
+        <h2>🗺️ Carte</h2>
         <button id="btn-close-map" class="btn-mini">✕</button>
       </div>
       <div class="modal-body" id="map-list"></div>
@@ -304,7 +304,7 @@
       </div>
       <div class="modal-body">
         <div class="field-group">
-          <label for="input-api-key">Clé API Gemini (stockée uniquement sur cet appareil)</label>
+          <label for="input-api-key">Clé API Gemini (gardée seulement sur cet appareil)</label>
           <div class="input-row">
             <input id="input-api-key" type="password" placeholder="AIzaSy..." autocomplete="off" spellcheck="false" />
             <button id="btn-toggle-key" class="snes-btn btn-icon" type="button">👁️</button>
@@ -325,7 +325,7 @@
           </select>
         </div>
         <div class="field-group">
-          <label for="input-cloud-tts-key">Clé Google Cloud TTS (optionnel — laissez vide pour réutiliser votre clé Gemini si activée sur le même projet)</label>
+          <label for="input-cloud-tts-key">Clé Google Cloud TTS (optionnel — laisse vide pour utiliser ta clé Gemini si elle est sur le même projet)</label>
           <input id="input-cloud-tts-key" type="password" placeholder="Optionnel : AIzaSy... (même projet = laisser vide)" autocomplete="off" spellcheck="false" />
         </div>
         <div class="cloud-meter-box">
@@ -379,7 +379,7 @@
   <div id="story-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
-        <h2>📖 Le Serment Silencieux (5 Chapitres)</h2>
+        <h2>📖 La Promesse Silencieuse (5 chapitres)</h2>
         <button id="btn-close-story" class="btn-mini">✕</button>
       </div>
       <div class="modal-body" id="story-body"></div>
@@ -390,13 +390,13 @@
   <div id="epilogue-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
-        <h2>🏆 Victoire — Le Serment Accompli !</h2>
+        <h2>🏆 Bravo — Mission réussie !</h2>
         <button id="btn-close-epilogue" class="btn-mini">✕</button>
       </div>
       <div class="modal-body">
         <p id="epilogue-subtitle" class="bag-stats" style="margin:0;line-height:1.45;"></p>
         <div id="epilogue-stats" class="quest-list"></div>
-        <p class="item-desc" style="margin:0;">Le mode libre est ouvert : continuez à explorer les 6 régions, générer des quêtes à la taverne et perfectionner votre français !</p>
+        <p class="item-desc" style="margin:0;">Tu es maintenant en mode libre : continue à explorer les 6 endroits, faire des missions et pratiquer ton français !</p>
         <button id="btn-epilogue-continue" class="snes-btn snes-btn-primary">✨ Continuer en mode libre</button>
       </div>
     </div>
@@ -406,16 +406,16 @@
 
   <script type="module">
     const statusEl = document.getElementById('boot-status');
-    import('./src/main.js?v=12')
+    import('./src/main.js?v=13')
       .then(() => {
         window.__GRIFFON_BOOTED__ = true;
         if (statusEl) {
-          statusEl.textContent = '✅ Phase 5 (A* + Reliques + Amitié + Séries + Compteur TTS) prête ! Choisissez un profil ci-dessus.';
+          statusEl.textContent = '✅ Phase 6 (Français moderne) prête ! Choisis un profil ci-dessus.';
           statusEl.style.color = '#7bff9e';
         }
       })
       .catch(async (err) => {
-        const checks = ['./src/main.js?v=12', './src/api.js?v=12', './src/audio.js?v=12', './src/vocab.js?v=12', './src/dialogue.js?v=12', './src/combat.js?v=12', './src/world.js?v=12'];
+        const checks = ['./src/main.js?v=13', './src/api.js?v=13', './src/audio.js?v=13', './src/vocab.js?v=13', './src/dialogue.js?v=13', './src/combat.js?v=13', './src/world.js?v=13'];
         const missing = [];
         for (const url of checks) {
           try {
