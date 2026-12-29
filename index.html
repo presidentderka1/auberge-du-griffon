@@ -10,16 +10,16 @@
   <title>L'Auberge du Griffon : Le Serment Silencieux</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=5",
-      "./src/audio.js": "./src/audio.js?v=5",
-      "./src/vocab.js": "./src/vocab.js?v=5",
-      "./src/dialogue.js": "./src/dialogue.js?v=5",
-      "./src/combat.js": "./src/combat.js?v=5",
-      "./src/world.js": "./src/world.js?v=5"
+      "./src/api.js": "./src/api.js?v=6",
+      "./src/audio.js": "./src/audio.js?v=6",
+      "./src/vocab.js": "./src/vocab.js?v=6",
+      "./src/dialogue.js": "./src/dialogue.js?v=6",
+      "./src/combat.js": "./src/combat.js?v=6",
+      "./src/world.js": "./src/world.js?v=6"
     }
   }
   </script>
@@ -67,6 +67,7 @@
           </div>
         </div>
       </div>
+      <button id="hud-chapter" class="hud-pill hud-pill-chapter" title="Progression de l'histoire">📖 Ch.1/5</button>
       <span id="hud-voices" class="hud-pill hud-pill-muted">🔊 Voix…</span>
     </div>
     <div class="hud-right">
@@ -169,11 +170,11 @@
   <!-- Title Screen -->
   <section id="title-overlay" class="overlay-screen">
     <div class="snes-panel title-card">
-      <div class="crest-badge">⚔️ PHASE 3 — COMBATS TACTIQUES &amp; BOUTIQUES</div>
+      <div class="crest-badge">⚔️ ⚔️ ÉDITION COMPLÈTE — LE SERMENT SILENCIEUX</div>
       <h1 class="game-title">L'Auberge du Griffon</h1>
       <p class="game-subtitle">Le Serment Silencieux</p>
       <p class="title-desc">
-        Dialogues préchargés par salle, combats SNES avec jauge de combo et parades audio, plus la forge de Mireille et l'herboristerie d'Hélène.
+        Les 6 régions complètes, la quête en 5 chapitres contre Seigneur Malakor, dialogues Gemini, combats tactiques et répétition espacée organique.
       </p>
       <button id="btn-start-audio" class="snes-btn snes-btn-primary">
         ▶ Toucher pour commencer
@@ -333,13 +334,41 @@
         </div>
         <hr class="snes-divider" />
         <div class="field-group">
-          <label>Sauvegarde locale (v3)</label>
+          <label>Sauvegarde locale (v4)</label>
           <div class="btn-row">
             <button id="btn-export-save" class="snes-btn" type="button">📤 Exporter JSON</button>
             <button id="btn-import-save" class="snes-btn" type="button">📥 Importer JSON</button>
+            <button id="btn-reset-save" class="snes-btn snes-btn-danger" type="button">🗑️ Nouvelle partie</button>
             <input id="input-import-file" type="file" accept="application/json" class="hidden" />
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📖 5-Chapter Story Chronicle Modal -->
+  <div id="story-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="snes-panel modal-card">
+      <div class="modal-header">
+        <h2>📖 Le Serment Silencieux (5 Chapitres)</h2>
+        <button id="btn-close-story" class="btn-mini">✕</button>
+      </div>
+      <div class="modal-body" id="story-body"></div>
+    </div>
+  </div>
+
+  <!-- 🏆 Final Boss Victory / Epilogue Chronicle -->
+  <div id="epilogue-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="snes-panel modal-card">
+      <div class="modal-header">
+        <h2>🏆 Victoire — Le Serment Accompli !</h2>
+        <button id="btn-close-epilogue" class="btn-mini">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="epilogue-subtitle" class="bag-stats" style="margin:0;line-height:1.45;"></p>
+        <div id="epilogue-stats" class="quest-list"></div>
+        <p class="item-desc" style="margin:0;">Le mode libre est ouvert : continuez à explorer les 6 régions, générer des quêtes à la taverne et perfectionner votre français !</p>
+        <button id="btn-epilogue-continue" class="snes-btn snes-btn-primary">✨ Continuer en mode libre</button>
       </div>
     </div>
   </div>
@@ -349,16 +378,16 @@
   <script type="module">
     const statusEl = document.getElementById('boot-status');
     const btn = document.getElementById('btn-start-audio');
-    import('./src/main.js?v=5')
+    import('./src/main.js?v=6')
       .then(() => {
         window.__GRIFFON_BOOTED__ = true;
         if (statusEl) {
-          statusEl.textContent = '✅ Phase 3.1 (Correctifs) prête ! Touchez le bouton ci-dessus.';
+          statusEl.textContent = '✅ Phase 4 (Jeu complet) prête ! Touchez le bouton ci-dessus.';
           statusEl.style.color = '#7bff9e';
         }
       })
       .catch(async (err) => {
-        const checks = ['./src/main.js?v=5', './src/api.js?v=5', './src/audio.js?v=5', './src/vocab.js?v=5', './src/dialogue.js?v=5', './src/combat.js?v=5', './src/world.js?v=5'];
+        const checks = ['./src/main.js?v=6', './src/api.js?v=6', './src/audio.js?v=6', './src/vocab.js?v=6', './src/dialogue.js?v=6', './src/combat.js?v=6', './src/world.js?v=6'];
         const missing = [];
         for (const url of checks) {
           try {

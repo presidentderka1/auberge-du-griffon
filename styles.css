@@ -407,3 +407,20 @@ input[type="password"], input[type="text"], select {
   display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
 }
 .btl-choice-grid .snes-btn { font-size: 0.86rem; line-height: 1.25; }
+
+/* Phase 4 Story Pill & Special Action Buttons */
+.hud-pill-chapter {
+  cursor: pointer; border-color: var(--snes-gold); color: var(--snes-gold);
+  font-weight: 700;
+}
+.hud-pill-chapter:active { transform: scale(0.95); }
+.snes-btn-gold {
+  border-color: #ffe88c;
+  background: linear-gradient(180deg, #b8841e, #6e4a0c);
+  color: #fff9e0;
+}
+.snes-btn-danger {
+  border-color: #ff9aa8;
+  background: linear-gradient(180deg, #9c2434, #5c121e);
+  color: #ffe8ec;
+}
