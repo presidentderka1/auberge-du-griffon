@@ -85,6 +85,7 @@ const NPC_PERSONAS = {
   gaspard: "Aubergiste chaleureux et paternel de L'Auberge du Griffon. Connaît toutes les rumeurs et propose le repos près du feu.",
   leo: "Barde enthousiaste qui compose une ballade sur Le Serment Silencieux et collectionne les histoires étranges.",
   pipo: "Chat roux parlant de la taverne, espiègle, fier et observateur. Glisse parfois un « Miaou ».",
+  meme: "Mémé, une adorable petite grand-mère paresseux toute fière de sa couronne, tout juste sortie d'une galette des Rois ! Drôle, tendre, un peu têtue, elle parle de sa canne, de galette, de ses voyages et encourage le héros avec affection.",
   mireille: "Forgeronne énergique et franche. Vend des épées et armures forgées sur son enclume.",
   helene: "Herboriste douce et curieuse. Vend des potions et éthers préparés avec les plantes de la Forêt d'Émeraude.",
   sybille: "Érudite attentive du village qui étudie les vieux blasons et les archives sur Seigneur Malakor.",
@@ -173,6 +174,33 @@ const RESCUE_BEATS = {
     },
     {
       npcLine: "Miaou ! Maintenant laisse-moi faire ma sieste près de la cheminée. Reviens me gratter les oreilles plus tard !",
+      choices: [],
+      isClosing: true,
+    },
+  ],
+  meme: [
+    {
+      npcLine: "Oh, bonjour mon trésor ! On vient tout juste de me trouver dans la galette des Rois ! Tu veux une petite part près du feu ?",
+      choices: [
+        { french: "Avec plaisir Mémé ! Quelle jolie couronne tu portes !", quality: "best" },
+        { french: "J'aime beaucoup les galettes quand elles jouent du violon.", quality: "partial" },
+        { french: "Mon tabouret a oublié de mettre ses chaussettes ce matin.", quality: "nonsense" },
+      ],
+      tileChallenge: { template: "Merci Mémé, j'adore la ___ des ___ !", answers: ["galette", "Rois"], distractors: ["brume", "épée", "pluie"] },
+      freePromptHint: "Réponds gentiment à Mémé à propos de la galette.",
+    },
+    {
+      npcLine: "Hihi, merci ! J'ai peut-être les jambes un peu lentes, mais je garde l'œil ouvert : n'oublie jamais ta canne… enfin, ton épée, avant d'aller en forêt !",
+      choices: [
+        { french: "Promis Mémé, je ferai très attention dans la forêt !", quality: "best" },
+        { french: "Ma canne préfère les forêts qui sentent la confiture de fraise.", quality: "partial" },
+        { french: "Est-ce que les nuages payent leurs impôts en fromage ?", quality: "nonsense" },
+      ],
+      tileChallenge: { template: "Je vais prendre mon ___ et faire ___ en forêt !", answers: ["épée", "attention"], distractors: ["oreiller", "soupe", "neige"] },
+      freePromptHint: "Rassure Mémé avant ton départ.",
+    },
+    {
+      npcLine: "Allez, file vivre de belles aventures, mon petit ! Reviens vite me raconter tes exploits autour d'une part de galette !",
       choices: [],
       isClosing: true,
     },
@@ -663,7 +691,7 @@ export class DialogueController {
     const el = document.getElementById('dlg-voice-badge');
     if (engine === 'loading') el.textContent = '⏳ Voix…';
     else if (typeof engine === 'string' && engine.startsWith('cloud:')) {
-      el.textContent = `☁️ Cloud FR-${engine.split(':')[1]}`;
+      el.textContent = `☁️ Chirp3 ${engine.split(':')[1]}`;
     } else if (engine === 'cloud') el.textContent = '☁️ Cloud TTS';
     else if (typeof engine === 'string' && engine.startsWith('gemini-tts:')) {
       el.textContent = `✨ ${engine.split(':')[1]}`;

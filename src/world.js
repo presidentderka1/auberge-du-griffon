@@ -52,6 +52,10 @@ export const CAST = {
     id: 'pipo', name: 'Pipo', role: 'Chat parlant', sprite: 'pipo', voice: 'Fenrir', isCat: true, interactRange: 36,
     greeting: "Miaou ! Ne me regarde pas comme ça, oui je parle français. Jette un œil dehors : la fontaine du village brille drôlement aujourd'hui.",
   },
+  meme: {
+    id: 'meme', name: 'Mémé', role: 'Grand-mère voyageuse', sprite: 'meme', voice: 'Vindemiatrix', isCat: true, idleAnim: 'meme-idle', interactRange: 38,
+    greeting: "Oh bonjour mon trésor ! Je viens de sortir de la galette des Rois avec ma couronne, mais où ai-je bien pu poser ma canne ?",
+  },
   mireille: {
     id: 'mireille', name: 'Mireille', role: 'Forgeronne', sprite: 'mireille', voice: 'Kore', shopType: 'forge', interactRange: 40,
     greeting: "Hé, voyageur ! Mon enclume ne refroidit jamais. Passe voir ma forge si tu veux une vraie lame contre les monstres de la forêt.",
@@ -134,8 +138,10 @@ export function createWorldScene(bridge) {
           this.load.spritesheet(key, `./assets/sprites/${key}.png`, { frameWidth: 32, frameHeight: 32 });
         }
       }
-      if (!this.textures.exists('pipo')) {
-        this.load.spritesheet('pipo', './assets/sprites/pipo.png', { frameWidth: 32, frameHeight: 32 });
+      for (const small of ['pipo', 'meme']) {
+        if (!this.textures.exists(small)) {
+          this.load.spritesheet(small, `./assets/sprites/${small}.png`, { frameWidth: 32, frameHeight: 32 });
+        }
       }
       for (const mon of ['slime', 'shadow', 'malakor']) {
         if (!this.textures.exists(mon)) {
@@ -169,6 +175,12 @@ export function createWorldScene(bridge) {
         key: 'pipo-idle',
         frames: this.anims.generateFrameNumbers('pipo', { start: 0, end: 1 }),
         frameRate: 1.8,
+        repeat: -1,
+      });
+      this.anims.create({
+        key: 'meme-idle',
+        frames: this.anims.generateFrameNumbers('meme', { start: 0, end: 1 }),
+        frameRate: 1.5,
         repeat: -1,
       });
       this.anims.create({
@@ -261,7 +273,7 @@ export function createWorldScene(bridge) {
           } else {
             sprite.body.setSize(14, 12);
             sprite.body.setOffset(9, 18);
-            if (info.isCat) sprite.play('pipo-idle');
+            if (info.isCat) sprite.play(info.idleAnim || 'pipo-idle');
           }
           this.physics.add.collider(this.player, sprite);
 
@@ -269,6 +281,8 @@ export function createWorldScene(bridge) {
             ? `${info.name} 🧪`
             : info.shopType === 'forge'
             ? `${info.name} ⚒️`
+            : info.id === 'meme'
+            ? `🦥 ${info.name} 👑`
             : info.isBossNpc
             ? `👑 ${info.name}`
             : info.name;

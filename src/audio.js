@@ -16,16 +16,17 @@ export const BGM_TRACKS = {
 };
 
 export const VOICE_PROFILES = {
-  Charon:    { gemini: 'Charon',    cloud: 'fr-FR-Neural2-D', cloudPitch: -1.5, cloudRate: 0.96, label: 'Gaspard',  pitch: 0.68, rateMul: 0.93 },
-  Puck:      { gemini: 'Puck',      cloud: 'fr-FR-Neural2-B', cloudPitch:  1.4, cloudRate: 1.05, label: 'Léo',      pitch: 1.16, rateMul: 1.06 },
-  Fenrir:    { gemini: 'Fenrir',    cloud: 'fr-FR-Neural2-B', cloudPitch:  4.8, cloudRate: 1.08, label: 'Pipo',     pitch: 1.42, rateMul: 1.10 },
-  Kore:      { gemini: 'Kore',      cloud: 'fr-FR-Neural2-E', cloudPitch: -1.8, cloudRate: 0.98, label: 'Mireille', pitch: 0.88, rateMul: 0.98 },
-  Aoede:     { gemini: 'Aoede',     cloud: 'fr-FR-Neural2-A', cloudPitch:  1.2, cloudRate: 0.98, label: 'Hélène',   pitch: 1.22, rateMul: 0.96 },
-  Leda:      { gemini: 'Leda',      cloud: 'fr-FR-Neural2-C', cloudPitch:  0.0, cloudRate: 0.96, label: 'Érudite',  pitch: 1.05, rateMul: 0.94 },
-  Zephyr:    { gemini: 'Zephyr',    cloud: 'fr-FR-Neural2-E', cloudPitch:  0.8, cloudRate: 1.04, label: 'Margot',   pitch: 0.96, rateMul: 1.05 },
-  Orus:      { gemini: 'Orus',      cloud: 'fr-FR-Neural2-D', cloudPitch: -3.2, cloudRate: 0.94, label: 'Thibault', pitch: 0.74, rateMul: 0.95 },
-  Boss:      { gemini: 'Orus',      cloud: 'fr-FR-Neural2-D', cloudPitch: -4.5, cloudRate: 0.91, label: 'Monstre',  pitch: 0.64, rateMul: 0.89 },
-  Malakor:   { gemini: 'Enceladus', cloud: 'fr-FR-Neural2-D', cloudPitch: -6.0, cloudRate: 0.87, label: 'Malakor',  pitch: 0.58, rateMul: 0.86 },
+  Charon:       { gemini: 'Charon',       cloud: 'fr-FR-Chirp3-HD-Charon',       cloudRate: 0.98, label: 'Charon',       pitch: 0.68, rateMul: 0.93 }, // Gaspard
+  Puck:         { gemini: 'Puck',         cloud: 'fr-FR-Chirp3-HD-Puck',         cloudRate: 1.04, label: 'Puck',         pitch: 1.16, rateMul: 1.06 }, // Léo
+  Fenrir:       { gemini: 'Fenrir',       cloud: 'fr-FR-Chirp3-HD-Fenrir',       cloudRate: 1.06, label: 'Fenrir',       pitch: 1.42, rateMul: 1.10 }, // Pipo
+  Vindemiatrix: { gemini: 'Vindemiatrix', cloud: 'fr-FR-Chirp3-HD-Vindemiatrix', cloudRate: 0.94, label: 'Vindemiatrix', pitch: 0.92, rateMul: 0.90 }, // Mémé
+  Kore:         { gemini: 'Kore',         cloud: 'fr-FR-Chirp3-HD-Kore',         cloudRate: 1.00, label: 'Kore',         pitch: 0.88, rateMul: 0.98 }, // Mireille
+  Aoede:        { gemini: 'Aoede',        cloud: 'fr-FR-Chirp3-HD-Aoede',        cloudRate: 1.00, label: 'Aoede',        pitch: 1.22, rateMul: 0.96 }, // Hélène
+  Leda:         { gemini: 'Leda',         cloud: 'fr-FR-Chirp3-HD-Leda',         cloudRate: 0.98, label: 'Leda',         pitch: 1.05, rateMul: 0.94 }, // Sybille & Élara
+  Zephyr:       { gemini: 'Zephyr',       cloud: 'fr-FR-Chirp3-HD-Zephyr',       cloudRate: 1.04, label: 'Zephyr',       pitch: 0.96, rateMul: 1.05 }, // Capitaine Margot
+  Orus:         { gemini: 'Orus',         cloud: 'fr-FR-Chirp3-HD-Orus',         cloudRate: 0.96, label: 'Orus',         pitch: 0.74, rateMul: 0.95 }, // Passeur Thibault
+  Boss:         { gemini: 'Algenib',      cloud: 'fr-FR-Chirp3-HD-Algenib',      cloudRate: 0.94, label: 'Algenib',      pitch: 0.64, rateMul: 0.89 }, // Monsters / Bosses
+  Malakor:      { gemini: 'Enceladus',    cloud: 'fr-FR-Chirp3-HD-Enceladus',    cloudRate: 0.92, label: 'Enceladus',    pitch: 0.58, rateMul: 0.86 }, // Seigneur Malakor
 };
 
 function openVoiceDb() {
@@ -275,22 +276,21 @@ export class AudioManager {
       if (!getEffectiveCloudTtsKey() || Date.now() < this.cloudTtsCooldownUntil) {
         throw new Error('Cloud TTS en pause');
       }
-      const cacheKey = `cloud1::${profile.cloud}::${profile.cloudPitch}::${text}`;
+      const cacheKey = `chirp3::${profile.cloud}::${text}`;
       const cached = await getCachedClip(cacheKey);
-      if (cached?.bytes) return { ...cached, engineTag: `cloud:${profile.cloud.slice(-1)}` };
+      if (cached?.bytes) return { ...cached, engineTag: `cloud:${profile.label}` };
       if (this.inFlightFetches.has(cacheKey)) return this.inFlightFetches.get(cacheKey);
 
       const promise = synthesizeCloudTts({
         text,
         cloudVoice: profile.cloud,
-        pitch: profile.cloudPitch,
-        speakingRate: profile.cloudRate,
-        timeoutMs: 4500,
+        speakingRate: profile.cloudRate || 1.0,
+        timeoutMs: 5500,
       })
         .then(async (res) => {
           const record = { bytes: res.bytes, mimeType: res.mimeType };
           await putCachedClip(cacheKey, record);
-          return { ...record, engineTag: `cloud:${profile.cloud.slice(-1)}` };
+          return { ...record, engineTag: `cloud:${profile.label}` };
         })
         .catch((err) => {
           // If 403/disabled, pause Cloud TTS for 60s so every turn drops instantly to device voice (zero lag!)

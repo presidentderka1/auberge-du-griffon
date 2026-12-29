@@ -279,10 +279,10 @@ export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality =
  */
 export async function synthesizeCloudTts({
   text,
-  cloudVoice = 'fr-FR-Neural2-A',
+  cloudVoice = 'fr-FR-Chirp3-HD-Aoede',
   pitch = 0.0,
   speakingRate = 1.0,
-  timeoutMs = 5000,
+  timeoutMs = 5500,
 }) {
   const apiKey = getEffectiveCloudTtsKey();
   if (!apiKey) throw new Error('Aucune clé API configurée.');
@@ -292,17 +292,22 @@ export async function synthesizeCloudTts({
 
   const start = performance.now();
   const makeRequest = async (voiceName) => {
+    const isChirp = Boolean(voiceName && voiceName.includes('Chirp3-HD'));
     const voiceObj = voiceName
       ? { languageCode: 'fr-FR', name: voiceName }
       : { languageCode: 'fr-FR' };
+    // Chirp 3: HD voices do NOT support pitch adjustments (sending pitch causes HTTP 400!)
+    const audioConfig = {
+      audioEncoding: 'MP3',
+      speakingRate: Math.max(0.5, Math.min(1.8, speakingRate)),
+    };
+    if (!isChirp && pitch !== 0) {
+      audioConfig.pitch = Math.max(-10, Math.min(10, pitch));
+    }
     const body = {
       input: { text: cleanText },
       voice: voiceObj,
-      audioConfig: {
-        audioEncoding: 'MP3',
-        speakingRate: Math.max(0.5, Math.min(1.8, speakingRate)),
-        pitch: Math.max(-10, Math.min(10, pitch)),
-      },
+      audioConfig,
     };
     const res = await fetchWithTimeout(
       `${CLOUD_TTS_URL}?key=${encodeURIComponent(apiKey)}`,
@@ -318,7 +323,10 @@ export async function synthesizeCloudTts({
   };
 
   let resp = await makeRequest(cloudVoice);
-  // If a specific Neural2 voice name isn't available, retry once with default fr-FR WaveNet/Standard
+  // If a specific Chirp 3 HD voice name isn't available, fall back cleanly to fr-FR-Chirp3-HD-Aoede, then default fr-FR
+  if (!resp.ok && resp.status === 400 && cloudVoice !== 'fr-FR-Chirp3-HD-Aoede') {
+    resp = await makeRequest('fr-FR-Chirp3-HD-Aoede');
+  }
   if (!resp.ok && resp.status === 400) {
     resp = await makeRequest(null);
   }
@@ -407,6 +415,7 @@ export async function generateDynamicQuest({
       { id: 'gaspard', name: 'Gaspard', region: 'auberge', role: 'aubergiste' },
       { id: 'leo', name: 'Léo', region: 'auberge', role: 'barde' },
       { id: 'pipo', name: 'Pipo', region: 'auberge', role: 'chat parlant' },
+      { id: 'meme', name: 'Mémé', region: 'auberge', role: 'grand-mère paresseux voyageuse' },
       { id: 'mireille', name: 'Mireille', region: 'village', role: 'forgeronne' },
       { id: 'helene', name: 'Hélène', region: 'village', role: 'herboriste' },
       { id: 'sybille', name: 'Sybille', region: 'village', role: 'érudite' },
@@ -477,12 +486,12 @@ export async function runApiDiagnostics({ quality = 'fast', voiceEngine = 'cloud
   }
 
   if (voiceEngine === 'cloud') {
-    report.push('\n🔎 Test 2/2 : Google Cloud Text-to-Speech (fr-FR-Neural2)…');
+    report.push('\n🔎 Test 2/2 : Google Cloud Chirp 3: HD (fr-FR-Chirp3-HD-Charon)…');
     try {
       const tts = await synthesizeCloudTts({
         text: "Bienvenue à l'Auberge du Griffon ! Les voix rapides sont prêtes.",
-        cloudVoice: 'fr-FR-Neural2-D',
-        pitch: -1.5,
+        cloudVoice: 'fr-FR-Chirp3-HD-Charon',
+        speakingRate: 1.0,
       });
       report.push(`✅ Cloud TTS OK — ${tts.model} (${tts.latencyMs} ms, MP3)`);
       if (audioManager) {
