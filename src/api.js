@@ -1,7 +1,9 @@
 // Gemini Text + TTS Client with Fallback Chain, Per-Model 429/503 Cooldowns, Batch Room Preload & Diagnostics
 
 const STORAGE_API_KEY = 'auberge_griffon_api_key';
+const STORAGE_CLOUD_TTS_KEY = 'auberge_griffon_cloud_tts_key';
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+const CLOUD_TTS_URL = 'https://texttospeech.googleapis.com/v1/text:synthesize';
 
 export const TEXT_MODEL_CHAIN = [
   'gemini-3.5-flash-lite',
@@ -32,6 +34,20 @@ export function setApiKey(key) {
   stickyTtsModel = null;
   localStorage.removeItem(STORAGE_STICKY_TTS);
   modelCooldownUntil.clear();
+}
+
+export function getCloudTtsKey() {
+  return (localStorage.getItem(STORAGE_CLOUD_TTS_KEY) || '').trim();
+}
+
+export function setCloudTtsKey(key) {
+  const cleaned = (key || '').trim();
+  if (cleaned) localStorage.setItem(STORAGE_CLOUD_TTS_KEY, cleaned);
+  else localStorage.removeItem(STORAGE_CLOUD_TTS_KEY);
+}
+
+export function getEffectiveCloudTtsKey() {
+  return getCloudTtsKey() || getApiKey();
 }
 
 function isBusyStatus(status, msg = '') {
@@ -179,7 +195,7 @@ export async function generateStructuredJson({
   throw finalErr;
 }
 
-export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality = 'fast', isFrenchTerm = false }) {
+export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality = 'fast', isFrenchTerm = false, timeoutMs = 4000 }) {
   const cleanText = String(text || '').trim();
   const wordCount = cleanText.split(/\s+/).filter(Boolean).length;
   // Prevent multilingual TTS from pronouncing isolated French words like 'ranger', 'place', 'table', 'chat' in English!
@@ -215,7 +231,7 @@ export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality =
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         },
-        9500
+        timeoutMs
       );
 
       const payload = await res.json().catch(() => ({}));
@@ -254,6 +270,79 @@ export async function synthesizeGeminiTts({ text, voiceName = 'Aoede', quality =
   const err = new Error('TTS Gemini occupé');
   err.isBusy = true;
   throw err;
+}
+
+
+/**
+ * Fast dedicated Google Cloud Text-to-Speech (Neural2 fr-FR, ~250-500ms, MP3 output).
+ * Uses optional dedicated Cloud TTS key or falls back to the main Gemini API key if enabled on the same project.
+ */
+export async function synthesizeCloudTts({
+  text,
+  cloudVoice = 'fr-FR-Neural2-A',
+  pitch = 0.0,
+  speakingRate = 1.0,
+  timeoutMs = 5000,
+}) {
+  const apiKey = getEffectiveCloudTtsKey();
+  if (!apiKey) throw new Error('Aucune clé API configurée.');
+
+  const cleanText = String(text || '').trim();
+  if (!cleanText) throw new Error('Texte vide.');
+
+  const start = performance.now();
+  const makeRequest = async (voiceName) => {
+    const voiceObj = voiceName
+      ? { languageCode: 'fr-FR', name: voiceName }
+      : { languageCode: 'fr-FR' };
+    const body = {
+      input: { text: cleanText },
+      voice: voiceObj,
+      audioConfig: {
+        audioEncoding: 'MP3',
+        speakingRate: Math.max(0.5, Math.min(1.8, speakingRate)),
+        pitch: Math.max(-10, Math.min(10, pitch)),
+      },
+    };
+    const res = await fetchWithTimeout(
+      `${CLOUD_TTS_URL}?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      timeoutMs
+    );
+    const payload = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, payload };
+  };
+
+  let resp = await makeRequest(cloudVoice);
+  // If a specific Neural2 voice name isn't available, retry once with default fr-FR WaveNet/Standard
+  if (!resp.ok && resp.status === 400) {
+    resp = await makeRequest(null);
+  }
+
+  if (!resp.ok) {
+    const msg = resp.payload?.error?.message || `HTTP ${resp.status}`;
+    const err = new Error(msg);
+    err.status = resp.status;
+    throw err;
+  }
+
+  const b64 = resp.payload?.audioContent;
+  if (!b64) throw new Error('Réponse audio Cloud TTS vide.');
+
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+  return {
+    bytes,
+    mimeType: 'audio/mpeg',
+    model: cloudVoice || 'fr-FR',
+    latencyMs: Math.round(performance.now() - start),
+  };
 }
 
 /**
@@ -368,13 +457,13 @@ export async function generateDynamicQuest({
   };
 }
 
-export async function runApiDiagnostics({ quality = 'fast', audioManager = null } = {}) {
+export async function runApiDiagnostics({ quality = 'fast', voiceEngine = 'cloud', audioManager = null } = {}) {
   const report = [];
   if (!getApiKey()) {
-    return '❌ Aucune clé enregistrée. Collez votre clé API Gemini puis cliquez sur Enregistrer.';
+    return '❌ Aucune clé Gemini enregistrée. Collez votre clé puis cliquez sur Enregistrer.';
   }
 
-  report.push('🔎 Test 1/2 : Modèle texte & JSON…');
+  report.push('🔎 Test 1/2 : Modèle texte & JSON (Gemini)…');
   try {
     const res = await generateStructuredJson({
       systemInstruction: 'Réponds uniquement en JSON valide.',
@@ -387,21 +476,51 @@ export async function runApiDiagnostics({ quality = 'fast', audioManager = null 
     report.push(`❌ Texte ÉCHEC — ${err.message}`);
   }
 
-  report.push('\n🔎 Test 2/2 : Synthèse vocale (TTS) française…');
-  try {
-    const tts = await synthesizeGeminiTts({
-      text: "Bienvenue à l'Auberge du Griffon !",
-      voiceName: 'Charon',
-      quality,
-    });
-    report.push(`✅ TTS OK — ${tts.model} (${tts.latencyMs} ms, ${tts.mimeType})`);
-    if (audioManager) {
-      await audioManager.playRawBytes(tts.bytes, tts.mimeType, { rate: 1.0 });
-      report.push('🔊 Lecture audio confirmée.');
+  if (voiceEngine === 'cloud') {
+    report.push('\n🔎 Test 2/2 : Google Cloud Text-to-Speech (fr-FR-Neural2)…');
+    try {
+      const tts = await synthesizeCloudTts({
+        text: "Bienvenue à l'Auberge du Griffon ! Les voix rapides sont prêtes.",
+        cloudVoice: 'fr-FR-Neural2-D',
+        pitch: -1.5,
+      });
+      report.push(`✅ Cloud TTS OK — ${tts.model} (${tts.latencyMs} ms, MP3)`);
+      if (audioManager) {
+        await audioManager.playRawBytes(tts.bytes, tts.mimeType, { rate: 1.0 });
+        report.push('🔊 Lecture audio confirmée !');
+      }
+    } catch (err) {
+      report.push(`⚠️ Cloud TTS non actif — ${err.message}`);
+      report.push('   → Activez "Cloud Text-to-Speech API" dans Google Cloud Console, ou passez le moteur vocal sur "Appareil instantané" ou "Gemini TTS (3.5s)".');
     }
-  } catch (err) {
-    report.push(`⚠️ TTS Gemini indisponible — ${err.message}`);
-    report.push('   → Repli navigateur fr-FR actif.');
+  } else if (voiceEngine === 'gemini-fast') {
+    report.push('\n🔎 Test 2/2 : Gemini TTS (plafond 3.5s)…');
+    try {
+      const tts = await synthesizeGeminiTts({
+        text: "Bienvenue à l'Auberge du Griffon !",
+        voiceName: 'Charon',
+        quality,
+        timeoutMs: 6500,
+      });
+      report.push(`✅ Gemini TTS OK — ${tts.model} (${tts.latencyMs} ms)`);
+      if (audioManager) {
+        await audioManager.playRawBytes(tts.bytes, tts.mimeType, { rate: 1.0 });
+        report.push('🔊 Lecture audio confirmée !');
+      }
+    } catch (err) {
+      report.push(`⚠️ Gemini TTS occupé — ${err.message}`);
+      report.push('   → Repli instantané appareil fr-FR actif.');
+    }
+  } else {
+    const frVoices = ('speechSynthesis' in window)
+      ? window.speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith('fr'))
+      : [];
+    report.push(`\n🔎 Test 2/2 : Voix locales de l'appareil (0 ms)…`);
+    report.push(`✅ ${frVoices.length} voix française(s) détectée(s) sur cet appareil.`);
+    if (audioManager) {
+      await audioManager.speak("Bienvenue à l'Auberge du Griffon !", { voiceName: 'Charon', rate: 1.0 });
+    }
   }
+
   return report.join('\n');
 }

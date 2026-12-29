@@ -662,6 +662,9 @@ export class DialogueController {
   setVoiceBadge(engine) {
     const el = document.getElementById('dlg-voice-badge');
     if (engine === 'loading') el.textContent = '⏳ Voix…';
+    else if (typeof engine === 'string' && engine.startsWith('cloud:')) {
+      el.textContent = `☁️ Cloud FR-${engine.split(':')[1]}`;
+    } else if (engine === 'cloud') el.textContent = '☁️ Cloud TTS';
     else if (typeof engine === 'string' && engine.startsWith('gemini-tts:')) {
       el.textContent = `✨ ${engine.split(':')[1]}`;
     } else if (engine === 'gemini-tts') el.textContent = '✨ Gemini TTS';
@@ -866,7 +869,7 @@ export class DialogueController {
     this.audio.speak(turn.npcLine, {
       voiceName: this.currentNpc.voice || 'Aoede',
       rate: 1.0,
-      onEngine: (e) => this.setVoiceBadge(turn.isRescue && e !== 'gemini-tts' ? 'rescue' : e),
+      onEngine: (e) => this.setVoiceBadge(e),
     });
   }
 

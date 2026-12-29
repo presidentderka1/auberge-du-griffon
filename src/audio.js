@@ -1,5 +1,5 @@
 // Single-Channel Voice/TTS Manager, Distinct Voices, Rate-Safe Preloader, BGM Ducking & 16-bit Battle SFX
-import { synthesizeGeminiTts, getApiKey } from './api.js';
+import { synthesizeGeminiTts, synthesizeCloudTts, getApiKey, getEffectiveCloudTtsKey } from './api.js';
 
 const DB_NAME = 'AubergeVoiceCache';
 const STORE_NAME = 'clips';
@@ -16,16 +16,16 @@ export const BGM_TRACKS = {
 };
 
 export const VOICE_PROFILES = {
-  Charon:    { gemini: 'Charon',    pitch: 0.68, rateMul: 0.93 }, // Gaspard (warm deep baritone)
-  Puck:      { gemini: 'Puck',      pitch: 1.16, rateMul: 1.06 }, // Léo (bright lively bard)
-  Fenrir:    { gemini: 'Fenrir',    pitch: 1.42, rateMul: 1.10 }, // Pipo (playful talking cat)
-  Kore:      { gemini: 'Kore',      pitch: 0.88, rateMul: 0.98 }, // Mireille (strong blacksmith)
-  Aoede:     { gemini: 'Aoede',     pitch: 1.22, rateMul: 0.96 }, // Hélène (warm herbalist)
-  Leda:      { gemini: 'Leda',      pitch: 1.05, rateMul: 0.94 }, // Sybille & Élara (calm scholar)
-  Zephyr:    { gemini: 'Zephyr',    pitch: 0.96, rateMul: 1.05 }, // Capitaine Margot (crisp scout)
-  Orus:      { gemini: 'Orus',      pitch: 0.74, rateMul: 0.95 }, // Passeur Thibault (gruff sailor)
-  Boss:      { gemini: 'Orus',      pitch: 0.64, rateMul: 0.89 }, // Enemies / Boss telegraphs
-  Malakor:   { gemini: 'Enceladus', pitch: 0.58, rateMul: 0.86 }, // Seigneur Malakor
+  Charon:    { gemini: 'Charon',    cloud: 'fr-FR-Neural2-D', cloudPitch: -1.5, cloudRate: 0.96, label: 'Gaspard',  pitch: 0.68, rateMul: 0.93 },
+  Puck:      { gemini: 'Puck',      cloud: 'fr-FR-Neural2-B', cloudPitch:  1.4, cloudRate: 1.05, label: 'Léo',      pitch: 1.16, rateMul: 1.06 },
+  Fenrir:    { gemini: 'Fenrir',    cloud: 'fr-FR-Neural2-B', cloudPitch:  4.8, cloudRate: 1.08, label: 'Pipo',     pitch: 1.42, rateMul: 1.10 },
+  Kore:      { gemini: 'Kore',      cloud: 'fr-FR-Neural2-E', cloudPitch: -1.8, cloudRate: 0.98, label: 'Mireille', pitch: 0.88, rateMul: 0.98 },
+  Aoede:     { gemini: 'Aoede',     cloud: 'fr-FR-Neural2-A', cloudPitch:  1.2, cloudRate: 0.98, label: 'Hélène',   pitch: 1.22, rateMul: 0.96 },
+  Leda:      { gemini: 'Leda',      cloud: 'fr-FR-Neural2-C', cloudPitch:  0.0, cloudRate: 0.96, label: 'Érudite',  pitch: 1.05, rateMul: 0.94 },
+  Zephyr:    { gemini: 'Zephyr',    cloud: 'fr-FR-Neural2-E', cloudPitch:  0.8, cloudRate: 1.04, label: 'Margot',   pitch: 0.96, rateMul: 1.05 },
+  Orus:      { gemini: 'Orus',      cloud: 'fr-FR-Neural2-D', cloudPitch: -3.2, cloudRate: 0.94, label: 'Thibault', pitch: 0.74, rateMul: 0.95 },
+  Boss:      { gemini: 'Orus',      cloud: 'fr-FR-Neural2-D', cloudPitch: -4.5, cloudRate: 0.91, label: 'Monstre',  pitch: 0.64, rateMul: 0.89 },
+  Malakor:   { gemini: 'Enceladus', cloud: 'fr-FR-Neural2-D', cloudPitch: -6.0, cloudRate: 0.87, label: 'Malakor',  pitch: 0.58, rateMul: 0.86 },
 };
 
 function openVoiceDb() {
@@ -79,6 +79,8 @@ export class AudioManager {
     this.bgmVolume = 0.55;
     this.voiceVolume = 1.0;
     this.ttsQuality = 'fast';
+    this.voiceEngine = 'cloud'; // 'cloud' | 'gemini-fast' | 'device'
+    this.cloudTtsCooldownUntil = 0;
 
     this.playSessionId = 0;
     this.preloadGeneration = 0;
@@ -263,9 +265,50 @@ export class AudioManager {
 
   async fetchOrLoadClip(text, voiceName = 'Aoede', isFrenchTerm = false) {
     const profile = VOICE_PROFILES[voiceName] || VOICE_PROFILES.Aoede;
+    const engine = this.voiceEngine || 'cloud';
+
+    if (engine === 'device') {
+      throw new Error('Mode appareil local');
+    }
+
+    if (engine === 'cloud') {
+      if (!getEffectiveCloudTtsKey() || Date.now() < this.cloudTtsCooldownUntil) {
+        throw new Error('Cloud TTS en pause');
+      }
+      const cacheKey = `cloud1::${profile.cloud}::${profile.cloudPitch}::${text}`;
+      const cached = await getCachedClip(cacheKey);
+      if (cached?.bytes) return { ...cached, engineTag: `cloud:${profile.cloud.slice(-1)}` };
+      if (this.inFlightFetches.has(cacheKey)) return this.inFlightFetches.get(cacheKey);
+
+      const promise = synthesizeCloudTts({
+        text,
+        cloudVoice: profile.cloud,
+        pitch: profile.cloudPitch,
+        speakingRate: profile.cloudRate,
+        timeoutMs: 4500,
+      })
+        .then(async (res) => {
+          const record = { bytes: res.bytes, mimeType: res.mimeType };
+          await putCachedClip(cacheKey, record);
+          return { ...record, engineTag: `cloud:${profile.cloud.slice(-1)}` };
+        })
+        .catch((err) => {
+          // If 403/disabled, pause Cloud TTS for 60s so every turn drops instantly to device voice (zero lag!)
+          if (err.status === 403 || err.status === 401) {
+            this.cloudTtsCooldownUntil = Date.now() + 60000;
+          }
+          throw err;
+        })
+        .finally(() => this.inFlightFetches.delete(cacheKey));
+
+      this.inFlightFetches.set(cacheKey, promise);
+      return promise;
+    }
+
+    // 'gemini-fast': 3.5s hard cap so you NEVER wait 10+ seconds!
     const cacheKey = `v4::${this.ttsQuality}::${profile.gemini}::${isFrenchTerm ? 'term' : 'line'}::${text}`;
     const cached = await getCachedClip(cacheKey);
-    if (cached?.bytes) return cached;
+    if (cached?.bytes) return { ...cached, engineTag: `gemini-tts:${profile.gemini}` };
     if (this.inFlightFetches.has(cacheKey)) return this.inFlightFetches.get(cacheKey);
 
     const promise = synthesizeGeminiTts({
@@ -273,11 +316,12 @@ export class AudioManager {
       voiceName: profile.gemini,
       quality: this.ttsQuality,
       isFrenchTerm,
+      timeoutMs: 3500,
     })
       .then(async (res) => {
         const record = { bytes: res.bytes, mimeType: res.mimeType };
         await putCachedClip(cacheKey, record);
-        return record;
+        return { ...record, engineTag: `gemini-tts:${profile.gemini}` };
       })
       .finally(() => this.inFlightFetches.delete(cacheKey));
 
@@ -341,7 +385,11 @@ export class AudioManager {
     this.stopVoice();
     const session = this.playSessionId;
 
-    if (getApiKey()) {
+    const canTryRemote =
+      (this.voiceEngine === 'cloud' && getEffectiveCloudTtsKey() && Date.now() >= this.cloudTtsCooldownUntil) ||
+      (this.voiceEngine === 'gemini-fast' && getApiKey());
+
+    if (canTryRemote) {
       try {
         onEngine?.('loading');
         const clip = await this.fetchOrLoadClip(text, voiceName, isFrenchTerm);
@@ -353,8 +401,8 @@ export class AudioManager {
         src.playbackRate.value = rate;
         src.connect(this.voiceGain);
         this.activeVoiceSource = src;
-        this.lastEngine = 'gemini-tts';
-        onEngine?.(`gemini-tts:${(VOICE_PROFILES[voiceName] || VOICE_PROFILES.Aoede).gemini}`);
+        this.lastEngine = clip.engineTag || 'cloud';
+        onEngine?.(clip.engineTag || 'cloud');
         this.duckBgm(true);
         await new Promise((resolve) => {
           src.onended = () => {
@@ -366,12 +414,13 @@ export class AudioManager {
           };
           src.start(0);
         });
-        return { engine: 'gemini-tts' };
+        return { engine: this.lastEngine };
       } catch (_) {
         if (session !== this.playSessionId) return { engine: 'cancelled' };
       }
     }
 
+    // Instant on-device French voice fallback (0 ms wait)
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window)) return resolve({ engine: 'none' });
       const profile = VOICE_PROFILES[voiceName] || VOICE_PROFILES.Aoede;
@@ -402,20 +451,42 @@ export class AudioManager {
   }
 
   /**
-   * Staggered 1-at-a-time preloader so region entry never triggers Gemini 429 rate bursts.
-   */
-  /**
-   * Checks IndexedDB cache without firing unrequested TTS bursts on room entry
-   * (prevents exhausting free-tier Gemini TTS RPM quota before you talk to an NPC).
+   * With Google Cloud TTS (high quota, ~0.3s), proactively preloads room opening clips cleanly!
+   * With Gemini TTS or Device mode, checks cache only to protect Gemini RPM quota.
    */
   async preloadRegionVoices(items, onProgress) {
     this.preloadGeneration += 1;
     const gen = this.preloadGeneration;
     const total = items.length;
-    if (!total || !getApiKey()) {
-      onProgress?.(0, total);
+    if (!total) {
+      onProgress?.(0, 0);
       return;
     }
+
+    if (this.voiceEngine === 'device') {
+      onProgress?.(total, total);
+      return;
+    }
+
+    if (this.voiceEngine === 'cloud' && getEffectiveCloudTtsKey() && Date.now() >= this.cloudTtsCooldownUntil) {
+      let done = 0;
+      onProgress?.(done, total);
+      for (const item of items) {
+        if (gen !== this.preloadGeneration) return;
+        try {
+          await this.fetchOrLoadClip(item.text, item.voiceName || 'Aoede');
+          done += 1;
+          onProgress?.(done, total);
+        } catch (_) {
+          // Stop quietly if Cloud TTS isn't enabled yet
+          onProgress?.(done, total);
+          return;
+        }
+      }
+      return;
+    }
+
+    // Gemini TTS mode: cache-check only
     let cachedCount = 0;
     for (const item of items) {
       if (gen !== this.preloadGeneration) return;
@@ -424,8 +495,6 @@ export class AudioManager {
       const hit = await getCachedClip(key);
       if (hit?.bytes) cachedCount += 1;
     }
-    if (gen === this.preloadGeneration) {
-      onProgress?.(cachedCount, total);
-    }
+    if (gen === this.preloadGeneration) onProgress?.(cachedCount, total);
   }
 }

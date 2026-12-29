@@ -1,5 +1,5 @@
 // Entry Point: Save State v3, HUD, Smart Dialogue, Tactical Battles, Shops (Hélène & Mireille), Quest Board & Phaser 4.3
-import { getApiKey, setApiKey, runApiDiagnostics, generateDynamicQuest } from './api.js';
+import { getApiKey, setApiKey, getCloudTtsKey, setCloudTtsKey, runApiDiagnostics, generateDynamicQuest } from './api.js';
 import { AudioManager } from './audio.js';
 import { createWorldScene, REGIONS, CAST } from './world.js';
 import { DialogueController } from './dialogue.js';
@@ -112,7 +112,7 @@ function createDefaultSave() {
     player: { hp: 34, maxHp: 40, mp: 16, maxMp: 20, gold: 45, level: 1, xp: 0 },
     equipment: { weapon: null, armor: null, owned: [] },
     linguistics: { xp: 0, pace: 'normal', flaggedVocab: {} },
-    settings: { ttsQuality: 'fast', bgmVolume: 0.55, voiceVolume: 1.0 },
+    settings: { voiceEngine: 'cloud', ttsQuality: 'fast', bgmVolume: 0.55, voiceVolume: 1.0 },
     inventory: { potion: 2, hiPotion: 0, ether: 1 },
     unlockedRegions: ['auberge', 'village', 'foret'],
     story: { defeatedBosses: [], oathAwakened: false, completed: false, battlesWon: 0 },
@@ -189,6 +189,7 @@ function showToast(msg) {
 
 const saveState = loadSaveState();
 const audio = new AudioManager();
+audio.voiceEngine = saveState.settings.voiceEngine || 'cloud';
 audio.ttsQuality = saveState.settings.ttsQuality;
 audio.setVolumes({ bgm: saveState.settings.bgmVolume, voice: saveState.settings.voiceVolume });
 
@@ -702,6 +703,8 @@ const settingsModal = document.getElementById('settings-modal');
 document.getElementById('btn-settings').addEventListener('click', () => {
   clearDpad(); audio.playSfx('blip');
   document.getElementById('input-api-key').value = getApiKey();
+  document.getElementById('input-cloud-tts-key').value = getCloudTtsKey();
+  document.getElementById('select-voice-engine').value = saveState.settings.voiceEngine || 'cloud';
   document.getElementById('select-tts-quality').value = saveState.settings.ttsQuality;
   document.getElementById('select-pace').value = saveState.linguistics.pace;
   document.getElementById('vol-bgm').value = saveState.settings.bgmVolume;
@@ -713,14 +716,30 @@ document.getElementById('btn-toggle-key').addEventListener('click', () => {
   const i = document.getElementById('input-api-key'); i.type = i.type === 'password' ? 'text' : 'password';
 });
 document.getElementById('btn-save-key').addEventListener('click', () => {
-  setApiKey(document.getElementById('input-api-key').value); showToast('💾 Clé API enregistrée localement.');
+  setApiKey(document.getElementById('input-api-key').value);
+  setCloudTtsKey(document.getElementById('input-cloud-tts-key').value);
+  audio.cloudTtsCooldownUntil = 0;
+  showToast('💾 Clés API enregistrées localement.');
 });
 document.getElementById('btn-test-api').addEventListener('click', async () => {
   setApiKey(document.getElementById('input-api-key').value);
+  setCloudTtsKey(document.getElementById('input-cloud-tts-key').value);
+  audio.cloudTtsCooldownUntil = 0;
   const out = document.getElementById('api-diag-output');
   out.classList.remove('hidden');
-  out.textContent = '⏳ Diagnostic en cours (texte + TTS + latence)…';
-  out.textContent = await runApiDiagnostics({ quality: saveState.settings.ttsQuality, audioManager: audio });
+  out.textContent = '⏳ Diagnostic en cours (texte + moteur vocal + latence)…';
+  out.textContent = await runApiDiagnostics({
+    quality: saveState.settings.ttsQuality,
+    voiceEngine: saveState.settings.voiceEngine || 'cloud',
+    audioManager: audio,
+  });
+});
+document.getElementById('select-voice-engine').addEventListener('change', (e) => {
+  saveState.settings.voiceEngine = e.target.value;
+  audio.voiceEngine = e.target.value;
+  audio.cloudTtsCooldownUntil = 0;
+  persistSaveState();
+  showToast('🔊 Moteur vocal mis à jour !');
 });
 document.getElementById('select-tts-quality').addEventListener('change', (e) => {
   saveState.settings.ttsQuality = e.target.value; audio.ttsQuality = e.target.value; persistSaveState();
@@ -830,7 +849,8 @@ async function launchProfile(slotId) {
     Object.assign(saveState, fresh);
     persistSaveState();
 
-    audio.ttsQuality = saveState.settings.ttsQuality;
+    audio.voiceEngine = saveState.settings.voiceEngine || 'cloud';
+audio.ttsQuality = saveState.settings.ttsQuality;
     audio.setVolumes({ bgm: saveState.settings.bgmVolume, voice: saveState.settings.voiceVolume });
     await audio.unlockAudio();
     audio.playSfx('blip');
