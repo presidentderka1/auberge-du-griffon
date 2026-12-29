@@ -46,8 +46,9 @@ html, body {
 
 .error-banner {
   position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-  width: min(94vw, 620px); z-index: 1000; display: flex; align-items: center; justify-content: space-between;
-  gap: 10px; padding: 10px 14px; background: #5c1622; border: 2px solid #ff8c9a; border-radius: 8px; font-size: 0.86rem;
+  width: min(92vw, 520px); max-height: 74px; overflow: hidden; z-index: 1000;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 8px 12px; background: rgba(92, 22, 34, 0.96); border: 2px solid #ff8c9a; border-radius: 8px; font-size: 0.8rem;
 }
 
 /* Top HUD */
@@ -341,3 +342,68 @@ input[type="password"], input[type="text"], select {
   color: var(--snes-text); font-size: 0.84rem; font-weight: 700;
   box-shadow: 0 6px 20px rgba(0,0,0,0.55); text-align: center; max-width: 92vw;
 }
+
+/* Phase 3 SNES Tactical Battle Overlay */
+.battle-ui {
+  position: fixed; inset: 0; z-index: 35;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+.battle-top-bar {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  max-width: 680px; width: 100%; margin: 0 auto; pointer-events: auto;
+}
+
+.btl-stat-box {
+  padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;
+}
+.btl-stat-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  font-size: 0.78rem; color: var(--snes-gold);
+}
+.bar-enemy { background: linear-gradient(90deg, #d93b50, #ff7a88); }
+.combo-lbl { font-size: 0.72rem; color: #ffe46b; font-weight: 700; }
+.combo-track { height: 5px; margin-top: 2px; }
+.bar-combo { background: linear-gradient(90deg, #f59e0b, #ffe46b); }
+
+.telegraph-pill {
+  margin-top: 2px; padding: 3px 7px; border-radius: 6px;
+  background: rgba(217, 59, 80, 0.3); border: 1px solid #ff8c9a;
+  color: #ffd0d6; font-size: 0.7rem; font-weight: 700;
+  animation: pulseWarn 0.9s infinite alternate;
+}
+@keyframes pulseWarn {
+  from { opacity: 0.72; }
+  to { opacity: 1; }
+}
+
+.battle-deck {
+  max-width: 660px; width: 100%; margin: 0 auto;
+  max-height: 54dvh; overflow-y: auto; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 9px;
+  pointer-events: auto; touch-action: pan-y;
+}
+
+.btl-banner {
+  font-size: 0.92rem; font-weight: 700; color: var(--snes-gold);
+  line-height: 1.35;
+}
+
+.btl-cmd-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.cmd-sub { font-size: 0.7rem; font-weight: 400; color: var(--snes-muted); margin-top: 2px; }
+.btl-flee-btn { grid-column: 1 / -1; min-height: 36px; font-size: 0.82rem; opacity: 0.88; }
+
+.btl-challenge { display: flex; flex-direction: column; gap: 8px; }
+.btl-word-prompt {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 11px; border-radius: 8px; background: rgba(7, 10, 26, 0.75);
+  border: 1px solid #5264ad; font-size: 0.96rem;
+}
+.btl-choice-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+}
+.btl-choice-grid .snes-btn { font-size: 0.86rem; line-height: 1.25; }

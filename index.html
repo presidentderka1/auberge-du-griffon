@@ -10,15 +10,16 @@
   <title>L'Auberge du Griffon : Le Serment Silencieux</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=3",
-      "./src/audio.js": "./src/audio.js?v=3",
-      "./src/vocab.js": "./src/vocab.js?v=3",
-      "./src/dialogue.js": "./src/dialogue.js?v=3",
-      "./src/world.js": "./src/world.js?v=3"
+      "./src/api.js": "./src/api.js?v=4",
+      "./src/audio.js": "./src/audio.js?v=4",
+      "./src/vocab.js": "./src/vocab.js?v=4",
+      "./src/dialogue.js": "./src/dialogue.js?v=4",
+      "./src/combat.js": "./src/combat.js?v=4",
+      "./src/world.js": "./src/world.js?v=4"
     }
   }
   </script>
@@ -28,11 +29,12 @@
       var banner = document.getElementById('error-banner');
       var txt = document.getElementById('error-banner-text');
       var hint = document.getElementById('boot-status');
-      if (txt && banner) { txt.textContent = '⚠️ ' + msg; banner.classList.remove('hidden'); }
-      if (hint) { hint.textContent = '❌ ' + msg; hint.style.color = '#ff9aa8'; }
+      var clean = String(msg || 'Erreur').slice(0, 120);
+      if (txt && banner) { txt.textContent = '⚠️ ' + clean; banner.classList.remove('hidden'); }
+      if (hint) { hint.textContent = '❌ ' + clean; hint.style.color = '#ff9aa8'; }
     };
-    window.addEventListener('error', function(e) { window.__showEarlyError__(e.message || 'Erreur au chargement'); });
-    window.addEventListener('unhandledrejection', function(e) { window.__showEarlyError__((e.reason && e.reason.message) || String(e.reason || 'Erreur asynchrone')); });
+    window.addEventListener('error', function(e) { window.__showEarlyError__(e.message); });
+    window.addEventListener('unhandledrejection', function(e) { window.__showEarlyError__((e.reason && e.reason.message) || String(e.reason)); });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js" defer></script>
 </head>
@@ -50,18 +52,18 @@
       <div class="hud-status-card">
         <div class="hud-region-row">
           <span id="hud-region" class="hud-region-name">🏰 L'Auberge du Griffon</span>
-          <span id="hud-gold" class="hud-gold">🪙 35</span>
+          <span id="hud-gold" class="hud-gold">Niv.1 · 🪙 45</span>
         </div>
         <div class="hud-bars">
           <div class="bar-wrap">
             <span class="bar-lbl">PV</span>
-            <div class="bar-track"><div id="bar-hp-fill" class="bar-fill bar-hp" style="width:70%"></div></div>
-            <span id="bar-hp-text" class="bar-val">28/40</span>
+            <div class="bar-track"><div id="bar-hp-fill" class="bar-fill bar-hp" style="width:85%"></div></div>
+            <span id="bar-hp-text" class="bar-val">34/40</span>
           </div>
           <div class="bar-wrap">
             <span class="bar-lbl">PM</span>
-            <div class="bar-track"><div id="bar-mp-fill" class="bar-fill bar-mp" style="width:60%"></div></div>
-            <span id="bar-mp-text" class="bar-val">12/20</span>
+            <div class="bar-track"><div id="bar-mp-fill" class="bar-fill bar-mp" style="width:80%"></div></div>
+            <span id="bar-mp-text" class="bar-val">16/20</span>
           </div>
         </div>
       </div>
@@ -69,7 +71,7 @@
     </div>
     <div class="hud-right">
       <button id="btn-map" class="hud-btn" title="Carte">🗺️</button>
-      <button id="btn-bag" class="hud-btn" title="Sac">🧪</button>
+      <button id="btn-bag" class="hud-btn" title="Sac &amp; Équipement">🧪</button>
       <button id="btn-log" class="hud-btn" title="Journal &amp; Mots">📜</button>
       <button id="btn-settings" class="hud-btn hud-btn-accent" title="Réglages">⚙️</button>
     </div>
@@ -92,7 +94,51 @@
     </div>
   </div>
 
-  <!-- Phase 2 Smart SNES Dialogue Box -->
+  <!-- Phase 3 Tactical SNES Battle Overlay -->
+  <section id="battle-ui" class="battle-ui hidden" aria-label="Combat tactique">
+    <div class="battle-top-bar">
+      <div class="snes-panel btl-stat-box">
+        <div class="btl-stat-head">
+          <strong id="btl-enemy-name">Slime Émeraude</strong>
+          <span id="btl-enemy-hp-text">46/46</span>
+        </div>
+        <div class="bar-track"><div id="btl-enemy-hp-fill" class="bar-fill bar-enemy" style="width:100%"></div></div>
+        <div id="btl-telegraph-badge" class="telegraph-pill hidden">⚠️ Attaque chargée — 🛡️ Parer !</div>
+      </div>
+
+      <div class="snes-panel btl-stat-box">
+        <div class="btl-stat-head">
+          <strong id="btl-hero-lvl">Héros · Niv. 1</strong>
+          <span id="btl-combo-text" class="combo-lbl">Combo x1 (0)</span>
+        </div>
+        <div class="bar-wrap">
+          <span class="bar-lbl">PV</span>
+          <div class="bar-track"><div id="btl-hero-hp-fill" class="bar-fill bar-hp" style="width:85%"></div></div>
+          <span id="btl-hero-hp-text" class="bar-val">34/40</span>
+        </div>
+        <div class="bar-wrap">
+          <span class="bar-lbl">PM</span>
+          <div class="bar-track"><div id="btl-hero-mp-fill" class="bar-fill bar-mp" style="width:80%"></div></div>
+          <span id="btl-hero-mp-text" class="bar-val">16/20</span>
+        </div>
+        <div class="bar-track combo-track"><div id="btl-combo-fill" class="bar-fill bar-combo" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="snes-panel battle-deck">
+      <div id="btl-banner" class="btl-banner">Choisissez votre action !</div>
+      <div id="btl-commands" class="btl-cmd-grid">
+        <button id="btn-cmd-attack" class="snes-btn snes-btn-primary">⚔️ Attaquer<div class="cmd-sub">Vocabulaire</div></button>
+        <button id="btn-cmd-magic" class="snes-btn">✨ Magie<div class="cmd-sub">Incantation</div></button>
+        <button id="btn-cmd-parry" class="snes-btn">🛡️ Parer<div class="cmd-sub">Écoute audio</div></button>
+        <button id="btn-cmd-item" class="snes-btn">🧪 Objets<div class="cmd-sub">Soins &amp; PM</div></button>
+        <button id="btn-cmd-flee" class="snes-btn btl-flee-btn">🏃 Fuir</button>
+      </div>
+      <div id="btl-challenge" class="btl-challenge hidden"></div>
+    </div>
+  </section>
+
+  <!-- Smart SNES Dialogue Box -->
   <section id="dialogue-box" class="dialogue-wrap hidden" role="dialog" aria-live="polite">
     <div class="snes-panel dialogue-card">
       <div class="dialogue-top">
@@ -109,8 +155,8 @@
         <div class="dlg-audio-btns">
           <button id="btn-dlg-replay" class="btn-mini" title="Réécouter (1x)">🔊</button>
           <button id="btn-dlg-slow" class="btn-mini" title="Lent (0.8x)">🐢</button>
-          <button id="btn-dlg-reveal" class="btn-mini" title="Afficher/Masquer le français">👁️</button>
-          <button id="btn-dlg-log" class="btn-mini" title="Journal des dialogues">📜</button>
+          <button id="btn-dlg-reveal" class="btn-mini" title="Afficher/Masquer">👁️</button>
+          <button id="btn-dlg-log" class="btn-mini" title="Journal">📜</button>
           <button id="btn-dlg-close" class="btn-mini" title="Fermer">✕</button>
         </div>
       </div>
@@ -123,21 +169,21 @@
   <!-- Title Screen -->
   <section id="title-overlay" class="overlay-screen">
     <div class="snes-panel title-card">
-      <div class="crest-badge">⚔️ PHASE 2 — DIALOGUES VIVANTS &amp; IMMERSION</div>
+      <div class="crest-badge">⚔️ PHASE 3 — COMBATS TACTIQUES &amp; BOUTIQUES</div>
       <h1 class="game-title">L'Auberge du Griffon</h1>
       <p class="game-subtitle">Le Serment Silencieux</p>
       <p class="title-desc">
-        Dialogues Gemini adaptatifs, voix françaises distinctes, définitions au toucher (y compris expressions idiomatiques) et répétition espacée organique.
+        Dialogues préchargés par salle, combats SNES avec jauge de combo et parades audio, plus la forge de Mireille et l'herboristerie d'Hélène.
       </p>
       <button id="btn-start-audio" class="snes-btn snes-btn-primary">
         ▶ Toucher pour commencer
       </button>
-      <p class="tiny-hint">Touchez un personnage pour marcher jusqu'à lui et lui parler</p>
+      <p class="tiny-hint">Touchez un PNJ pour précharger en marchant · Touchez un Slime en forêt pour combattre</p>
       <p id="boot-status" class="tiny-hint" style="color:#f2c96b;">⏳ Chargement du jeu…</p>
     </div>
   </section>
 
-  <!-- Tap-Any-Word Lookup Popover (Highest z-index so it works over Dialogue & Log) -->
+  <!-- Tap-Any-Word Lookup Popover -->
   <div id="vocab-popover-backdrop" class="modal-backdrop vocab-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel vocab-card">
       <div class="vocab-head">
@@ -156,7 +202,21 @@
     </div>
   </div>
 
-  <!-- 📜 Running Dialogue Log & Tracked Vocabulary Modal -->
+  <!-- 🏪 Shop Modal (Hélène & Mireille) -->
+  <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="snes-panel modal-card">
+      <div class="modal-header">
+        <h2 id="shop-title">🧪 Boutique</h2>
+        <button id="btn-close-shop" class="btn-mini">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="shop-gold-line" class="bag-stats">Votre bourse : 🪙 45 or</div>
+        <div id="shop-list" class="quest-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📜 Running Dialogue Log & Tracked Vocabulary -->
   <div id="log-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
@@ -171,7 +231,7 @@
     </div>
   </div>
 
-  <!-- 📋 Tavern Dynamic Quest Board Modal -->
+  <!-- 📋 Tavern Dynamic Quest Board -->
   <div id="quest-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
@@ -185,35 +245,42 @@
     </div>
   </div>
 
-  <!-- 🧪 Sac (Overworld Healing) -->
+  <!-- 🧪 Sac & Gear -->
   <div id="bag-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
-        <h2>🧪 Sac d'aventurier</h2>
+        <h2>🧪 Sac &amp; Équipement</h2>
         <button id="btn-close-bag" class="btn-mini">✕</button>
       </div>
       <div class="modal-body">
-        <div class="bag-stats" id="bag-stats-line">PV : 28/40 · PM : 12/20 · Or : 35</div>
+        <div class="bag-stats" id="bag-stats-line">Niv.1 · PV 34/40 · PM 16/20 · 🪙 45</div>
+        <div class="item-desc" id="bag-gear-line">ATQ 9 · DÉF 1</div>
         <div class="item-row">
           <div>
             <strong>🧪 Potion de soin</strong>
-            <div class="item-desc">Restaure +25 PV hors combat · Quantité : <span id="qty-potion">2</span></div>
+            <div class="item-desc">Restaure +25 PV · Qté : <span id="qty-potion">2</span></div>
           </div>
           <button id="btn-use-potion" class="snes-btn snes-btn-primary">Boire</button>
         </div>
         <div class="item-row">
           <div>
+            <strong>🏺 Grande Potion</strong>
+            <div class="item-desc">Restaure +55 PV · Qté : <span id="qty-hipotion">0</span></div>
+          </div>
+          <button id="btn-use-hipotion" class="snes-btn">Boire</button>
+        </div>
+        <div class="item-row">
+          <div>
             <strong>💧 Éther clair</strong>
-            <div class="item-desc">Restaure +15 PM · Quantité : <span id="qty-ether">1</span></div>
+            <div class="item-desc">Restaure +15 PM · Qté : <span id="qty-ether">1</span></div>
           </div>
           <button id="btn-use-ether" class="snes-btn">Boire</button>
         </div>
-        <p class="tiny-hint" style="text-align:left;margin-top:4px;">Astuce : Parlez à Gaspard à l'Auberge pour vous reposer gratuitement et restaurer 100% PV/PM.</p>
       </div>
     </div>
   </div>
 
-  <!-- 🗺️ Carte (Fast-Travel) -->
+  <!-- 🗺️ Fast-Travel Map -->
   <div id="map-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
@@ -224,7 +291,7 @@
     </div>
   </div>
 
-  <!-- ⚙️ Réglages -->
+  <!-- ⚙️ Settings -->
   <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="snes-panel modal-card">
       <div class="modal-header">
@@ -244,9 +311,7 @@
           </div>
           <pre id="api-diag-output" class="diag-box hidden"></pre>
         </div>
-
         <hr class="snes-divider" />
-
         <div class="field-group">
           <label for="select-tts-quality">Qualité des voix françaises (TTS)</label>
           <select id="select-tts-quality">
@@ -254,7 +319,6 @@
             <option value="studio">Studio — gemini-3.8-flash-tts</option>
           </select>
         </div>
-
         <div class="field-group">
           <label for="select-pace">Rythme adaptatif (10 paliers)</label>
           <select id="select-pace">
@@ -263,16 +327,13 @@
             <option value="rapide">Rapide (texte libre plus tôt)</option>
           </select>
         </div>
-
         <div class="slider-grid">
           <label>Musique <input id="vol-bgm" type="range" min="0" max="1" step="0.05" value="0.55" /></label>
           <label>Voix <input id="vol-voice" type="range" min="0" max="1" step="0.05" value="1.0" /></label>
         </div>
-
         <hr class="snes-divider" />
-
         <div class="field-group">
-          <label>Sauvegarde locale (v2)</label>
+          <label>Sauvegarde locale (v3)</label>
           <div class="btn-row">
             <button id="btn-export-save" class="snes-btn" type="button">📤 Exporter JSON</button>
             <button id="btn-import-save" class="snes-btn" type="button">📥 Importer JSON</button>
@@ -288,16 +349,16 @@
   <script type="module">
     const statusEl = document.getElementById('boot-status');
     const btn = document.getElementById('btn-start-audio');
-    import('./src/main.js?v=3')
+    import('./src/main.js?v=4')
       .then(() => {
         window.__GRIFFON_BOOTED__ = true;
         if (statusEl) {
-          statusEl.textContent = '✅ Phase 2 prête ! Touchez le bouton ci-dessus.';
+          statusEl.textContent = '✅ Phase 3 prête ! Touchez le bouton ci-dessus.';
           statusEl.style.color = '#7bff9e';
         }
       })
       .catch(async (err) => {
-        const checks = ['./src/main.js?v=3', './src/api.js?v=3', './src/audio.js?v=3', './src/vocab.js?v=3', './src/dialogue.js?v=3', './src/world.js?v=3'];
+        const checks = ['./src/main.js?v=4', './src/api.js?v=4', './src/audio.js?v=4', './src/vocab.js?v=4', './src/dialogue.js?v=4', './src/combat.js?v=4', './src/world.js?v=4'];
         const missing = [];
         for (const url of checks) {
           try {
