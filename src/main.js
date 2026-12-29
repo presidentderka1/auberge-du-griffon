@@ -567,12 +567,13 @@ const dialogue = new DialogueController({
   onInnRest: performInnRest,
   onOpenShop: openShopModal,
   onQuestUpdated: () => updateHud(),
-  onXpChanged: (delta) => activeScene?.showFloatingText(`+${delta} XP Ling.`, '#ffd86b'),
+  onXpChanged: (delta) => activeScene?.showFloatingText(`+${delta} XP`, '#ffd86b'),
   getStoryContext,
   onAwakenOath: awakenGriffonOath,
   onChallengeMalakor: () => activeScene?.startMalakorBossFight?.(),
   getHeldRelicsForNpc,
   onTurnInRelic: (relic) => {
+    if (!saveState.collectibles) saveState.collectibles = { found: [], returned: [] };
     if (!saveState.collectibles.returned.includes(relic.id)) {
       saveState.collectibles.returned.push(relic.id);
     }
@@ -584,7 +585,11 @@ const dialogue = new DialogueController({
     updateHud();
     return { summary: `🎁 Cadeau : +${g} pièces · +${x} XP` };
   },
-  onRelationshipChanged: () => activeScene?.refreshNpcMarkers?.(),
+  onRelationshipChanged: (npcId, score, delta) => {
+    activeScene?.refreshNpcMarkers?.();
+    if (delta > 0) activeScene?.showFloatingText(`💖 +${delta}`, '#ff9ec4');
+    else if (delta < 0) activeScene?.showFloatingText(`💔 ${delta}`, '#ff7c8a');
+  },
   onMarkersDirty: () => activeScene?.refreshNpcMarkers?.(),
 });
 
@@ -702,6 +707,7 @@ const bridge = {
   dpad,
   isModalOpen,
   clearDpad,
+  getDefeatedKeys: () => [...defeatedInSession],
   openDialogue: (npcInfo) => { clearDpad(); dialogue.open(npcInfo); },
   tryCloseEndingDialogue: () => {
     if (dialogue.isClosingTurn()) { dialogue.close(); return true; }
@@ -741,7 +747,7 @@ const bridge = {
     persistSaveState();
     updateHud();
     audio.playSfx('relic');
-    const extra = meta.ownerNpc ? ` · À rendre à ${CAST[meta.ownerNpc]?.name || meta.ownerNpc} !` : '';
+    const extra = meta.ownerNpc ? ` · À donner à ${CAST[meta.ownerNpc]?.name || meta.ownerNpc} !` : '';
     showToast(`${meta.icon} Trouvé : ${meta.name} (+${meta.rewardGold || 0} pièces)${extra}`);
   },
   updateActionHint(label) {
@@ -842,6 +848,7 @@ document.getElementById('btn-save-key').addEventListener('click', () => {
   setApiKey(document.getElementById('input-api-key').value);
   setCloudTtsKey(document.getElementById('input-cloud-tts-key').value);
   audio.cloudTtsCooldownUntil = 0;
+  audio.capToastShown = false;
   showToast('💾 Clés API enregistrées localement.');
 });
 document.getElementById('btn-test-api').addEventListener('click', async () => {
@@ -898,9 +905,23 @@ document.getElementById('btn-import-save').addEventListener('click', () => docum
 document.getElementById('input-import-file').addEventListener('change', async (e) => {
   const file = e.target.files?.[0]; if (!file) return;
   try {
-    Object.assign(saveState, createDefaultSave(), JSON.parse(await file.text()));
-    persistSaveState(); updateHud(); showToast('📥 Sauvegarde importée !');
-  } catch (err) { showErrorBanner(`Import impossible : ${err.message}`); }
+    const hydrated = hydrateSave(JSON.parse(await file.text()));
+    Object.keys(saveState).forEach((k) => delete saveState[k]);
+    Object.assign(saveState, hydrated);
+    audio.voiceEngine = saveState.settings.voiceEngine || 'cloud';
+    audio.ttsQuality = saveState.settings.ttsQuality;
+    audio.setVolumes({ bgm: saveState.settings.bgmVolume, voice: saveState.settings.voiceVolume });
+    persistSaveState();
+    updateHud();
+    updateStoryHud();
+    renderRelicsInBag();
+    activeScene?.refreshNpcMarkers?.();
+    showToast('📥 Sauvegarde importée !');
+  } catch (err) {
+    showErrorBanner(`Import impossible : ${err.message}`);
+  } finally {
+    e.target.value = '';
+  }
 });
 
 // ============================================================

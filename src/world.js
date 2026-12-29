@@ -470,7 +470,11 @@ export function createWorldScene(bridge) {
       this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
       this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
       this.applyResponsiveZoom();
-      this.scale.on('resize', () => this.applyResponsiveZoom());
+      this._onResize = () => this.applyResponsiveZoom();
+      this.scale.on('resize', this._onResize);
+      this.events.once('shutdown', () => {
+        if (this._onResize) this.scale.off('resize', this._onResize);
+      });
       this.cameras.main.fadeIn(260, 10, 12, 28);
 
       // Non-negotiable: 800ms portal cooldown + 1400ms post-battle grace period
@@ -638,6 +642,7 @@ export function createWorldScene(bridge) {
     }
 
     applyResponsiveZoom() {
+      if (!this.cameras?.main || !this.scale) return;
       const w = this.scale.width;
       const h = this.scale.height;
       const raw = Math.min(w / 240, h / 190);
@@ -654,6 +659,7 @@ export function createWorldScene(bridge) {
     }
 
     showFloatingText(text, color = '#7bff9e') {
+      if (!this.player?.active || !this.add) return;
       const t = this.add.text(this.player.x, this.player.y - 18, text, {
         fontFamily: 'Trebuchet MS, sans-serif', fontSize: '11px', fontStyle: 'bold',
         color, stroke: '#080b18', strokeThickness: 3,
@@ -695,7 +701,8 @@ export function createWorldScene(bridge) {
       bridge.audio.playSfx('portal');
       this.cameras.main.fadeOut(220, 8, 10, 24);
       this.time.delayedCall(240, () => {
-        this.scene.restart({ regionId: targetMap, spawn, defeatedKeys: [] });
+        const keptDefeated = bridge.getDefeatedKeys ? bridge.getDefeatedKeys() : [];
+        this.scene.restart({ regionId: targetMap, spawn, defeatedKeys: keptDefeated });
       });
     }
 

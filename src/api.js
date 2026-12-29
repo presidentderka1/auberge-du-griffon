@@ -399,10 +399,12 @@ export async function synthesizeCloudTts({
 
   const tried = new Set();
   let resp = { ok: false, status: 400, payload: {} };
+  let usedVoice = cloudVoice || 'fr-FR';
   for (const candidate of fallbackChain) {
     const key = candidate || '__default__';
     if (tried.has(key)) continue;
     tried.add(key);
+    usedVoice = candidate || `fr-FR (${ssmlGender})`;
     resp = await makeRequest(candidate);
     if (resp.ok || (resp.status !== 400 && resp.status !== 404)) break;
   }
@@ -426,7 +428,7 @@ export async function synthesizeCloudTts({
   return {
     bytes,
     mimeType: 'audio/mpeg',
-    model: cloudVoice || 'fr-FR',
+    model: usedVoice,
     latencyMs: Math.round(performance.now() - start),
   };
 }

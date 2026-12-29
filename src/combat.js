@@ -94,7 +94,11 @@ export function createBattleScene(bridge) {
     create() {
       const { width, height } = this.scale;
       this.buildArena(width, height);
-      this.scale.on('resize', (sz) => this.layoutSprites(sz.width, sz.height));
+      this._onResize = (sz) => this.layoutSprites(sz.width, sz.height);
+      this.scale.on('resize', this._onResize);
+      this.events.once('shutdown', () => {
+        if (this._onResize) this.scale.off('resize', this._onResize);
+      });
 
       // Animated Hero on right (facing left, row 7 idle = frame 24)
       this.heroSprite = this.add.sprite(0, 0, 'hero', 24).setScale(2.3).setDepth(10);
@@ -175,6 +179,7 @@ export function createBattleScene(bridge) {
     }
 
     layoutSprites(w, h) {
+      if (!this.sys?.isActive?.()) return;
       const groundY = Math.min(h * 0.38, 250);
       const ex = w * 0.27;
       const hx = w * 0.73;
@@ -341,6 +346,7 @@ export class CombatController {
     this.usedIncantations = new Set();
     this.usedTelegraphs = new Set();
     this.phaseTwoTriggered = false;
+    this.battleSessionId = 0;
 
     this.bindUi();
   }
@@ -354,6 +360,7 @@ export class CombatController {
   }
 
   attachScene(scene, info) {
+    this.battleSessionId += 1;
     this.scene = scene;
     this.active = true;
     this.busy = false;
@@ -430,7 +437,7 @@ export class CombatController {
   // 1. ⚔️ ATTACK (Vocab Strike — draws heavily from flagged vocab!)
   // ============================================================
   openAttackQuiz() {
-    if (this.busy) return;
+    if (!this.active || this.busy) return;
     this.audio.playSfx('blip');
     const excludeSet = new Set([...this.usedWordsThisBattle, ...this.recentBattleWords.slice(-5)]);
     const q = getBattleVocabQuestion(this.saveState, excludeSet, this.lastBattleWord);
@@ -495,7 +502,8 @@ export class CombatController {
           this.audio.playSfx('miss');
           this.updateBattleHud();
           this.showToast(`❌ « ${q.fr} » = ${q.correct} (ajouté à tes mots !)`);
-          setTimeout(() => this.enemyTurn(), 750);
+          const sid = this.battleSessionId;
+          setTimeout(() => { if (sid === this.battleSessionId && this.active) this.enemyTurn(); }, 750);
         }
       });
       grid.appendChild(btn);
@@ -507,7 +515,7 @@ export class CombatController {
   // 2. ✨ MAGIC (Incantation — Fill-in-the-Blank Phrase Construction)
   // ============================================================
   openMagicMenu() {
-    if (this.busy) return;
+    if (!this.active || this.busy) return;
     this.audio.playSfx('blip');
     const area = this.showChallengeArea('✨ Choisis un coup spécial');
     const p = this.saveState.player;
@@ -621,7 +629,8 @@ export class CombatController {
         this.persist();
         this.updateBattleHud();
         this.showToast(`Raté ! Réponse : « ${tc.answers[0]} … ${tc.answers[1]} »`);
-        setTimeout(() => this.enemyTurn(), 800);
+        const sid = this.battleSessionId;
+        setTimeout(() => { if (sid === this.battleSessionId && this.active) this.enemyTurn(); }, 800);
       }
     });
 
@@ -641,7 +650,7 @@ export class CombatController {
   // 3. 🛡️ PARRY / GUARD (Spoken French ONLY Listening Check!)
   // ============================================================
   openParryCheck() {
-    if (this.busy) return;
+    if (!this.active || this.busy) return;
     this.audio.playSfx('blip');
     let tPool = TELEGRAPH_POOL.filter((x) => !this.usedTelegraphs.has(x.speech));
     if (!tPool.length) { this.usedTelegraphs.clear(); tPool = TELEGRAPH_POOL; }
@@ -726,7 +735,7 @@ export class CombatController {
   // 4. 🧪 ITEMS IN BATTLE
   // ============================================================
   openItemMenu() {
-    if (this.busy) return;
+    if (!this.active || this.busy) return;
     this.audio.playSfx('blip');
     const area = this.showChallengeArea('🧪 Utiliser un objet');
     const inv = this.saveState.inventory;
@@ -775,6 +784,7 @@ export class CombatController {
   }
 
   afterPlayerAction(skipEnemyTurn = false) {
+    if (!this.active) return;
     if (this.enemyHp <= 0) {
       this.handleVictory();
       return;
@@ -787,7 +797,9 @@ export class CombatController {
       this.showToast(`⚡ Malakor énervé : « ${taunt} »`);
       this.audio.speak(taunt, { voiceName: 'Malakor', rate: 1.0 });
       this.pendingTelegraph = TELEGRAPH_POOL[TELEGRAPH_POOL.length - 3];
+      const sid = this.battleSessionId;
       setTimeout(() => {
+        if (sid !== this.battleSessionId || !this.active) return;
         this.showCommandDeck("⚠️ MALAKOR prépare une super attaque ! Appuie sur 🛡️ Bloquer !");
       }, 900);
       return;
@@ -822,6 +834,7 @@ export class CombatController {
   }
 
   checkHeroAlive() {
+    if (!this.active) return;
     if (this.saveState.player.hp <= 0) {
       this.handleDefeat();
     } else {
@@ -904,7 +917,7 @@ export class CombatController {
   }
 
   fleeBattle() {
-    if (this.busy) return;
+    if (!this.active || this.busy) return;
     this.audio.stopVoice();
     this.audio.playSfx('portal');
     this.showToast('🏃 Tu pars vite du combat !');
@@ -912,6 +925,7 @@ export class CombatController {
   }
 
   exitBattle(result) {
+    this.battleSessionId += 1;
     this.active = false;
     this.busy = false;
     this.audio.stopVoice();

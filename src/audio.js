@@ -252,7 +252,13 @@ export class AudioManager {
       if (!url) return;
       if (this.currentBgmKey === trackKey && this.bgmElement && !this.bgmElement.paused) return;
 
-      if (this.bgmElement) this.bgmElement.pause();
+      if (this.bgmElement) {
+        try {
+          this.bgmElement.pause();
+          this.bgmElement.src = '';
+          this.bgmElement.load();
+        } catch (_) {}
+      }
       const audio = new Audio(url);
       audio.loop = true;
       audio.crossOrigin = 'anonymous';
