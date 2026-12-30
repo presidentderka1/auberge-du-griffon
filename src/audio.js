@@ -328,8 +328,11 @@ export class AudioManager {
           if (err.isCapReached && !this.capToastShown) {
             this.capToastShown = true;
             this.onCapReached?.(getCloudTtsUsage());
-          } else if (err.status === 403 || err.status === 401) {
-            this.cloudTtsCooldownUntil = Date.now() + 60000;
+          } else {
+            window.__recordError__?.(`Cloud TTS (${profile.label}) : ${err.message}`, err.status ? `HTTP ${err.status}` : '', 'tts');
+            if (err.status === 403 || err.status === 401) {
+              this.cloudTtsCooldownUntil = Date.now() + 60000;
+            }
           }
           throw err;
         })

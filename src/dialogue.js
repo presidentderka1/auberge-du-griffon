@@ -112,15 +112,15 @@ const NPC_PERSONAS = {
   malakor: "Malakor, le type bizarre en noir tout en haut de la montagne. Théâtral, un peu vantard, convaincu que son brouillard va rester partout.",
 };
 
-// Modern everyday French rescue beats with realistic social-tone choices (best / good / bad)
+// Modern everyday French rescue beats with nuanced social pragmatics (all 3 polite/plausible on the surface!)
 const RESCUE_BEATS = {
   gaspard: [
     {
       npcLine: "Ça fait du bien de se poser ici, non ? Dis-moi, tu es déjà allé faire un tour sur la place du village ?",
       choices: [
-        { french: "Pas encore ! Il se passe quelque chose de spécial là-bas ?", quality: "best", tip: "Chaleureux et curieux" },
-        { french: "Non, pas encore. J'irai peut-être tout à l'heure.", quality: "good", tip: "Poli, mais un peu court" },
-        { french: "Non, et franchement j'ai pas trop envie de discuter là.", quality: "bad", tip: "Froid et brusque" },
+        { french: "Pas encore, ça bouge un peu sur la place aujourd'hui ?", quality: "best", tip: "Naturel et relance bien l'échange" },
+        { french: "Pas encore, mais j'irai probablement y faire un tour plus tard.", quality: "good", tip: "Poli et correct, mais un peu fermé" },
+        { french: "Je vous remercie de demander, j'irai quand j'aurai le temps.", quality: "bad", tip: "Poli en apparence, mais trop froid (vous)" },
       ],
       tileChallenge: { template: "Je vais ___ un œil sur la ___ du village.", answers: ["jeter", "place"], distractors: ["dormir", "forêt", "manger"] },
       freePromptHint: "Dis à Gaspard si tu es passé sur la place du village.",
@@ -128,9 +128,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Des gens m'ont dit que le brouillard devient super épais vers l'est. Si tu vas dans la forêt, vérifie bien ton sac avant de partir !",
       choices: [
-        { french: "Merci beaucoup Gaspard, c'est super gentil de prévenir !", quality: "best", tip: "Reconnaissant et sympa" },
-        { french: "D'accord, je vais vérifier mon sac.", quality: "good", tip: "Correct, un peu neutre" },
-        { french: "Ouais bon, je sais me débrouiller tout seul, merci.", quality: "bad", tip: "Sur la défensive / sec" },
+        { french: "Merci du rappel, je vais jeter un œil à mon sac avant d'y aller.", quality: "best", tip: "Simple, naturel et attentif au conseil" },
+        { french: "Oui, c'est vrai que le temps change vite dans le coin.", quality: "good", tip: "Agréable, mais esquive son conseil" },
+        { french: "T'inquiète pas pour ça, j'ai déjà l'habitude de gérer ce genre de route.", quality: "bad", tip: "Poli en surface, mais repousse son aide" },
       ],
       tileChallenge: { template: "T'inquiète pas, je vais faire ___ dans la ___.", answers: ["attention", "forêt"], distractors: ["courir", "boissons", "chants"] },
       freePromptHint: "Rassure Gaspard avant de partir.",
@@ -145,9 +145,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "J'ai presque fini ma chanson sur la Promesse Silencieuse ! Tu veux écouter le nouveau couplet que j'ai écrit hier ?",
       choices: [
-        { french: "Oui, carrément ! J'ai trop envie de l'écouter.", quality: "best", tip: "Enthousiaste et encourageant" },
-        { french: "Si tu veux, mais fais vite alors.", quality: "good", tip: "Accepte, mais un peu pressé" },
-        { french: "Bof, tes chansons c'est pas trop mon truc, désolé.", quality: "bad", tip: "Blessant pour un musicien" },
+        { french: "Carrément, fais-moi écouter ça ! Tu as changé le refrain aussi ?", quality: "best", tip: "Sincère et s'intéresse à son travail" },
+        { french: "Oui volontiers, j'ai quelques minutes devant moi.", quality: "good", tip: "Poli, mais donne l'air un peu pressé" },
+        { french: "Avec plaisir, c'est bien de garder la musique comme petit passe-temps.", quality: "bad", tip: "Poli en apparence, mais minimise sa passion" },
       ],
       tileChallenge: { template: "Oui, j'ai trop ___ d'écouter ta nouvelle ___ !", answers: ["envie", "chanson"], distractors: ["faim", "épée", "pluie"] },
       freePromptHint: "Réponds à Léo sur sa chanson.",
@@ -155,9 +155,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "En fait, l'histoire raconte qu'il y a longtemps, quelqu'un a promis de protéger le village grâce au symbole du Griffon, même pendant une grosse tempête.",
       choices: [
-        { french: "C'est une super histoire ! Tu sais où est ce symbole maintenant ?", quality: "best", tip: "Engagé et valorisant" },
-        { french: "OK, c'est intéressant. Et du coup ?", quality: "good", tip: "Neutre, un peu bref" },
-        { french: "Mouais, ça a l'air un peu bidon ton histoire.", quality: "bad", tip: "Moqueur / vexant" },
+        { french: "Ça donne envie d'en savoir plus. Tu sais où se trouve ce symbole ?", quality: "best", tip: "Prend son histoire au sérieux" },
+        { french: "C'est une jolie histoire, ça fait un bon sujet pour une chanson.", quality: "good", tip: "Gentil, mais reste un peu en surface" },
+        { french: "C'est bien raconté, même si on se doute que c'est surtout pour le spectacle.", quality: "bad", tip: "Compliment poli, mais doute de son sérieux" },
       ],
       tileChallenge: { template: "Cette vieille ___ cache sûrement un vrai ___.", answers: ["histoire", "secret"], distractors: ["soupe", "chaise", "pluie"] },
       freePromptHint: "Réagis à l'histoire de Léo.",
@@ -172,9 +172,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Miaou ! Ne me regarde pas comme ça, oui je parle français. Tout à coup, l'eau de la fontaine s'est mise à briller dehors.",
       choices: [
-        { french: "Sérieux ? T'as l'œil, Pipo ! Tu as vu autre chose là-bas ?", quality: "best", tip: "Complimente et s'intéresse" },
-        { french: "Ah bon ? J'irai peut-être voir.", quality: "good", tip: "Poli, sans grand enthousiasme" },
-        { french: "T'es juste un chat, tu racontes n'importe quoi.", quality: "bad", tip: "Méprisant / vexant" },
+        { french: "Ah ouais ? Elle brillait comment exactement, tu t'es approché ?", quality: "best", tip: "Le prend au sérieux comme un vrai témoin" },
+        { french: "C'est curieux ça, j'y penserai en passant sur la place.", quality: "good", tip: "Poli, mais un peu détaché" },
+        { french: "C'est mignon comme remarque, tu as vraiment beaucoup d'imagination.", quality: "bad", tip: "Doux en surface, mais ne le croit pas" },
       ],
       tileChallenge: { template: "Merci Pipo, je vais ___ vérifier tout de ___ !", answers: ["aller", "suite"], distractors: ["dormir", "hier", "loin"] },
       freePromptHint: "Réponds à Pipo sur ce qu'il a vu.",
@@ -182,9 +182,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "En plus, j'ai senti une odeur bizarre près du chemin de la forêt. Les humains ratent toujours les meilleurs indices !",
       choices: [
-        { french: "Tu as un super flair, Pipo ! Merci pour l'info, j'irai jeter un œil.", quality: "best", tip: "Chaleureux et reconnaissant" },
-        { french: "OK, merci, je note.", quality: "good", tip: "Correct, un peu sec" },
-        { french: "Ouais ouais, tu te prends vraiment pas pour n'importe qui.", quality: "bad", tip: "Agressif / agacé" },
+        { french: "Franchement tu repères des trucs que personne ne voit. J'irai vérifier.", quality: "best", tip: "Reconnaît son flair naturellement" },
+        { french: "Merci pour l'info, je regarderai près du chemin en passant.", quality: "good", tip: "Correct, un peu neutre pour un chat fier" },
+        { french: "Merci petit chat, c'est gentil d'essayer d'aider à ta manière.", quality: "bad", tip: "Gentil en apparence, mais condescendant" },
       ],
       tileChallenge: { template: "Je vais faire ___ dans la ___.", answers: ["gaffe", "forêt"], distractors: ["sieste", "cuisine", "chanson"] },
       freePromptHint: "Remercie Pipo pour l'info.",
@@ -199,9 +199,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Oh, salut toi ! On vient juste de me trouver dans la galette des Rois ! Tu veux une petite part avec moi ?",
       choices: [
-        { french: "Avec grand plaisir Mémé ! Elle est trop jolie ta couronne !", quality: "best", tip: "Tendre et enthousiaste" },
-        { french: "Merci, mais je n'ai pas très faim pour l'instant.", quality: "good", tip: "Poli même en refusant" },
-        { french: "Non merci, j'aime pas trop la galette, laisse tomber.", quality: "bad", tip: "Sec et peu délicat" },
+        { french: "Oh oui, je ne dis jamais non à une galette ! Ta couronne te va bien.", quality: "best", tip: "Complice et naturel sans en faire trop" },
+        { french: "C'est gentil de proposer, j'en prendrai peut-être un bout plus tard.", quality: "good", tip: "Poli, mais un peu retenu" },
+        { french: "Garde-la plutôt pour toi, il faut garder tes forces à ton âge.", quality: "bad", tip: "Bienveillant en surface, mais infantilisant" },
       ],
       tileChallenge: { template: "Merci Mémé, j'adore la ___ des ___ !", answers: ["galette", "Rois"], distractors: ["brouillard", "épée", "pluie"] },
       freePromptHint: "Réponds gentiment à Mémé sur la galette.",
@@ -209,9 +209,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Hihi, merci ! Je marche peut-être un peu lentement, mais j'ai l'œil : prends bien tes affaires et fais gaffe dans la forêt !",
       choices: [
-        { french: "Promis Mémé, je vais faire bien attention ! Prends soin de toi aussi.", quality: "best", tip: "Affectueux et attentif" },
-        { french: "Oui, t'inquiète pas, je ferai gaffe.", quality: "good", tip: "Rassurant, assez simple" },
-        { french: "Oui bon ça va, je suis plus un bébé !", quality: "bad", tip: "Impatient et sec" },
+        { french: "Compte sur moi, je reste vigilant et je te raconterai en rentrant.", quality: "best", tip: "Respectueux et chaleureux" },
+        { french: "Oui, je vais vérifier mes affaires avant de sortir.", quality: "good", tip: "Correct, un peu factuel" },
+        { french: "Ne t'inquiète pas pour ça, reste surtout bien tranquille sans te fatiguer.", quality: "bad", tip: "Attentionné en apparence, mais la met de côté" },
       ],
       tileChallenge: { template: "Je vais prendre mon ___ et faire ___ en forêt !", answers: ["sac", "attention"], distractors: ["oreiller", "soupe", "neige"] },
       freePromptHint: "Rassure Mémé avant d'y aller.",
@@ -226,9 +226,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Salut ! Si tu comptes aller te battre contre les slimes dans la forêt, un bon équipement va vraiment t'aider.",
       choices: [
-        { french: "Super idée ! Tu me conseilles quoi pour bien commencer ?", quality: "best", tip: "Valorise son expertise" },
-        { french: "Peut-être, je vais jeter un œil vite fait.", quality: "good", tip: "Neutre, un peu hésitant" },
-        { french: "T'essaies juste de me vendre tes trucs, non ?", quality: "bad", tip: "Méfiant / impoli" },
+        { french: "Tu as raison, je préfère être prêt. Tu conseilles quoi en premier ?", quality: "best", tip: "Respecte son métier et va droit au but" },
+        { french: "Je vais peut-être passer jeter un œil à ce que tu as.", quality: "good", tip: "Poli, mais assez vague" },
+        { french: "Je garde ça en tête, je préfère quand même comparer les prix ailleurs d'abord.", quality: "bad", tip: "Poli, mais maladroit devant une artisane" },
       ],
       tileChallenge: { template: "J'ai besoin d'un ___ plus solide pour la ___.", answers: ["truc", "forêt"], distractors: ["chanson", "table", "soupe"] },
       freePromptHint: "Demande conseil à Mireille pour ton équipement.",
@@ -236,9 +236,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Une épée solide et une veste en cuir, c'est déjà top pour démarrer. Et n'oublie pas de bloquer quand un monstre prépare un gros coup !",
       choices: [
-        { french: "C'est noté, merci beaucoup Mireille ! Je vais regarder ta boutique.", quality: "best", tip: "Poli et enthousiaste" },
-        { french: "OK, merci pour le conseil.", quality: "good", tip: "Poli, un peu court" },
-        { french: "C'est cher tout ça, je vais me débrouiller sans toi.", quality: "bad", tip: "Brusque et ingrat" },
+        { french: "C'est clair et concret, je vais regarder ça dans ta boutique.", quality: "best", tip: "Apprécie son franc-parler simplement" },
+        { french: "Merci du conseil, je garde ça dans un coin de ma tête.", quality: "good", tip: "Poli, un peu tiède" },
+        { french: "C'est bien de rappeler les bases, même si je ne débute pas non plus.", quality: "bad", tip: "Poli au début, mais pique sur la fin" },
       ],
       tileChallenge: { template: "Je vais ___ des pièces pour améliorer mon ___.", answers: ["gagner", "matériel"], distractors: ["manger", "nuage", "lit"] },
       freePromptHint: "Réponds à Mireille.",
@@ -253,9 +253,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Salut ! Je suis allée cueillir des plantes ce matin, mais le brouillard commence déjà à tout abîmer vers le chemin.",
       choices: [
-        { french: "Oh mince, quel dommage ! Tu arrives quand même à faire tes boissons ?", quality: "best", tip: "Empathique et attentionné" },
-        { french: "Ah bon ? Et tu as quand même du stock en boutique ?", quality: "good", tip: "Pratique, un peu froid" },
-        { french: "C'est pas mon problème, moi j'ai juste besoin de soins.", quality: "bad", tip: "Égoïste et insensible" },
+        { french: "Ah mince, après tout ce travail… tu arrives quand même à en sauver ?", quality: "best", tip: "À l'écoute de son effort et son souci" },
+        { french: "C'est embêtant ça. Et tu as quand même de quoi tenir la boutique ?", quality: "good", tip: "Poli, mais centré sur ses propres achats" },
+        { french: "Ne t'inquiète pas trop pour ça, tu peux sûrement en acheter ailleurs.", quality: "bad", tip: "Rassurant en surface, mais banalise son travail" },
       ],
       tileChallenge: { template: "Je voudrais ___ des boissons avant d'___ en forêt.", answers: ["acheter", "aller"], distractors: ["chanter", "perdre", "nager"] },
       freePromptHint: "Parle à Hélène de ses boissons ou de ses plantes.",
@@ -263,9 +263,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Oui, heureusement ! Une boisson soin remonte vite tes PV, et une boisson énergie redonne des PM pour tes coups spéciaux.",
       choices: [
-        { french: "Trop bien, merci Hélène ! Je vais toujours en garder dans mon sac.", quality: "best", tip: "Amical et reconnaissant" },
-        { french: "D'accord, bon à savoir.", quality: "good", tip: "Neutre, un peu distant" },
-        { french: "Ouais, tu l'as déjà dit, je sais comment ça marche.", quality: "bad", tip: "Impatient et impoli" },
+        { french: "Pratique ! Je vais prendre les deux pour ne pas être pris de court.", quality: "best", tip: "Valorise son explication simplement" },
+        { french: "OK, je vois bien la différence entre les deux.", quality: "good", tip: "Clair et poli, un peu bref" },
+        { french: "Ça reste logique tout ça, le principe est quand même assez simple à deviner.", quality: "bad", tip: "Poli en forme, mais un peu suffisant" },
       ],
       tileChallenge: { template: "Je vais toujours ___ une boisson dans mon ___.", answers: ["garder", "sac"], distractors: ["perdre", "chapeau", "guitare"] },
       freePromptHint: "Réponds à Hélène.",
@@ -280,9 +280,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Regarde mes notes : les vieilles pierres à l'est ont exactement le même logo que L'Auberge du Griffon.",
       choices: [
-        { french: "Trop intéressant ! Tu penses que c'est lié à Malakor ?", quality: "best", tip: "Curieux et respectueux" },
-        { french: "Ah oui, c'est vrai que ça se ressemble un peu.", quality: "good", tip: "Poli, un peu tiède" },
-        { french: "Franchement, j'ai pas le temps pour tes vieilles notes.", quality: "bad", tip: "Méprisant / impatient" },
+        { french: "Bien vu le lien ! Tu penses que ça remonte à l'histoire de Malakor ?", quality: "best", tip: "Rebondit sur sa découverte" },
+        { french: "Effectivement, le dessin a l'air plutôt proche.", quality: "good", tip: "Poli, mais peu enthousiaste" },
+        { french: "C'est courageux de passer autant de temps sur des petits détails pareils.", quality: "bad", tip: "Compliment ambigu, un peu condescendant" },
       ],
       tileChallenge: { template: "Ce vieux ___ cache sûrement un gros ___.", answers: ["logo", "secret"], distractors: ["chat", "repas", "nuage"] },
       freePromptHint: "Pose une question à Sybille sur le logo.",
@@ -290,9 +290,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "En fait, d'après mes carnets, la Promesse Silencieuse relie le port, les ruines et le sommet. À chaque étape réussie, Malakor perd de la force.",
       choices: [
-        { french: "Merci Sybille, c'est super clair ! Je vais libérer chaque endroit un par un.", quality: "best", tip: "Valorise son travail" },
-        { french: "OK, j'ai compris l'idée.", quality: "good", tip: "Neutre et bref" },
-        { french: "Tu compliques tout pour rien, il suffit juste de le battre.", quality: "bad", tip: "Dismissif envers ses recherches" },
+        { french: "Tes carnets éclairent tout d'un coup, je sais par où commencer.", quality: "best", tip: "Reconnaît l'utilité de ses recherches" },
+        { french: "D'accord, donc il faut juste suivre cet ordre-là.", quality: "good", tip: "Pratique, un peu bref" },
+        { french: "Merci pour le résumé, même si ça a l'air un peu théorique pour le terrain.", quality: "bad", tip: "Poli, mais doute de son travail" },
       ],
       tileChallenge: { template: "Grâce à tes ___, je comprends mieux la ___.", answers: ["notes", "promesse"], distractors: ["bottes", "pain", "lac"] },
       freePromptHint: "Réponds à Sybille sur ce mystère.",
@@ -307,9 +307,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Fais bien gaffe ! Les slimes sont super nerveux avec ce brouillard, et un gros Chef Slime traîne près des pierres à l'est.",
       choices: [
-        { french: "Merci de me prévenir Margot ! Tu as un conseil pour éviter ses coups ?", quality: "best", tip: "Poli et demande conseil" },
-        { french: "OK, je vais faire attention.", quality: "good", tip: "Simple et neutre" },
-        { french: "Pff, c'est juste des slimes, tu exagères un peu.", quality: "bad", tip: "Arrogant / sous-estime son avis" },
+        { french: "Merci du tuyau, tu as remarqué un point faible chez ce Chef Slime ?", quality: "best", tip: "Respecte son expérience de terrain" },
+        { french: "C'est noté, je ferai un détour si jamais je le croise.", quality: "good", tip: "Correct, un peu prudent" },
+        { french: "Je comprends ta prudence, mais des slimes ça reste quand même facile à gérer.", quality: "bad", tip: "Poli, mais balaie son avertissement" },
       ],
       tileChallenge: { template: "Je vais faire ___ et ___ les slimes.", answers: ["gaffe", "battre"], distractors: ["oublier", "cuire", "dormir"] },
       freePromptHint: "Réponds à Margot sur les slimes.",
@@ -317,9 +317,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Écoute bien quand un monstre prépare une grosse attaque : s'il vient d'en haut, bloque en haut ; s'il vise par terre, saute !",
       choices: [
-        { french: "Super astuce, merci ! Je vais bien écouter pendant le combat.", quality: "best", tip: "Reconnaissant et motivé" },
-        { french: "D'accord, j'essaierai de m'en souvenir.", quality: "good", tip: "Tiède mais poli" },
-        { french: "Oui bon, c'est évident tout ça, pas besoin de me faire un cours.", quality: "bad", tip: "Condescendant et sec" },
+        { french: "Bien pensé, écouter avant de bouger ça change tout en combat.", quality: "best", tip: "Valide la finesse de sa tactique" },
+        { french: "Merci pour l'astuce, je vais essayer d'y penser.", quality: "good", tip: "Correct, un peu tiède" },
+        { french: "Merci du rappel, on m'a déjà donné ce genre de conseil au village.", quality: "bad", tip: "Poli, mais coupe court à son aide" },
       ],
       tileChallenge: { template: "Si j'___ bien, je pourrai ___ son attaque.", answers: ["écoute", "bloquer"], distractors: ["dors", "manger", "chanter"] },
       freePromptHint: "Confirme à Margot que tu as capté le truc.",
@@ -334,9 +334,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Salut ! L'eau est calme, mais un gros monstre bloque le grand quai. Tant qu'il est là, personne ne peut partir vers le nord.",
       choices: [
-        { french: "T'inquiète pas Thibault, je vais aller m'occuper du monstre sur le quai !", quality: "best", tip: "Serviable et rassurant" },
-        { french: "OK, je vais voir ce que je peux faire.", quality: "good", tip: "Prudent, un peu distant" },
-        { french: "Et pourquoi tu t'en occupes pas toi-même ? C'est ton port !", quality: "bad", tip: "Agressif et peu coopératif" },
+        { french: "Ça doit te bloquer tout le port… je vais aller voir sur le grand quai.", quality: "best", tip: "Empathique et prêt à aider sans fanfare" },
+        { french: "C'est compliqué comme situation. Je vais voir ce que je peux faire.", quality: "good", tip: "Poli, un peu prudent" },
+        { french: "C'est dommage, mais vous n'avez pas essayé de le faire partir ensemble ?", quality: "bad", tip: "Poli en forme, mais sonne comme un reproche" },
       ],
       tileChallenge: { template: "Je vais ___ sur le grand ___ pour voir le monstre.", answers: ["aller", "quai"], distractors: ["dormir", "pain", "chat"] },
       freePromptHint: "Réponds à Thibault sur le quai.",
@@ -344,9 +344,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Au nord, le chemin monte directement vers les vieilles ruines. Mais prends bien tes boissons de soin avant le combat !",
       choices: [
-        { french: "Merci du conseil ! Je vérifie mon sac et je te libère le port.", quality: "best", tip: "Chaleureux et fiable" },
-        { french: "Oui, j'ai ce qu'il faut.", quality: "good", tip: "Court mais correct" },
-        { french: "C'est bon, j'ai pas besoin que tu me dises quoi faire.", quality: "bad", tip: "Sec et irrespectueux" },
+        { french: "Merci du conseil, je vérifie mon sac et on te libère ce quai.", quality: "best", tip: "Confiant et chaleureux" },
+        { french: "Compris, je connais le chemin maintenant.", quality: "good", tip: "Clair, un peu court" },
+        { french: "C'est aimable de t'en soucier, même si j'ai déjà géré bien pire.", quality: "bad", tip: "Poli en surface, mais un peu prétentieux" },
       ],
       tileChallenge: { template: "Je vais ___ ce port du ___ !", answers: ["libérer", "brouillard"], distractors: ["fermer", "soupe", "neige"] },
       freePromptHint: "Rassure Thibault.",
@@ -361,9 +361,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Bienvenue dans les vieilles ruines. Avant, nos familles ont fait la Promesse Silencieuse pour bloquer le brouillard, mais le Gardien est devenu fou.",
       choices: [
-        { french: "Merci de m'accueillir Élara. Comment je peux aider à débloquer le symbole ?", quality: "best", tip: "Respectueux et volontaire" },
-        { french: "OK, donc il faut juste battre le Gardien ?", quality: "good", tip: "Direct mais correct" },
-        { french: "C'est un peu sinistre ici, vous auriez pu mieux entretenir le coin.", quality: "bad", tip: "Indélicat et critique" },
+        { french: "Ça compte beaucoup pour ta famille… comment je peux relancer le symbole ?", quality: "best", tip: "Sensible au poids de son histoire" },
+        { french: "Je vois le contexte. Donc l'étape suivante, c'est le Gardien ?", quality: "good", tip: "Correct, un peu pressé" },
+        { french: "Merci de l'accueil ! Avec un bon coup de ménage, ce coin serait super sympa.", quality: "bad", tip: "Poli et enjoué, mais hors-ton dans ce lieu" },
       ],
       tileChallenge: { template: "Je dois ___ le Gardien pour libérer le ___.", answers: ["battre", "symbole"], distractors: ["chanter", "repas", "bateau"] },
       freePromptHint: "Demande à Élara comment aider.",
@@ -371,9 +371,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Si tu bats le Gardien au nord de cette salle, le symbole va se rallumer. Après, retourne voir Sybille ou Gaspard pour ouvrir le sommet !",
       choices: [
-        { french: "Merci beaucoup Élara ! Je te promets de ne pas laisser tomber.", quality: "best", tip: "Sincère et déterminé" },
-        { french: "Compris, j'y vais maintenant.", quality: "good", tip: "Efficace, un peu sec" },
-        { french: "Pff, encore des allers-retours… c'est vraiment mal organisé.", quality: "bad", tip: "Râleur et impoli" },
+        { french: "Je m'occupe du Gardien et je tiendrai parole jusqu'au sommet.", quality: "best", tip: "Sobre, fiable et respectueux" },
+        { french: "C'est noté, j'irai voir Sybille ou Gaspard juste après.", quality: "good", tip: "Efficace, un peu froid" },
+        { french: "Très bien, même si c'est dommage de devoir faire tous ces allers-retours.", quality: "bad", tip: "Poli, mais râle légèrement au mauvais moment" },
       ],
       tileChallenge: { template: "J'ai envie de ___ cette ___ jusqu'au bout.", answers: ["tenir", "promesse"], distractors: ["sommeil", "pain", "vent"] },
       freePromptHint: "Réponds à Élara.",
@@ -388,9 +388,9 @@ const RESCUE_BEATS = {
     {
       npcLine: "Te voilà enfin tout en haut ! Tu crois vraiment qu'une vieille promesse va faire partir mon brouillard ?",
       choices: [
-        { french: "Oui ! On n'est pas seuls, et on va arrêter ton brouillard aujourd'hui.", quality: "best", tip: "Assuré et classe" },
-        { french: "On verra bien, je suis là pour essayer.", quality: "good", tip: "Calme mais un peu timide" },
-        { french: "Franchement tu parles trop, ton discours est super ennuyeux.", quality: "bad", tip: "Provocateur et brusque" },
+        { french: "On n'est pas monté jusqu'ici par hasard. Ton brouillard s'arrête aujourd'hui.", quality: "best", tip: "Calme, ferme et crédible face à un rival" },
+        { french: "On verra bien qui a raison une fois le combat commencé.", quality: "good", tip: "Correct, un peu neutre" },
+        { french: "Excuse-moi de te couper, mais on pourrait peut-être en discuter gentiment ?", quality: "bad", tip: "Très poli, mais trop timide face à Malakor" },
       ],
       tileChallenge: { template: "Je suis venu ___ fin à ton ___ !", answers: ["mettre", "brouillard"], distractors: ["manger", "chanson", "table"] },
       freePromptHint: "Réponds à Malakor !",
@@ -441,6 +441,7 @@ export class DialogueController {
 
     this.currentNpc = null;
     this.revealedThisTurn = false;
+    this.lastChoiceNote = '';
     this.currentTurn = null;
     this.textRevealed = false;
     this.lookedUpThisTurn = new Set();
@@ -519,10 +520,10 @@ export class DialogueController {
           "Tu écris les phrases d'ouverture des personnages du jeu « L'Auberge du Griffon : La Promesse Silencieuse ».",
           "LANGUE OBLIGATOIRE : Utilise EXCLUSIVEMENT du français moderne, naturel et de tous les jours (comme parlent des amis, voisins et commerçants en France aujourd'hui : tutoiement naturel, 'du coup', 'en fait', 'pas grave', 't'inquiète', 'sympa', 'bizarre', 'super').",
           "ÉVITE ABSOLUMENT le vocabulaire médiéval, fantastique ou soutenu (jamais de 'jadis', 'serment', 'blason', 'sceau', 'enclume', 'forge', 'luth', 'parchemin', 'barde', 'aubergiste', 'seigneur', 'royaume', 'éclaireuse', 'érudite', 'crépite', 'corrompu', 'démêler'). Parle de 'brouillard', 'promesse', 'logo', 'symbole', 'notes', 'guitare', 'boutique', 'mission', 'café', 'amis'.",
-          "RÈGLE DES 3 CHOIX (TON SOCIAL & POLITESSE) : Pour CHAQUE personnage, crée exactement 3 réponses RÉALISTES, logiques et 100% dans le sujet (JAMAIS d'absurdités ni de hors-sujet !) qui se distinguent par la façon dont elles seront reçues :",
-          "1) quality:'best' : réponse chaleureuse, polie, naturelle et engagée (sera TRÈS BIEN prise, +cœurs). Ajoute un court tip (3-5 mots, ex: 'Chaleureux et poli').",
-          "2) quality:'good' : réponse correcte et polie mais un peu neutre, courte, timide ou tiède (sera prise CORRECTEMENT, petit +cœurs). Ajoute un court tip (ex: 'Poli mais un peu court').",
-          "3) quality:'bad' : réponse réaliste mais socialement maladroite, sèche, brusque, impatiente, ingrate ou vexante en français (sera MAL prise, -cœurs). Ajoute un court tip (ex: 'Trop sec et impatient').",
+          "RÈGLE DES 3 CHOIX (NUANCE SOCIALE SUBTILE) : Pour CHAQUE personnage, crée exactement 3 réponses RÉALISTES, toutes POLIES ou raisonnables EN APPARENCE et de LONGUEUR SIMILAIRE (8 à 16 mots chacune). INTERDICTION de rendre la meilleure réponse trop mielleuse (évite 'Merci beaucoup ! C'est super gentil !') et INTERDICTION d'insultes ou d'agressivité évidente pour 'bad' — le joueur doit réfléchir au contexte :",
+          "1) quality:'best' : simple, sincère, naturel et au bon registre (sans surjeu ni obséquiosité), montre qu'on comprend vraiment ce qui compte pour l'interlocuteur. Ajoute un court tip (4-8 mots).",
+          "2) quality:'good' : poli et acceptable, mais un peu générique, distrait, légèrement pressé ou qui reste un peu en surface. Ajoute un court tip.",
+          "3) quality:'bad' : POLI EN SURFACE ou bien intentionné au premier abord, MAIS maladroit dans CE contexte (ex: compliment un peu condescendant, sollicitude infantilisante, politesse trop froide avec 'vous', conseil non sollicité, doute poli, minimisation d'un souci, ou ton décalé). Ajoute un court tip expliquant le piège (ex: 'Poli en surface, mais minimise son travail').",
           "Glisse naturellement si possible 1 mot de targetVocab.",
           "Réponds UNIQUEMENT en JSON valide.",
         ].join(' ');
@@ -547,9 +548,9 @@ export class DialogueController {
               npcId_example: {
                 npcLine: "2 phrases naturelles en français moderne",
                 choices: [
-                  { french: "Réponse chaleureuse, polie et naturelle", quality: "best", tip: "Chaleureux et naturel" },
-                  { french: "Réponse correcte mais un peu neutre ou courte", quality: "good", tip: "Correct, un peu sec" },
-                  { french: "Réponse réaliste mais brusque, froide ou maladroite", quality: "bad", tip: "Trop brusque" }
+                  { french: "Réponse simple, sincère et adaptée au contexte (sans en faire trop)", quality: "best", tip: "Simple et attentif au contexte" },
+                  { french: "Réponse polie mais un peu générique ou distraite", quality: "good", tip: "Poli, mais un peu en surface" },
+                  { french: "Réponse polie en surface mais maladroite ici (condescendante, froide ou décalée)", quality: "bad", tip: "Poli en apparence, mais maladroit ici" }
                 ],
                 tileChallenge: { template: "Phrase contextuelle avec 2 trous ___ et ___.", answers: ["mot1", "mot2"], distractors: ["intrus1", "intrus2"] },
                 freePromptHint: "Courte consigne en français",
@@ -629,7 +630,7 @@ export class DialogueController {
         return {
           french: String(c.french || c).trim(),
           quality,
-          tip: String(c.tip || c.socialTip || '').trim().slice(0, 60),
+          tip: String(c.tip || c.socialTip || '').trim().slice(0, 90),
           isFarewell: Boolean(c.isFarewell),
         };
       }),
@@ -666,6 +667,7 @@ export class DialogueController {
     this.lookedUpThisTurn = new Set();
     this.textRevealed = false;
     this.revealedThisTurn = false;
+    this.lastChoiceNote = '';
     this.audio.playSfx('blip');
 
     if (!this.saveState.story) this.saveState.story = {};
@@ -857,8 +859,8 @@ export class DialogueController {
       "LANGUE OBLIGATOIRE : Parle en français moderne, naturel et de tous les jours (comme en France aujourd'hui, tutoiement amical, expressions courantes comme 'du coup', 'en fait', 'pas grave', 't'inquiète', 'super', 'bizarre', 'sympa'). 2 phrases max.",
       "ÉVITE ABSOLUMENT le vocabulaire médiéval, fantastique ou soutenu (jamais de 'jadis', 'serment', 'blason', 'sceau', 'enclume', 'forge', 'luth', 'parchemin', 'barde', 'aubergiste', 'seigneur', 'royaume', 'éclaireuse', 'érudite', 'crépite', 'corrompu'). Parle de 'brouillard', 'promesse', 'logo', 'symbole', 'notes', 'guitare', 'boutique', 'mission', 'café', 'amis'.",
       "RÈGLE ANTI-RÉPÉTITION ABSOLUE : Réagis DIRECTEMENT à ce que le joueur vient de dire (playerJustSaid) et apporte une NOUVELLE information, réaction ou question. NE RÉPÈTE JAMAIS une phrase de alreadySaidByNpc.",
-      "RÉACTION AU TON DU JOUEUR : Si playerChoiceQuality est 'best', montre que tu apprécies vraiment sa gentillesse ou son enthousiasme. Si 'good', réponds poliment mais de façon un peu neutre ou réservée. Si 'bad', réagis de manière réaliste à son ton brusque, froid ou maladroit (un peu vexé, surpris ou refroidi, ex: « Ouh là, pas besoin d'être aussi sec… ») avant de poursuivre ! Dans feedbackOnPlayerFrench, explique en 1 petite phrase si le ton était bien pris ou un peu trop sec/brusque (ou corrige une faute en texte libre).",
-      "RÈGLE DES 3 CHOIX (TON SOCIAL & POLITESSE) : Fournis exactement 3 réponses RÉALISTES, logiques et 100% dans le sujet (JAMAIS d'absurdités !) qui testent ce qui est bien ou mal pris en français : 1) quality:'best' (chaleureux, poli, naturel — très bien pris), 2) quality:'good' (correct mais un peu neutre, court ou tiède — pris correctement), 3) quality:'bad' (réaliste mais trop brusque, froid, impatient, ingrat ou maladroit — mal pris). Ajoute un court 'tip' (3-5 mots) pour chaque choix. Après 3 échanges, mets isClosing:true pour conclure naturellement.",
+      "RÉACTION SUBTILE AU JOUEUR : Si playerChoiceQuality est 'best', réagis avec aisance et complicité naturelle. Si 'good', réponds cordialement mais sans grand élan. Si 'bad', réagis de façon réaliste au sous-entendu maladroit (un peu piqué, surpris par la froideur, ou amusé/agacé par la condescendance, ex: « Un petit passe-temps ? Tu dis ça comme ça… » ou « Eh bien, que de manières tout à coup ! ») avant de continuer. Dans feedbackOnPlayerFrench, explique en 1 courte phrase la nuance sociale (pourquoi cette formulation passe bien, reste neutre, ou peut être mal prise en contexte).",
+      "RÈGLE DES 3 CHOIX (NUANCE SOCIALE SUBTILE) : Fournis exactement 3 réponses RÉALISTES, toutes POLIES ou raisonnables EN APPARENCE et de LONGUEUR SIMILAIRE (8 à 16 mots). INTERDICTION de rendre 'best' mielleux/surjoué (pas de 'Merci beaucoup, c'est tellement gentil !') et INTERDICTION de rendre 'bad' grossier/agressif : 1) quality:'best' (naturel, sincère, au bon registre et attentif au ressenti de l'autre), 2) quality:'good' (poli mais générique, distrait ou un peu trop prudent), 3) quality:'bad' (poli en surface mais maladroit dans CE contexte : condescendance involontaire, politesse trop distante avec 'vous', minimisation d'un souci, compliment ambigu, doute poli ou ton décalé). Ajoute un court 'tip' (4-8 mots) par choix. Après 3 échanges, mets isClosing:true pour conclure naturellement.",
       "Adapte chaleureusement ton ton selon npc.relationship.label (ex: plus amical et complice si Ami(e) ou Super ami(e)).",
       "Si npc.playerHoldsRelicsForYou n'est pas vide, mentionne joyeusement l'objet que le joueur a trouvé !",
       "Si targetVocab est non vide, glisse naturellement 1 mot dans npcLine ou choices.",
@@ -890,11 +892,11 @@ export class DialogueController {
         : "Fais avancer la conversation avec une nouvelle réplique inédite.",
       schema: {
         npcLine: "2 nouvelles phrases naturelles qui répondent directement à playerJustSaid (jamais déjà dites).",
-        feedbackOnPlayerFrench: "Courte remarque sur le ton (chaleureux/sec/brusque) ou reformulation douce si faute, sinon ''",
+        feedbackOnPlayerFrench: "Courte remarque sur la nuance sociale dans ce contexte (ou reformulation douce si faute), sinon ''",
         choices: [
-          { french: "Réponse chaleureuse, polie et naturelle à npcLine", quality: "best", tip: "Chaleureux et poli" },
-          { french: "Réponse correcte mais un peu neutre, courte ou tiède", quality: "good", tip: "Poli, un peu court" },
-          { french: "Réponse réaliste mais brusque, froide ou maladroite", quality: "bad", tip: "Trop brusque / sec" }
+          { french: "Réponse simple, sincère et adaptée au contexte (sans en faire trop)", quality: "best", tip: "Naturel et attentif" },
+          { french: "Réponse polie mais un peu générique ou en surface", quality: "good", tip: "Poli, un peu neutre" },
+          { french: "Réponse polie en surface mais maladroite dans ce contexte", quality: "bad", tip: "Poli en surface, mais maladroit ici" }
         ],
         isClosing: false,
         tileChallenge: { template: "Phrase contextuelle avec 2 blancs ___ et ___.", answers: ["m1", "m2"], distractors: ["d1", "d2"] },
@@ -957,6 +959,7 @@ export class DialogueController {
       this.isBusy = false;
       this.presentTurn(turn);
     } catch (err) {
+      window.__recordError__?.(`Dialogue Gemini (${npcSnapshot.name}) : ${err.message}`, err.stack ? String(err.stack).split('\n').slice(0, 2).join(' | ') : '', 'dialogue-api');
       if (convId !== this.conversationId || !this.currentNpc) return;
       this.isBusy = false;
       this.showToast(err.isBusy ? '⚡ Gemini occupé — mode secours fluide activé' : '⚡ Connexion lente — mode secours activé');
@@ -993,6 +996,11 @@ export class DialogueController {
 
     if (turn.feedback) {
       feedbackEl.textContent = `💡 ${turn.feedback}`;
+      feedbackEl.classList.remove('hidden');
+    } else if (this.lastChoiceNote) {
+      feedbackEl.textContent = turn.isRescue
+        ? `💡 ${this.lastChoiceNote} · ⚡ Mode hors-ligne`
+        : `💡 ${this.lastChoiceNote}`;
       feedbackEl.classList.remove('hidden');
     } else if (turn.isRescue) {
       feedbackEl.textContent = '⚡ Mode hors-ligne (Gemini revient au prochain tour)';
@@ -1038,7 +1046,7 @@ export class DialogueController {
 
     const modeBadge = document.createElement('div');
     modeBadge.className = 'mode-indicator';
-    if (chosenMode === 'mcq') modeBadge.textContent = '💬 Choisis comment répondre (ton et politesse) :';
+    if (chosenMode === 'mcq') modeBadge.textContent = '💬 Choisis la réponse la plus juste dans ce contexte :';
     else if (chosenMode === 'tiles') modeBadge.textContent = '🧩 Complète la phrase :';
     else modeBadge.textContent = `✍️ ${this.currentTurn.freePromptHint}`;
     actionsEl.appendChild(modeBadge);
@@ -1077,15 +1085,18 @@ export class DialogueController {
         let xp = 18;
         if (q === 'best') {
           this.audio.playSfx('chime');
-          this.showToast(`💖 Super bien pris ! (+12 ♥)${tipSuffix}`);
+          this.lastChoiceNote = ch.tip ? `Bien vu (+12 ♥) : ${ch.tip}` : 'Bien vu (+12 ♥)';
+          this.showToast(`💖 Bien vu ! (+12 ♥)${tipSuffix}`, 4200);
           xp = 18;
         } else if (q === 'good') {
           this.audio.playSfx('blip');
-          this.showToast(`💛 Plutôt neutre (+4 ♥)${tipSuffix}`);
+          this.lastChoiceNote = ch.tip ? `Correct (+4 ♥) : ${ch.tip}` : 'Correct (+4 ♥)';
+          this.showToast(`💛 Correct (+4 ♥)${tipSuffix}`, 4200);
           xp = 12;
         } else {
           this.audio.playSfx('miss');
-          this.showToast(`💔 Mal pris ! (-8 ♥)${tipSuffix}`);
+          this.lastChoiceNote = ch.tip ? `Mal reçu (-8 ♥) : ${ch.tip}` : 'Mal reçu (-8 ♥)';
+          this.showToast(`💔 Mal reçu (-8 ♥)${tipSuffix}`, 4500);
           xp = 4;
         }
 
@@ -1197,6 +1208,7 @@ export class DialogueController {
         finalSentence += parts[i] + (i < blankCount ? filled[i] : '');
       }
       this.audio.playSfx('chime');
+      this.lastChoiceNote = '';
       this.submitPlayerReply(finalSentence.trim(), 20);
     });
 
@@ -1257,6 +1269,7 @@ export class DialogueController {
       const val = input.value.trim();
       if (val.length < 2) return this.showToast('Écris au moins un mot en français !');
       this.audio.playSfx('chime');
+      this.lastChoiceNote = '';
       this.submitPlayerReply(val, 28);
     };
     sendBtn.addEventListener('click', doSend);

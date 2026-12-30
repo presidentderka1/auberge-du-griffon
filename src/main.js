@@ -168,31 +168,116 @@ function persistSaveState() {
   localStorage.setItem(profileStorageKey(activeProfileId), JSON.stringify(saveState));
 }
 
-// Compact, auto-dismissing Error Banner (NEVER overwrites the whole screen!)
+// Persistent Error Log (last 25 errors in localStorage) + Tap-to-Pin Error Banner
+const ERROR_LOG_KEY = window.__ERROR_LOG_KEY__ || 'auberge_griffon_error_log';
 const errorBanner = document.getElementById('error-banner');
 const errorText = document.getElementById('error-banner-text');
 let errorTimer = null;
-document.getElementById('error-banner-close').addEventListener('click', () => {
+let errorPinned = false;
+let lastBannerFullMessage = '';
+
+function readErrorLog() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(ERROR_LOG_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function formatErrorLogText(list) {
+  if (!list.length) return '✅ Aucune erreur enregistrée.';
+  return list
+    .map((e, i) => {
+      const head = `${i + 1}. [${e.ts || '?'}] (${e.source || 'app'}) ${e.message || ''}`;
+      return e.detail ? `${head}\n   ↳ ${e.detail}` : head;
+    })
+    .join('\n\n');
+}
+
+function renderErrorLogUi() {
+  const list = readErrorLog();
+  const countEl = document.getElementById('error-log-count');
+  const outEl = document.getElementById('error-log-output');
+  if (countEl) countEl.textContent = String(list.length);
+  if (outEl) outEl.textContent = formatErrorLogText(list);
+}
+
+function recordAppError(msg, detail = '', source = 'app') {
+  if (typeof window.__recordError__ === 'function') {
+    window.__recordError__(msg, detail, source);
+  } else {
+    try {
+      const list = readErrorLog();
+      list.unshift({
+        ts: new Date().toLocaleString('fr-FR', { hour12: false }),
+        source: String(source || 'app'),
+        message: String(msg || 'Erreur inattendue').trim(),
+        detail: String(detail || '').trim().slice(0, 500),
+      });
+      localStorage.setItem(ERROR_LOG_KEY, JSON.stringify(list.slice(0, 25)));
+    } catch (_) {}
+  }
+  renderErrorLogUi();
+}
+
+function hideErrorBanner() {
+  errorPinned = false;
   errorBanner.classList.add('hidden');
+  errorBanner.classList.remove('error-banner-pinned');
   clearTimeout(errorTimer);
+}
+
+document.getElementById('error-banner-close').addEventListener('click', hideErrorBanner);
+errorText.addEventListener('click', () => {
+  if (!lastBannerFullMessage) return;
+  errorPinned = !errorPinned;
+  if (errorPinned) {
+    clearTimeout(errorTimer);
+    errorBanner.classList.add('error-banner-pinned');
+    errorText.textContent = `📌 ${lastBannerFullMessage}`;
+  } else {
+    errorBanner.classList.remove('error-banner-pinned');
+    const shortMsg = lastBannerFullMessage.replace(/\s+/g, ' ').slice(0, 140);
+    errorText.textContent = `⚠️ ${shortMsg} (appuie pour épingler)`;
+    errorTimer = setTimeout(hideErrorBanner, 6000);
+  }
 });
-function showErrorBanner(msg) {
-  const clean = String(msg || 'Erreur inattendue').replace(/\s+/g, ' ').slice(0, 120);
-  errorText.textContent = `⚠️ ${clean}`;
+
+function showErrorBanner(msg, detail = '', source = 'app') {
+  const full = String(msg || 'Erreur inattendue').trim();
+  recordAppError(full, detail, source);
+  lastBannerFullMessage = detail ? `${full} — ${detail}` : full;
+  errorPinned = false;
+  errorBanner.classList.remove('error-banner-pinned');
+  const shortMsg = full.replace(/\s+/g, ' ').slice(0, 130);
+  errorText.textContent = `⚠️ ${shortMsg} (appuie pour épingler)`;
   errorBanner.classList.remove('hidden');
   clearTimeout(errorTimer);
-  errorTimer = setTimeout(() => errorBanner.classList.add('hidden'), 5000);
+  errorTimer = setTimeout(() => {
+    if (!errorPinned) hideErrorBanner();
+  }, 6000);
 }
-window.addEventListener('error', (e) => showErrorBanner(e.message));
-window.addEventListener('unhandledrejection', (e) => showErrorBanner(e.reason?.message || String(e.reason)));
+
+window.addEventListener('error', (e) => {
+  const loc = e.filename ? `${e.filename.split('/').pop()}:${e.lineno}:${e.colno}` : '';
+  const st = e.error?.stack ? String(e.error.stack).split('\n').slice(0, 3).join(' | ') : '';
+  showErrorBanner(e.message || 'Erreur script', [loc, st].filter(Boolean).join(' — '), 'runtime');
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  const msg = r?.message || String(r || 'Promesse rejetée');
+  const st = r?.stack ? String(r.stack).split('\n').slice(0, 3).join(' | ') : '';
+  showErrorBanner(msg, st, 'promise');
+});
 
 let toastTimer = null;
-function showToast(msg) {
+function showToast(msg, durationMs = 3400) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), durationMs);
 }
 
 const saveState = loadSaveState();
@@ -838,7 +923,43 @@ document.getElementById('btn-settings').addEventListener('click', () => {
   document.getElementById('vol-bgm').value = saveState.settings.bgmVolume;
   document.getElementById('vol-voice').value = saveState.settings.voiceVolume;
   renderCloudTtsMeter();
+  renderErrorLogUi();
   settingsModal.classList.remove('hidden');
+});
+document.getElementById('error-banner-log').addEventListener('click', () => {
+  hideErrorBanner();
+  document.getElementById('btn-settings').click();
+  setTimeout(() => {
+    document.getElementById('error-log-section')?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, 80);
+});
+document.getElementById('btn-copy-errors').addEventListener('click', async () => {
+  const text = formatErrorLogText(readErrorLog());
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      showToast('📋 Journal d\'erreurs copié !');
+      return;
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast('📋 Journal d\'erreurs copié !');
+  } catch (_) {
+    showToast('⚠️ Sélectionne le texte manuellement pour copier.');
+  }
+});
+document.getElementById('btn-clear-errors').addEventListener('click', () => {
+  localStorage.removeItem(ERROR_LOG_KEY);
+  renderErrorLogUi();
+  showToast('🗑️ Journal d\'erreurs effacé.');
 });
 document.getElementById('btn-close-settings').addEventListener('click', () => settingsModal.classList.add('hidden'));
 document.getElementById('btn-toggle-key').addEventListener('click', () => {
