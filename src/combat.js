@@ -1,4 +1,4 @@
-// Phase 3: Animated SNES Side-View Quiz Battle Scene, Combo Gauge, Spoken French Enemy Telegraphs & Loot/XP
+// Phase 6.3: Animated SNES Battle Scene, Combo Gauge, Audio-Only Lesson Parry/Counter & Loot/XP
 import { getBattleVocabQuestion, flagWord, recordCleanEncounters } from './vocab.js';
 import { forgivingEquals } from './dialogue.js';
 
@@ -53,22 +53,6 @@ const INCANTATION_POOL = [
   { template: "J'ai promis de ___ mes ___ jusqu'au bout !", answers: ["défendre", "amis"], distractors: ["chaises", "perdre", "boire"] },
   { template: "En ___ de la montagne, le brouillard va ___ !", answers: ["haut", "partir"], distractors: ["jardin", "manger", "dormir"] },
   { template: "Je ___ un grand coup pour ___ ce combat !", answers: ["donne", "gagner"], distractors: ["cuisine", "dormir", "perdre"] },
-];
-
-// Spoken modern French ONLY enemy telegraphs for 🛡️ Bloquer listening check!
-const TELEGRAPH_POOL = [
-  { speech: "Attention, je vais sauter super haut et te tomber dessus !", stance: 'high', hint: "Attaque d'en haut" },
-  { speech: "Je saute au-dessus de toi pour taper d'en haut !", stance: 'high', hint: "Attaque d'en haut" },
-  { speech: "Des glaçons vont tomber du ciel sur ta tête !", stance: 'high', hint: "Ça tombe d'en haut" },
-  { speech: "Je balance une flaque qui glisse juste par terre !", stance: 'jump', hint: "Attaque par terre" },
-  { speech: "Des trucs poussent sous tes pieds, saute vite !", stance: 'jump', hint: "Attaque au sol" },
-  { speech: "Une vague super froide glisse sur le sol vers tes chaussures !", stance: 'jump', hint: "Attaque au sol" },
-  { speech: "Je fonce tout droit devant moi, prépare-toi !", stance: 'counter', hint: "Attaque tout droit" },
-  { speech: "Fais gaffe, j'arrive droit sur toi à toute vitesse !", stance: 'counter', hint: "Attaque tout droit" },
-  { speech: "Je cours droit devant moi de toutes mes forces !", stance: 'counter', hint: "Attaque directe" },
-  { speech: "Un gros éclair violet va tomber droit sur ta tête !", stance: 'high', hint: "Éclair d'en haut" },
-  { speech: "Les ombres passent juste sous tes pieds, saute !", stance: 'jump', hint: "Attaque au sol" },
-  { speech: "Mon gros rayon fonce tout droit vers toi !", stance: 'counter', hint: "Attaque frontale" },
 ];
 
 const SPELLS = [
@@ -351,14 +335,13 @@ export class CombatController {
     this.enemyHp = 0;
     this.combo = 0;
     this.turnCount = 0;
-    this.pendingTelegraph = null;
+    this.pendingTelegraph = false;
     this.returnInfo = null;
     this.cleanWordsThisBattle = [];
     this.usedWordsThisBattle = new Set();
     this.recentBattleWords = [];
     this.lastBattleWord = '';
     this.usedIncantations = new Set();
-    this.usedTelegraphs = new Set();
     this.phaseTwoTriggered = false;
     this.battleSessionId = 0;
 
@@ -382,12 +365,11 @@ export class CombatController {
     this.enemyHp = info.enemySpec.maxHp;
     this.combo = 0;
     this.turnCount = 0;
-    this.pendingTelegraph = null;
+    this.pendingTelegraph = false;
     this.returnInfo = info;
     this.cleanWordsThisBattle = [];
     this.usedWordsThisBattle = new Set();
     this.usedIncantations = new Set();
-    this.usedTelegraphs = new Set();
     this.phaseTwoTriggered = false;
 
     document.getElementById('hud-bar').classList.add('hidden');
@@ -661,64 +643,71 @@ export class CombatController {
   }
 
   // ============================================================
-  // 3. 🛡️ PARRY / GUARD (Spoken French ONLY Listening Check!)
+  // 3. 🛡️ PARRY / COUNTER (Audio-Only Vocab & Idiom Recall — Text Hidden!)
   // ============================================================
   openParryCheck() {
     if (!this.active || this.busy) return;
     this.audio.playSfx('blip');
-    let tPool = TELEGRAPH_POOL.filter((x) => !this.usedTelegraphs.has(x.speech));
-    if (!tPool.length) { this.usedTelegraphs.clear(); tPool = TELEGRAPH_POOL; }
-    const tele = this.pendingTelegraph || tPool[Math.floor(Math.random() * tPool.length)];
-    this.usedTelegraphs.add(tele.speech);
-    this.pendingTelegraph = tele;
 
-    const area = this.showChallengeArea("🛡️ Écoute bien ! (texte caché)");
+    const excludeSet = new Set([...this.usedWordsThisBattle, ...this.recentBattleWords.slice(-5)]);
+    // Strongly prioritize 📌 tracked words (85%) for ear-training parry!
+    const q = getBattleVocabQuestion(this.saveState, excludeSet, this.lastBattleWord, 0.85);
+    this.usedWordsThisBattle.add(q.fr);
+    this.lastBattleWord = q.fr;
+    this.recentBattleWords.push(q.fr);
+    if (this.recentBattleWords.length > 10) this.recentBattleWords = this.recentBattleWords.slice(-10);
+
+    const spokenPrompt = `Ça veut dire quoi « ${q.fr} » ?`;
+    const area = this.showChallengeArea(
+      q.fromFlagged
+        ? '🛡️ Contre audio (📌 Mot à revoir · texte caché !)'
+        : '🛡️ Contre audio — Écoute et choisis le bon sens (texte caché !)'
+    );
 
     const audioBar = document.createElement('div');
     audioBar.className = 'btn-row';
     const replayBtn = document.createElement('button');
     replayBtn.className = 'snes-btn';
     replayBtn.textContent = '🔊 Réécouter (1x)';
-    replayBtn.addEventListener('click', () => this.audio.speak(tele.speech, { voiceName: 'Boss', rate: 1.0 }));
+    replayBtn.addEventListener('click', () => this.audio.speak(spokenPrompt, { voiceName: 'Aoede', rate: 1.0 }));
 
     const slowBtn = document.createElement('button');
     slowBtn.className = 'snes-btn';
     slowBtn.textContent = '🐢 Lent (0.8x)';
-    slowBtn.addEventListener('click', () => this.audio.speak(tele.speech, { voiceName: 'Boss', rate: 0.8 }));
+    slowBtn.addEventListener('click', () => this.audio.speak(spokenPrompt, { voiceName: 'Aoede', rate: 0.8 }));
 
     audioBar.appendChild(replayBtn);
     audioBar.appendChild(slowBtn);
     area.appendChild(audioBar);
 
-    // Speak enemy telegraph immediately (audio-only!)
-    this.audio.speak(tele.speech, { voiceName: 'Boss', rate: 1.0 });
-
-    const stances = [
-      { id: 'high',    label: '⬆️ Bloquer en haut',   sub: "Attaque qui vient d'en haut" },
-      { id: 'jump',    label: '🦘 Sauter',            sub: 'Attaque qui passe par terre' },
-      { id: 'counter', label: '🛡️ Bloquer devant',    sub: 'Attaque qui arrive tout droit' },
-    ];
+    // Speak French lesson word/idiom immediately (audio-only, text hidden!)
+    this.audio.speak(spokenPrompt, { voiceName: 'Aoede', rate: 1.0 });
 
     const grid = document.createElement('div');
-    grid.className = 'choice-stack';
-    for (const st of stances) {
+    grid.className = 'btl-choice-grid';
+    for (const opt of q.options) {
       const btn = document.createElement('button');
-      btn.className = 'snes-btn choice-btn';
-      btn.innerHTML = `<strong>${st.label}</strong> <span class="item-desc">— ${st.sub}</span>`;
+      btn.className = 'snes-btn';
+      btn.textContent = opt;
       btn.addEventListener('click', () => {
         if (this.busy) return;
         this.busy = true;
         this.audio.stopVoice();
-        const ok = st.id === tele.stance;
-        this.pendingTelegraph = null;
+        const ok = opt === q.correct;
+        this.pendingTelegraph = false;
 
         if (ok) {
-          this.combo += 2; // Big reward for listening check!
+          this.combo += 2; // Big reward for audio-only listening recall!
+          // Credit organic mastery immediately (do not also push to cleanWordsThisBattle so it isn't double-counted at victory)
+          const mastered = recordCleanEncounters(this.saveState, [q.fr], new Set());
+          this.persist();
+
           const stats = this.getPlayerStats();
           const counterDmg = Math.round((stats.atk + 3) * this.getComboMultiplier());
           this.enemyHp = Math.max(0, this.enemyHp - counterDmg);
           this.updateBattleHud();
-          this.showToast(`🛡️ Bien bloqué ! (« ${tele.speech} »)`);
+          const masteryTag = mastered.length ? ' · 🌟 Maîtrisé !' : '';
+          this.showToast(`🛡️ Bien bloqué ! « ${q.fr} » = ${q.correct}${masteryTag}`, 4200);
           this.scene.playEnemyAttack({
             damage: 0,
             parried: true,
@@ -727,12 +716,13 @@ export class CombatController {
           });
         } else {
           this.combo = 0;
+          flagWord(this.saveState, { surface: q.fr, lemma: q.fr, translation: q.correct });
           const stats = this.getPlayerStats();
           const dmg = Math.max(3, Math.round(this.enemySpec.atk * 1.35) - stats.def);
           this.saveState.player.hp = Math.max(0, this.saveState.player.hp - dmg);
           this.persist();
           this.updateBattleHud();
-          this.showToast(`💥 Raté ! Il a dit : « ${tele.speech} »`);
+          this.showToast(`💥 Raté ! C'était « ${q.fr} » = ${q.correct} (ajouté à tes mots !)`, 4500);
           this.scene.playEnemyAttack({
             damage: dmg,
             parried: false,
@@ -810,7 +800,7 @@ export class CombatController {
       const taunt = "Tu crois vraiment pouvoir gagner ? Mon brouillard va rester ici pour toujours !";
       this.showToast(`⚡ Malakor énervé : « ${taunt} »`);
       this.audio.speak(taunt, { voiceName: 'Malakor', rate: 1.0 });
-      this.pendingTelegraph = TELEGRAPH_POOL[TELEGRAPH_POOL.length - 3];
+      this.pendingTelegraph = true;
       const sid = this.battleSessionId;
       setTimeout(() => {
         if (sid !== this.battleSessionId || !this.active) return;
@@ -832,7 +822,7 @@ export class CombatController {
     // If enemy had charged a heavy attack and player didn't parry, it hits harder!
     const stats = this.getPlayerStats();
     const isHeavy = Boolean(this.pendingTelegraph);
-    this.pendingTelegraph = null;
+    this.pendingTelegraph = false;
 
     const raw = isHeavy ? Math.round(this.enemySpec.atk * 1.45) : this.enemySpec.atk + Math.floor(Math.random() * 3);
     const dmg = Math.max(2, raw - stats.def);
@@ -857,14 +847,12 @@ export class CombatController {
   }
 
   prepareNextPlayerTurn() {
-    // Every 2nd turn (or 45% chance), enemy telegraphs a heavy spoken French attack!
+    // Every 2nd turn (or 45% chance), enemy charges a heavy attack -> audio-only lesson parry chance!
     if (this.turnCount % 2 === 1 || Math.random() < 0.4) {
-      let tp = TELEGRAPH_POOL.filter((x) => !this.usedTelegraphs.has(x.speech));
-      if (!tp.length) { this.usedTelegraphs.clear(); tp = TELEGRAPH_POOL; }
-      this.pendingTelegraph = tp[Math.floor(Math.random() * tp.length)];
-      this.showCommandDeck("⚠️ L'ennemi prépare une grosse attaque ! Appuie sur 🛡️ Bloquer pour écouter !");
+      this.pendingTelegraph = true;
+      this.showCommandDeck("⚠️ L'ennemi prépare une grosse attaque ! Appuie sur 🛡️ Bloquer (vocab audio) pour contrer !");
     } else {
-      this.pendingTelegraph = null;
+      this.pendingTelegraph = false;
       this.showCommandDeck("À toi de jouer !");
     }
   }

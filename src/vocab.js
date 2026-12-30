@@ -473,7 +473,7 @@ export const BATTLE_VOCAB_POOL = [
   { fr: "un bon plan", en: "a good idea / tip", pos: "idiom" },
 ];
 
-export function getBattleVocabQuestion(saveState, excludeSet = new Set(), lastWord = '') {
+export function getBattleVocabQuestion(saveState, excludeSet = new Set(), lastWord = '', flaggedChance = 0.65) {
   const excluded = new Set([...excludeSet].map((w) => norm(w)));
   const lastNorm = norm(lastWord);
 
@@ -487,7 +487,7 @@ export function getBattleVocabQuestion(saveState, excludeSet = new Set(), lastWo
   let fromFlagged = false;
 
   // Prefer an unasked flagged word (~65% when available), NEVER repeating words already used this battle!
-  if (freshFlagged.length && (Math.random() < 0.65 || !freshPool.length)) {
+  if (freshFlagged.length && (Math.random() < flaggedChance || !freshPool.length)) {
     const pick = freshFlagged[Math.floor(Math.random() * freshFlagged.length)];
     target = { fr: pick.lemma, en: pick.translation, pos: pick.partOfSpeech || 'mot' };
     fromFlagged = true;

@@ -90,7 +90,7 @@ export function forgivingEquals(input, expected) {
 }
 
 
-const FAREWELL_REGEX = /\b(au revoir|à bientôt|a bientot|à plus|a plus|à tout à l'heure|à toute|je file|j'y vais|je m'en vais|je dois y aller|bonne journée|bonne soirée|ciao|merci,?\s*(je vais|j'irai)|je vais (y )?(aller|vérifier|voir|explorer|regarder|me reposer|acheter))\b/i;
+const FAREWELL_REGEX = /\b(au revoir|à bientôt|a bientot|à plus|a plus|à tout à l'heure|à toute|je file|j'y vais|je m'en vais|je dois y aller|bonne journée|bonne soirée|ciao)\b/i;
 
 function isFarewellChoice(choice) {
   if (!choice) return false;
@@ -315,11 +315,11 @@ const RESCUE_BEATS = {
       freePromptHint: "Réponds à Margot sur les slimes.",
     },
     {
-      npcLine: "Écoute bien quand un monstre prépare une grosse attaque : s'il vient d'en haut, bloque en haut ; s'il vise par terre, saute !",
+      npcLine: "Quand un monstre prépare une grosse attaque, appuie sur Bloquer et écoute bien le mot en français : si tu trouves le bon sens à l'oreille, tu contres direct !",
       choices: [
-        { french: "Bien pensé, écouter avant de bouger ça change tout en combat.", quality: "best", tip: "Valide la finesse de sa tactique" },
-        { french: "Merci pour l'astuce, je vais essayer d'y penser.", quality: "good", tip: "Correct, un peu tiède" },
-        { french: "Merci du rappel, on m'a déjà donné ce genre de conseil au village.", quality: "bad", tip: "Poli, mais coupe court à son aide" },
+        { french: "Bien vu, écouter le mot sans le lire ça va vraiment m'aider en combat.", quality: "best", tip: "Valide l'astuce et montre sa motivation" },
+        { french: "Merci pour l'astuce, je vais essayer de m'en souvenir.", quality: "good", tip: "Poli, mais un peu tiède" },
+        { french: "Merci du rappel, je préfère quand même garder ma propre façon de faire.", quality: "bad", tip: "Poli en surface, mais rejette son conseil" },
       ],
       tileChallenge: { template: "Si j'___ bien, je pourrai ___ son attaque.", answers: ["écoute", "bloquer"], distractors: ["dors", "manger", "chanter"] },
       freePromptHint: "Confirme à Margot que tu as capté le truc.",
@@ -442,6 +442,8 @@ export class DialogueController {
     this.currentNpc = null;
     this.revealedThisTurn = false;
     this.lastChoiceNote = '';
+    this.targetExchanges = 2;
+    this.playerExchanges = 0;
     this.currentTurn = null;
     this.textRevealed = false;
     this.lookedUpThisTurn = new Set();
@@ -524,6 +526,8 @@ export class DialogueController {
           "1) quality:'best' : simple, sincère, naturel et au bon registre (sans surjeu ni obséquiosité), montre qu'on comprend vraiment ce qui compte pour l'interlocuteur. Ajoute un court tip (4-8 mots).",
           "2) quality:'good' : poli et acceptable, mais un peu générique, distrait, légèrement pressé ou qui reste un peu en surface. Ajoute un court tip.",
           "3) quality:'bad' : POLI EN SURFACE ou bien intentionné au premier abord, MAIS maladroit dans CE contexte (ex: compliment un peu condescendant, sollicitude infantilisante, politesse trop froide avec 'vous', conseil non sollicité, doute poli, minimisation d'un souci, ou ton décalé). Ajoute un court tip expliquant le piège (ex: 'Poli en surface, mais minimise son travail').",
+          "RÈGLE DU MONDE (LES PNJ RESTENT SUR PLACE) : Les personnages ne se déplacent pas et ne suivent pas le joueur. Ne propose JAMAIS d'y aller ensemble (« on y va ensemble », « viens avec moi », « allons-y »). Si quelque chose est à vérifier ou chercher ailleurs, envoie le joueur seul et dis-lui de revenir te raconter.",
+          "Varie les ouvertures : certaines sont de courts conseils, petites commissions ou expressions utiles du quotidien ; d'autres lancent une petite discussion.",
           "Glisse naturellement si possible 1 mot de targetVocab.",
           "Réponds UNIQUEMENT en JSON valide.",
         ].join(' ');
@@ -644,15 +648,20 @@ export class DialogueController {
 
   getRescueTurn(npcInfo) {
     const pool = RESCUE_BEATS[npcInfo.id] || RESCUE_BEATS.gaspard;
-    // Pick the first beat in this character's arc that hasn't been spoken in this conversation yet!
-    for (let i = 0; i < pool.length; i++) {
+    const last = pool[pool.length - 1];
+    // If this is a brisk 1-exchange chat (or targetExchanges reached), conclude naturally right away!
+    if (this.playerExchanges > 0 && this.playerExchanges >= this.targetExchanges) {
+      return this.normalizeTurn({ ...last, isClosing: true }, true);
+    }
+    // If this conversation is already underway (e.g. turn 1 came from Gemini), skip beat 0's opening greeting!
+    const startIdx = this.sessionHistory.length > 0 && pool.length > 1 ? 1 : 0;
+    for (let i = startIdx; i < pool.length; i++) {
       const candidate = pool[i];
       if (!this.usedNpcLines.has(normalizeForMatch(candidate.npcLine))) {
         return this.normalizeTurn(candidate, true);
       }
     }
     // If all beats already played in this chat, wrap up smoothly with a closing beat!
-    const last = pool[pool.length - 1];
     return this.normalizeTurn({ ...last, isClosing: true }, true);
   }
 
@@ -668,6 +677,10 @@ export class DialogueController {
     this.textRevealed = false;
     this.revealedThisTurn = false;
     this.lastChoiceNote = '';
+    // Mix brisk 1-turn interactions (40%) with 2-turn (38%) and 3-turn (22%) chats
+    const paceRoll = Math.random();
+    this.targetExchanges = paceRoll < 0.40 ? 1 : paceRoll < 0.78 ? 2 : 3;
+    this.playerExchanges = 0;
     this.audio.playSfx('blip');
 
     if (!this.saveState.story) this.saveState.story = {};
@@ -858,9 +871,11 @@ export class DialogueController {
       "Tu incarnes un personnage du jeu « L'Auberge du Griffon : La Promesse Silencieuse ».",
       "LANGUE OBLIGATOIRE : Parle en français moderne, naturel et de tous les jours (comme en France aujourd'hui, tutoiement amical, expressions courantes comme 'du coup', 'en fait', 'pas grave', 't'inquiète', 'super', 'bizarre', 'sympa'). 2 phrases max.",
       "ÉVITE ABSOLUMENT le vocabulaire médiéval, fantastique ou soutenu (jamais de 'jadis', 'serment', 'blason', 'sceau', 'enclume', 'forge', 'luth', 'parchemin', 'barde', 'aubergiste', 'seigneur', 'royaume', 'éclaireuse', 'érudite', 'crépite', 'corrompu'). Parle de 'brouillard', 'promesse', 'logo', 'symbole', 'notes', 'guitare', 'boutique', 'mission', 'café', 'amis'.",
-      "RÈGLE ANTI-RÉPÉTITION ABSOLUE : Réagis DIRECTEMENT à ce que le joueur vient de dire (playerJustSaid) et apporte une NOUVELLE information, réaction ou question. NE RÉPÈTE JAMAIS une phrase de alreadySaidByNpc.",
+      "RÈGLE ANTI-RÉPÉTITION ABSOLUE : Réagis DIRECTEMENT à ce que le joueur vient de dire (playerJustSaid) et apporte une NOUVELLE information, réaction ou question. NE RÉPÈTE JAMAIS une phrase de alreadySaidByNpc et ne recommence JAMAIS par un bonjour/salut si la discussion est déjà commencée.",
       "RÉACTION SUBTILE AU JOUEUR : Si playerChoiceQuality est 'best', réagis avec aisance et complicité naturelle. Si 'good', réponds cordialement mais sans grand élan. Si 'bad', réagis de façon réaliste au sous-entendu maladroit (un peu piqué, surpris par la froideur, ou amusé/agacé par la condescendance, ex: « Un petit passe-temps ? Tu dis ça comme ça… » ou « Eh bien, que de manières tout à coup ! ») avant de continuer. Dans feedbackOnPlayerFrench, explique en 1 courte phrase la nuance sociale (pourquoi cette formulation passe bien, reste neutre, ou peut être mal prise en contexte).",
-      "RÈGLE DES 3 CHOIX (NUANCE SOCIALE SUBTILE) : Fournis exactement 3 réponses RÉALISTES, toutes POLIES ou raisonnables EN APPARENCE et de LONGUEUR SIMILAIRE (8 à 16 mots). INTERDICTION de rendre 'best' mielleux/surjoué (pas de 'Merci beaucoup, c'est tellement gentil !') et INTERDICTION de rendre 'bad' grossier/agressif : 1) quality:'best' (naturel, sincère, au bon registre et attentif au ressenti de l'autre), 2) quality:'good' (poli mais générique, distrait ou un peu trop prudent), 3) quality:'bad' (poli en surface mais maladroit dans CE contexte : condescendance involontaire, politesse trop distante avec 'vous', minimisation d'un souci, compliment ambigu, doute poli ou ton décalé). Ajoute un court 'tip' (4-8 mots) par choix. Après 3 échanges, mets isClosing:true pour conclure naturellement.",
+      "RÈGLE DU MONDE (LES PNJ RESTENT SUR PLACE) : Tu restes toujours à ton poste et tu ne peux PAS accompagner le joueur. Ne propose JAMAIS d'aller quelque part ensemble (« on y va ensemble », « viens avec moi », « allons-y »). Si quelque chose est à faire, vérifier ou chercher ailleurs, envoie le joueur seul et dis-lui de revenir te raconter.",
+      "FIN DE CONVERSATION NATURELLE (TRÈS IMPORTANT) : Ne change JAMAIS brusquement de sujet pour faire durer la discussion ! Mets isClosing:true et choices:[] dans ces cas : (a) le joueur vient d'accepter d'aller faire, vérifier ou chercher quelque chose sans poser de nouvelle question — réagis à son ton et donne une courte phrase d'envoi/encouragement naturelle (ex: « Super, tu me diras ce que tu trouves ! ») ; (b) shouldWrapUpNow est true (et le joueur n'a pas posé de question précise qui appelle encore une réponse) ; (c) le sujet est naturellement clos ou une réponse 'bad' a refroidi l'ambiance (conclus poliment mais brièvement). Si targetExchanges vaut 1, fais de cette interaction un moment bref et utile qui enseigne une petite info ou expression puis se conclut proprement.",
+      "RÈGLE DES 3 CHOIX (NUANCE SOCIALE SUBTILE, seulement si isClosing est false) : Fournis exactement 3 réponses RÉALISTES, toutes POLIES ou raisonnables EN APPARENCE et de LONGUEUR SIMILAIRE (8 à 16 mots). INTERDICTION de rendre 'best' mielleux/surjoué (pas de 'Merci beaucoup, c'est tellement gentil !') et INTERDICTION de rendre 'bad' grossier/agressif : 1) quality:'best' (naturel, sincère, au bon registre et attentif au ressenti de l'autre), 2) quality:'good' (poli mais générique, distrait ou un peu trop prudent), 3) quality:'bad' (poli en surface mais maladroit dans CE contexte : condescendance involontaire, politesse trop distante avec 'vous', minimisation d'un souci, compliment ambigu, doute poli ou ton décalé). Ajoute un court 'tip' (4-8 mots) par choix.",
       "Adapte chaleureusement ton ton selon npc.relationship.label (ex: plus amical et complice si Ami(e) ou Super ami(e)).",
       "Si npc.playerHoldsRelicsForYou n'est pas vide, mentionne joyeusement l'objet que le joueur a trouvé !",
       "Si targetVocab est non vide, glisse naturellement 1 mot dans npcLine ou choices.",
@@ -885,6 +900,9 @@ export class DialogueController {
       activeQuests: activeQuests.map((q) => ({ id: q.id, title: q.title, nextStep: q.steps.find((s) => !s.done) || null })),
       alreadySaidByNpc,
       conversationSoFar: (history || []).slice(-6),
+      exchangeCount: this.playerExchanges,
+      targetExchanges: this.targetExchanges,
+      shouldWrapUpNow: Boolean(playerMessage) && this.playerExchanges >= this.targetExchanges,
       playerJustSaid: playerMessage || "(Le joueur vient d'approcher pour démarrer la discussion.)",
       playerChoiceQuality: playerChoiceQuality || "opening",
       instructionNote: retryAntiRepeat
@@ -972,6 +990,7 @@ export class DialogueController {
   }
 
   presentTurn(turn) {
+    if (!this.currentNpc) return;
     this.isBusy = false;
     this.currentTurn = turn;
     this.applyQuestProgress(turn.questProgress);
@@ -1299,14 +1318,18 @@ export class DialogueController {
       rBtn.className = 'snes-btn snes-btn-gold';
       rBtn.textContent = relic.turnInLabel || `${relic.icon} Donner ${relic.name}`;
       rBtn.addEventListener('click', () => {
-        const res = this.onTurnInRelic?.(relic, this.currentNpc.id);
-        this.addRelationship(this.currentNpc.id, 35);
+        const npc = this.currentNpc;
+        if (!npc) return;
+        rBtn.disabled = true;
+        const npcName = npc.name;
+        const res = this.onTurnInRelic?.(relic, npc.id);
+        this.addRelationship(npc.id, 35);
         this.audio.playSfx('fanfare');
         this.onMarkersDirty?.();
         const msg = relic.turnInMsg || `Merci pour ${relic.name} !`;
         this.close();
-        this.showToast(`🏆 ${this.currentNpc.name} : « ${msg.slice(0, 75)}${msg.length > 75 ? '…' : ''} »`);
-        if (res?.summary) setTimeout(() => this.showToast(res.summary), 2200);
+        this.showToast(`🏆 ${npcName} : « ${msg.slice(0, 85)}${msg.length > 85 ? '…' : ''} »`, 4500);
+        if (res?.summary) setTimeout(() => this.showToast(res.summary, 3500), 2600);
       });
       row.appendChild(rBtn);
     }
@@ -1358,7 +1381,8 @@ export class DialogueController {
           ? "🧪 Boutique d'Hélène"
           : '🔧 Boutique de Mireille';
       shopBtn.addEventListener('click', () => {
-        const st = this.currentNpc.shopType;
+        const st = this.currentNpc?.shopType;
+        if (!st) return;
         this.close();
         this.onOpenShop?.(st);
       });
@@ -1380,6 +1404,7 @@ export class DialogueController {
     if (this.isBusy || !this.currentNpc) return;
 
     const npcName = this.currentNpc.name;
+    this.playerExchanges += 1;
     this.sessionHistory.push({ speaker: 'Joueur', text: playerText });
     this.appendToLog({
       speaker: 'Toi',
@@ -1554,10 +1579,10 @@ export class DialogueController {
       const hint = document.createElement('p');
       hint.className = 'tiny-hint';
       hint.style.margin = '0 0 8px';
-      hint.textContent = "Appuie sur n'importe quel mot pour voir ce qu'il veut dire et le pratiquer.";
+      hint.textContent = "Plus récent en haut · Appuie sur n'importe quel mot pour le définir et le pratiquer.";
       body.appendChild(hint);
 
-      for (const item of log.slice(-60)) {
+      for (const item of [...log.slice(-60)].reverse()) {
         const card = document.createElement('div');
         card.className = item.isPlayer ? 'log-entry log-player' : 'log-entry log-npc';
         const head = document.createElement('div');
@@ -1587,7 +1612,7 @@ export class DialogueController {
         card.appendChild(line);
         body.appendChild(card);
       }
-      body.scrollTop = body.scrollHeight;
+      body.scrollTop = 0;
     } else {
       const words = Object.values(this.saveState.linguistics.flaggedVocab || {});
       words.sort((a, b) => (a.mastery - b.mastery) || ((b.lastSeen || 0) - (a.lastSeen || 0)));
