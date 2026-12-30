@@ -225,7 +225,7 @@ html, body {
 .dlg-util-row .snes-btn { flex: 1 1 140px; min-height: 40px; font-size: 0.84rem; }
 
 /* Word Lookup Popover */
-.vocab-backdrop { z-index: 120; }
+/* .vocab-backdrop z-index defined below .modal-backdrop */
 .vocab-card { width: min(92vw, 410px); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 .vocab-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .vocab-term { font-size: 1.15rem; color: var(--snes-gold); }
@@ -305,6 +305,9 @@ html, body {
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 12px;
   background: rgba(4, 6, 16, 0.78);
+}
+.modal-backdrop.vocab-backdrop {
+  z-index: 130;
 }
 .modal-card { width: min(96vw, 540px); max-height: 86dvh; display: flex; flex-direction: column; overflow: hidden; }
 .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 2px solid #475799; }
