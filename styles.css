@@ -467,3 +467,19 @@ input[type="password"], input[type="text"], select {
 /* Phase 6.1: Relationship feedback pulse */
 .micro-pill-heart-up { border-color: #6bff9c !important; color: #b8ffd0 !important; }
 .micro-pill-heart-down { border-color: #ff7c8a !important; color: #ffc2c9 !important; }
+
+/* Phase 6.2: Persistent Error Log & Tap-to-Pin Banner */
+.error-banner-text {
+  flex: 1; min-width: 0; cursor: pointer; line-height: 1.35;
+}
+.error-banner-actions {
+  display: flex; align-items: center; gap: 5px; flex-shrink: 0;
+}
+.error-banner.error-banner-pinned {
+  max-height: 45dvh; overflow-y: auto; align-items: flex-start;
+  border-color: var(--snes-gold); touch-action: pan-y;
+}
+.error-log-box {
+  max-height: 190px; overflow-y: auto; font-size: 0.72rem;
+  line-height: 1.4; touch-action: pan-y;
+}

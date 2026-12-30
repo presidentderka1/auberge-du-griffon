@@ -10,38 +10,73 @@
   <title>L'Auberge du Griffon : La Promesse Silencieuse</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
-  <link rel="stylesheet" href="./styles.css?v=14" />
+  <link rel="stylesheet" href="./styles.css?v=15" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=14",
-      "./src/audio.js": "./src/audio.js?v=14",
-      "./src/vocab.js": "./src/vocab.js?v=14",
-      "./src/dialogue.js": "./src/dialogue.js?v=14",
-      "./src/combat.js": "./src/combat.js?v=14",
-      "./src/world.js": "./src/world.js?v=14"
+      "./src/api.js": "./src/api.js?v=15",
+      "./src/audio.js": "./src/audio.js?v=15",
+      "./src/vocab.js": "./src/vocab.js?v=15",
+      "./src/dialogue.js": "./src/dialogue.js?v=15",
+      "./src/combat.js": "./src/combat.js?v=15",
+      "./src/world.js": "./src/world.js?v=15"
     }
   }
   </script>
   <script>
     window.__GRIFFON_BOOTED__ = false;
-    window.__showEarlyError__ = function(msg) {
+    window.__ERROR_LOG_KEY__ = 'auberge_griffon_error_log';
+    window.__recordError__ = function(msg, detail, source) {
+      var entry = {
+        ts: new Date().toLocaleString('fr-FR', { hour12: false }),
+        source: String(source || 'app'),
+        message: String(msg || 'Erreur inconnue').trim(),
+        detail: String(detail || '').trim().slice(0, 500)
+      };
+      try { console.error('[Griffon:' + entry.source + ']', entry.message, entry.detail || ''); } catch (_) {}
+      try {
+        var raw = localStorage.getItem(window.__ERROR_LOG_KEY__);
+        var list = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(list)) list = [];
+        list.unshift(entry);
+        if (list.length > 25) list = list.slice(0, 25);
+        localStorage.setItem(window.__ERROR_LOG_KEY__, JSON.stringify(list));
+      } catch (_) {}
+      return entry;
+    };
+    window.__showEarlyError__ = function(msg, detail, source) {
+      window.__recordError__(msg, detail, source || 'boot');
+      if (window.__GRIFFON_BOOTED__) return;
       var banner = document.getElementById('error-banner');
       var txt = document.getElementById('error-banner-text');
       var hint = document.getElementById('boot-status');
-      var clean = String(msg || 'Erreur').slice(0, 120);
+      var clean = String(msg || 'Erreur').slice(0, 140);
       if (txt && banner) { txt.textContent = '⚠️ ' + clean; banner.classList.remove('hidden'); }
       if (hint) { hint.textContent = '❌ ' + clean; hint.style.color = '#ff9aa8'; }
     };
-    window.addEventListener('error', function(e) { window.__showEarlyError__(e.message); });
-    window.addEventListener('unhandledrejection', function(e) { window.__showEarlyError__((e.reason && e.reason.message) || String(e.reason)); });
+    window.addEventListener('error', function(e) {
+      if (window.__GRIFFON_BOOTED__) return;
+      var loc = e.filename ? (e.filename.split('/').pop() + ':' + e.lineno + ':' + e.colno) : '';
+      var st = (e.error && e.error.stack) ? String(e.error.stack).split('\n').slice(0, 3).join(' | ') : '';
+      window.__showEarlyError__(e.message || 'Erreur script', [loc, st].filter(Boolean).join(' — '), 'boot');
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+      if (window.__GRIFFON_BOOTED__) return;
+      var r = e.reason;
+      var m = (r && r.message) ? r.message : String(r || 'Promesse rejetée');
+      var st = (r && r.stack) ? String(r.stack).split('\n').slice(0, 3).join(' | ') : '';
+      window.__showEarlyError__(m, st, 'boot-promise');
+    });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js" defer></script>
 </head>
 <body>
   <div id="error-banner" class="error-banner hidden" role="alert">
-    <span id="error-banner-text"></span>
-    <button id="error-banner-close" class="btn-mini" aria-label="Fermer">✕</button>
+    <span id="error-banner-text" class="error-banner-text" title="Appuie pour épingler"></span>
+    <div class="error-banner-actions">
+      <button id="error-banner-log" class="btn-mini" title="Voir le journal d'erreurs" aria-label="Journal d'erreurs">📋</button>
+      <button id="error-banner-close" class="btn-mini" aria-label="Fermer">✕</button>
+    </div>
   </div>
 
   <div id="game-container" aria-label="Monde 16-bit"></div>
@@ -371,6 +406,17 @@
             <input id="input-import-file" type="file" accept="application/json" class="hidden" />
           </div>
         </div>
+        <hr class="snes-divider" />
+        <div id="error-log-section" class="field-group">
+          <div class="cloud-meter-head">
+            <label for="error-log-output" style="margin:0;">🐛 Journal d'erreurs (<span id="error-log-count">0</span>)</label>
+            <div class="error-banner-actions">
+              <button id="btn-copy-errors" class="btn-mini" type="button" title="Copier le journal">📋</button>
+              <button id="btn-clear-errors" class="btn-mini" type="button" title="Effacer le journal">🗑️</button>
+            </div>
+          </div>
+          <pre id="error-log-output" class="diag-box error-log-box">✅ Aucune erreur enregistrée.</pre>
+        </div>
       </div>
     </div>
   </div>
@@ -406,16 +452,16 @@
 
   <script type="module">
     const statusEl = document.getElementById('boot-status');
-    import('./src/main.js?v=14')
+    import('./src/main.js?v=15')
       .then(() => {
         window.__GRIFFON_BOOTED__ = true;
         if (statusEl) {
-          statusEl.textContent = '✅ Phase 6.1 (Français moderne + Réponses sociales ♥) prête ! Choisis un profil ci-dessus.';
+          statusEl.textContent = '✅ Phase 6.2 (Journal d'erreurs + Nuances sociales ♥) prête ! Choisis un profil ci-dessus.';
           statusEl.style.color = '#7bff9e';
         }
       })
       .catch(async (err) => {
-        const checks = ['./src/main.js?v=14', './src/api.js?v=14', './src/audio.js?v=14', './src/vocab.js?v=14', './src/dialogue.js?v=14', './src/combat.js?v=14', './src/world.js?v=14'];
+        const checks = ['./src/main.js?v=15', './src/api.js?v=15', './src/audio.js?v=15', './src/vocab.js?v=15', './src/dialogue.js?v=15', './src/combat.js?v=15', './src/world.js?v=15'];
         const missing = [];
         for (const url of checks) {
           try {
