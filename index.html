@@ -10,16 +10,16 @@
   <title>L'Auberge du Griffon : La Promesse Silencieuse</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
-  <link rel="stylesheet" href="./styles.css?v=19" />
+  <link rel="stylesheet" href="./styles.css?v=20" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=19",
-      "./src/audio.js": "./src/audio.js?v=19",
-      "./src/vocab.js": "./src/vocab.js?v=19",
-      "./src/dialogue.js": "./src/dialogue.js?v=19",
-      "./src/combat.js": "./src/combat.js?v=19",
-      "./src/world.js": "./src/world.js?v=19"
+      "./src/api.js": "./src/api.js?v=20",
+      "./src/audio.js": "./src/audio.js?v=20",
+      "./src/vocab.js": "./src/vocab.js?v=20",
+      "./src/dialogue.js": "./src/dialogue.js?v=20",
+      "./src/combat.js": "./src/combat.js?v=20",
+      "./src/world.js": "./src/world.js?v=20"
     }
   }
   </script>
@@ -103,6 +103,7 @@
         </div>
       </div>
       <button id="hud-chapter" class="hud-pill hud-pill-chapter" title="Ton avancement">📖 Ch.1/5</button>
+      <button id="btn-missions" class="hud-pill hud-pill-missions" title="Missions en cours">📋 0</button>
       <span id="hud-voices" class="hud-pill hud-pill-muted">🔊 Voix…</span>
     </div>
     <div class="hud-right">
@@ -199,6 +200,7 @@
         </div>
       </div>
       <div id="dlg-feedback" class="dlg-feedback hidden"></div>
+      <div id="dlg-nuance-coach" class="dlg-nuance-coach hidden"></div>
       <div id="dlg-text" class="dlg-text dlg-hidden-text">🎧 Écoute d'abord… (appuie ici ou sur 👁️ pour voir le texte)</div>
       <div id="dlg-actions" class="dlg-actions"></div>
     </div>
@@ -267,15 +269,19 @@
     </div>
   </div>
 
-  <!-- 📋 Tavern Dynamic Quest Board -->
+  <!-- 📋 NPC Missions + Tavern Dynamic Quest Board -->
   <div id="quest-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
-        <h2>📋 Tableau des missions</h2>
+        <h2>📋 Missions</h2>
         <button id="btn-close-quest" class="btn-mini">✕</button>
       </div>
       <div class="modal-body">
-        <button id="btn-new-quest" class="snes-btn snes-btn-primary">✨ Nouvelle mission</button>
+        <div class="bag-stats" id="npc-missions-title">🎯 Missions des habitants</div>
+        <div id="npc-missions-list" class="quest-list"></div>
+        <hr class="snes-divider" />
+        <div class="bag-stats">📌 Tableau de l'Auberge (missions bonus)</div>
+        <button id="btn-new-quest" class="snes-btn snes-btn-primary">✨ Nouvelle mission bonus</button>
         <div id="quest-list" class="quest-list"></div>
       </div>
     </div>
@@ -285,7 +291,7 @@
   <div id="bag-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="snes-panel modal-card">
       <div class="modal-header">
-        <h2>🧪 Sac et équipement</h2>
+        <h2>🧪 Sac, Groupe &amp; Objets</h2>
         <button id="btn-close-bag" class="btn-mini">✕</button>
       </div>
       <div class="modal-body">
@@ -313,7 +319,11 @@
           <button id="btn-use-ether" class="snes-btn">Boire</button>
         </div>
         <hr class="snes-divider" />
+        <div class="bag-stats" id="bag-party-title">👥 Mon groupe (0/2)</div>
+        <div id="bag-party-list" class="quest-list"></div>
+        <hr class="snes-divider" />
         <div class="bag-stats" id="bag-relics-title">🏺 Objets trouvés (0/6)</div>
+        <div id="bag-milestones-list" class="milestone-grid"></div>
         <div id="bag-relics-list" class="quest-list"></div>
       </div>
     </div>
@@ -452,16 +462,16 @@
 
   <script type="module">
     const statusEl = document.getElementById('boot-status');
-    import('./src/main.js?v=19')
+    import('./src/main.js?v=20')
       .then(() => {
         window.__GRIFFON_BOOTED__ = true;
         if (statusEl) {
-          statusEl.textContent = "✅ Phase 6.3 (Contre audio vocab + Discussions naturelles) prête ! Choisis un profil ci-dessus.";
+          statusEl.textContent = "✅ Phase 7 (Arène 3/4 + Équipe + Missions + Micro 🎤 + Arbres) prête ! Choisis un profil ci-dessus.";
           statusEl.style.color = '#7bff9e';
         }
       })
       .catch(async (err) => {
-        const checks = ['./src/main.js?v=19', './src/api.js?v=19', './src/audio.js?v=19', './src/vocab.js?v=19', './src/dialogue.js?v=19', './src/combat.js?v=19', './src/world.js?v=19'];
+        const checks = ['./src/main.js?v=20', './src/api.js?v=20', './src/audio.js?v=20', './src/vocab.js?v=20', './src/dialogue.js?v=20', './src/combat.js?v=20', './src/world.js?v=20'];
         const missing = [];
         for (const url of checks) {
           try {

@@ -486,3 +486,103 @@ input[type="password"], input[type="text"], select {
   max-height: 190px; overflow-y: auto; font-size: 0.72rem;
   line-height: 1.4; touch-action: pan-y;
 }
+
+/* Phase 7: HUD Missions, Nuance Coach, French Voice Mic, Party, Milestones & Battle Summary */
+.hud-pill-missions {
+  cursor: pointer; border-color: #7cc7ff; color: #c7e8ff; font-weight: 700;
+}
+.hud-pill-missions.has-ready {
+  border-color: #6bff9c; color: #b8ffd0; background: rgba(18, 72, 42, 0.85);
+}
+.hud-pill-missions:active { transform: scale(0.95); }
+
+.dlg-nuance-coach {
+  padding: 8px 11px; border-radius: 8px; font-size: 0.82rem; line-height: 1.45;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.dlg-nuance-coach strong { font-size: 0.84rem; }
+.nuance-best {
+  background: rgba(34, 118, 68, 0.28); border: 1px solid #6bff9c; color: #d6ffe4;
+}
+.nuance-good {
+  background: rgba(140, 102, 22, 0.28); border: 1px solid #ffd86b; color: #fff1c2;
+}
+.nuance-bad {
+  background: rgba(148, 34, 48, 0.34); border: 1px solid #ff8c9a; color: #ffd9df;
+}
+
+.free-input-row {
+  display: flex; gap: 6px; align-items: stretch;
+}
+.free-input-row .free-input { flex: 1; min-width: 0; }
+.btn-mic {
+  min-width: 48px; padding: 0 11px; flex-shrink: 0;
+  border-color: #82c8ff; background: linear-gradient(180deg, #224488, #142554);
+}
+.btn-mic-listening {
+  border-color: #ff7c8a !important;
+  background: linear-gradient(180deg, #b8253b, #6b1220) !important;
+  color: #fff !important;
+  animation: micPulse 0.85s infinite alternate;
+}
+@keyframes micPulse {
+  from { box-shadow: 0 0 4px rgba(255, 107, 122, 0.5); }
+  to { box-shadow: 0 0 16px rgba(255, 107, 122, 0.95); }
+}
+.mic-status {
+  font-size: 0.74rem; color: #a7d4ff; font-style: italic;
+}
+
+.milestone-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 6px;
+}
+.milestone-chip {
+  padding: 6px 8px; border-radius: 7px; font-size: 0.74rem; line-height: 1.3;
+  background: rgba(8, 12, 30, 0.65); border: 1px solid #465799; color: var(--snes-muted);
+}
+.milestone-done {
+  border-color: var(--snes-gold); color: #fff3c4; background: rgba(112, 82, 16, 0.35);
+}
+
+.party-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 10px; border-radius: 8px; background: rgba(10, 16, 40, 0.72); border: 1px solid #5264ad;
+}
+.party-row.party-active {
+  border-color: #6bff9c; background: rgba(18, 62, 42, 0.42);
+}
+
+/* Battle 3/4 Viewport Tuning (Chromebook + Phone) & Upgraded Victory Summary */
+@media (min-width: 760px) {
+  .battle-top-bar { max-width: 780px; }
+  .battle-deck { max-width: 760px; max-height: 44dvh; padding: 10px 14px; }
+  .btl-cmd-grid { grid-template-columns: repeat(4, 1fr); }
+  .btl-flee-btn { grid-column: 1 / -1; min-height: 32px; }
+}
+
+.btl-victory-card {
+  padding: 10px 12px; border-radius: 8px; background: rgba(7, 11, 28, 0.85);
+  border: 1px solid #6b80d4; display: flex; flex-direction: column; gap: 8px;
+}
+.btl-xp-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-size: 0.84rem; color: #ffe48f; font-weight: 700;
+}
+.xp-bar-track {
+  height: 11px; border-radius: 6px; background: #070a18;
+  border: 1px solid #6b80d4; overflow: hidden;
+}
+.xp-bar-fill {
+  height: 100%; background: linear-gradient(90deg, #f59e0b, #ffe46b, #fff5b8);
+  transition: width 0.55s ease;
+}
+.btl-loot-row {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.loot-pill {
+  padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+  background: rgba(24, 38, 92, 0.85); border: 1px solid #7d96eb; color: #eef3ff;
+}
+.loot-pill-gold { border-color: var(--snes-gold); color: #ffe89e; }
+.loot-pill-drop { border-color: #6bff9c; color: #c7ffda; background: rgba(18, 72, 42, 0.65); }
+.loot-pill-lvl { border-color: #ffe46b; color: #fff7c2; background: rgba(132, 92, 12, 0.65); }
