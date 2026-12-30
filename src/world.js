@@ -46,11 +46,18 @@ export const COLLECTIBLES = [
     regionId: 'auberge',
     icon: '👑',
     name: 'Fève dorée',
-    desc: "Une petite fève brillante cachée près d'une table.",
+    desc: "Une petite fève brillante cachée près d'une table de l'auberge.",
     prefTile: { x: 16.5, y: 11.5 },
     rewardGold: 15,
     rewardXp: 20,
-    ownerNpc: null,
+    ownerNpc: 'gaspard',
+    altOwnerNpc: 'leo',
+    unlocksCompanion: 'leo',
+    perk: 'inn_potion',
+    turnInLabel: '👑 Donner la Fève dorée (+30 pièces · Boisson offerte au repos + Léo)',
+    turnInGold: 30,
+    turnInXp: 30,
+    turnInMsg: "Oh super, la fève porte-bonheur ! Désormais je te glisse une boisson soin à chaque repos, et Léo est prêt à te suivre !",
   },
   {
     id: 'canne_meme',
@@ -62,22 +69,27 @@ export const COLLECTIBLES = [
     rewardGold: 10,
     rewardXp: 15,
     ownerNpc: 'meme',
-    turnInLabel: '🦯 Rendre la canne à Mémé (+45 pièces · +50 XP)',
+    unlocksCompanion: 'meme',
+    turnInLabel: '🦯 Rendre la canne à Mémé (+45 pièces · +50 XP · Recruter Mémé)',
     turnInGold: 45,
     turnInXp: 50,
-    turnInMsg: "Oh super, ma canne ! Merci beaucoup ! Tiens, prends ça et va te prendre une part de galette !",
+    turnInMsg: "Oh super, ma canne ! Merci beaucoup ! Si tu veux, je peux venir avec toi pour te donner un coup de main en combat !",
   },
   {
     id: 'part_galette',
     regionId: 'foret',
     icon: '🥧',
     name: 'Part de galette',
-    desc: "Une part de galette encore chaude posée dans le coin (+20 PV).",
+    desc: "Une part de galette encore chaude — Pipo en raffole !",
     prefTile: { x: 10.5, y: 16.5 },
     rewardGold: 12,
     rewardXp: 20,
-    healHp: 20,
-    ownerNpc: null,
+    ownerNpc: 'pipo',
+    unlocksCompanion: 'pipo',
+    turnInLabel: '🥧 Offrir la part de galette à Pipo (+30 pièces · Recruter Pipo)',
+    turnInGold: 30,
+    turnInXp: 35,
+    turnInMsg: "Miaou ! Une part de galette rien que pour moi ?! OK, marché conclu : je viens avec toi dans ton groupe !",
   },
   {
     id: 'coquillage_port',
@@ -89,10 +101,11 @@ export const COLLECTIBLES = [
     rewardGold: 15,
     rewardXp: 20,
     ownerNpc: 'thibault',
-    turnInLabel: '🐚 Donner le coquillage à Thibault (+30 pièces · +30 XP)',
-    turnInGold: 30,
-    turnInXp: 30,
-    turnInMsg: "Oh cool, un super coquillage ! Mon grand-père disait que ça porte chance sur l'eau. Merci !",
+    unlocksCompanion: 'thibault',
+    turnInLabel: '🐚 Donner le coquillage à Thibault (+35 pièces · Recruter Thibault)',
+    turnInGold: 35,
+    turnInXp: 35,
+    turnInMsg: "Oh cool, un super coquillage ! Ça porte chance sur l'eau. Compte sur moi si tu veux que je vienne dans ton groupe !",
   },
   {
     id: 'sceau_ruines',
@@ -105,21 +118,163 @@ export const COLLECTIBLES = [
     rewardXp: 25,
     ownerNpc: 'sybille',
     altOwnerNpc: 'elara',
-    turnInLabel: '📜 Montrer la vieille note (+40 pièces · +40 XP)',
+    unlocksCompanion: 'sybille',
+    turnInLabel: '📜 Montrer la vieille note (+40 pièces · Recruter Sybille)',
     turnInGold: 40,
     turnInXp: 40,
-    turnInMsg: "Incroyable ! Cette vieille note explique plein de trucs sur l'histoire du village. Merci !",
+    turnInMsg: "Incroyable ! Cette vieille note confirme toutes mes recherches. Je viens avec toi si tu as besoin d'indices en combat !",
   },
   {
     id: 'cristal_cime',
     regionId: 'cime',
     icon: '💎',
     name: 'Cristal du Griffon',
-    desc: "Un cristal super brillant caché dans la neige en haut de la montagne.",
+    desc: "Un cristal super brillant caché dans la neige — Mireille peut renforcer ton équipement avec !",
     prefTile: { x: 6.5, y: 11.5 },
-    rewardGold: 60,
+    rewardGold: 30,
+    rewardXp: 40,
+    ownerNpc: 'mireille',
+    perk: 'mireille_masterwork',
+    turnInLabel: '💎 Confier le Cristal à Mireille (+4 ATQ · +3 DÉF permanent !)',
+    turnInGold: 60,
+    turnInXp: 50,
+    turnInMsg: "Waouh, un vrai cristal du sommet ! Laisse-moi deux secondes… Voilà, ton équipement est boosté pour de bon (+4 ATQ, +3 DÉF) !",
+  },
+];
+
+export const COMPANIONS = {
+  meme: {
+    id: 'meme', name: 'Mémé', icon: '🦥', sprite: 'meme', isCat: true, idleAnim: 'meme-idle',
+    role: 'Soutien & Soin',
+    perkDesc: 'Te soigne en combat (+PV) ou affaiblit le prochain coup ennemi.',
+    unlockHint: 'Rends la Canne de Mémé ou deviens Ami(e) (50 ♥).',
+    quipsHeal: ['Tiens, reprends des forces !', 'Une petite part de galette !', 'Hop, ça va mieux !'],
+    quipsHit: ['Prends ça, garnement !', 'Coup de canne !', 'Pas si vite !'],
+  },
+  pipo: {
+    id: 'pipo', name: 'Pipo', icon: '🐱', sprite: 'pipo', isCat: true, idleAnim: 'pipo-idle',
+    role: 'Rapide & Chance',
+    perkDesc: 'Griffe vite en combat et augmente les chances de trouver des objets (+20%).',
+    unlockHint: 'Offre la Part de galette à Pipo ou deviens Ami(e) (50 ♥).',
+    quipsHit: ['Miaou, prends ça !', 'Trop lent pour moi !', 'Coup de patte éclair !'],
+  },
+  leo: {
+    id: 'leo', name: 'Léo', icon: '🎸', sprite: 'leo', isCat: false,
+    role: 'Énergie & Bonus',
+    perkDesc: 'Rend +3 PM avec sa guitare et ajoute +15% pièces & XP après victoire.',
+    unlockHint: 'Donne la Fève dorée à Gaspard/Léo ou deviens Ami(e) (50 ♥).',
+    quipsHit: ['Un petit accord !', 'En rythme !', 'Celle-là va faire du bruit !'],
+  },
+  margot: {
+    id: 'margot', name: 'Margot', icon: '🏹', sprite: 'margot', isCat: false,
+    role: 'Attaque & Contre',
+    perkDesc: 'Gros dégâts après tes coups critiques ou tes blocages audio.',
+    unlockHint: 'Bats le Chef Slime pour Margot ou deviens Ami(e) (50 ♥).',
+    quipsHit: ['À moi maintenant !', 'Bien joué, j’enchaîne !', 'En plein dans le mille !'],
+  },
+  sybille: {
+    id: 'sybille', name: 'Sybille', icon: '📖', sprite: 'sybille', isCat: false,
+    role: 'Indices & Magie',
+    perkDesc: 'Élimine 1 mauvaise réponse par combat et lance une étincelle.',
+    unlockHint: 'Montre la Vieille note à Sybille ou deviens Ami(e) (50 ♥).',
+    quipsHit: ['J’ai trouvé son point faible !', 'Regarde ça !', 'Élémentaire !'],
+  },
+  thibault: {
+    id: 'thibault', name: 'Thibault', icon: '⚓', sprite: 'thibault', isCat: false,
+    role: 'Coup puissant',
+    perkDesc: 'Frappe encore plus fort (+50%) quand l’ennemi a moins de la moitié de ses PV.',
+    unlockHint: 'Donne le Joli coquillage à Thibault ou deviens Ami(e) (50 ♥).',
+    quipsHit: ['À l’abordage !', 'On finit le boulot !', 'Tiens bon !'],
+  },
+};
+
+export const NPC_MISSIONS = [
+  {
+    id: 'm_fontaine',
+    giverNpc: 'pipo',
+    regionId: 'village',
+    title: 'La fontaine qui brille',
+    summary: "Pipo a vu l'eau de la fontaine briller bizarrement. Va voir la fontaine sur La Place du Village, puis reviens lui raconter.",
+    kind: 'spot',
+    targetRegion: 'village',
+    targetX: 16 * 16,
+    targetY: 13.7 * 16,
+    targetRadius: 34,
+    spotToast: "✨ L'eau de la fontaine scintille d'une drôle de lueur ! Retourne prévenir Pipo.",
+    rewardGold: 25,
+    rewardXp: 25,
+    rewardHearts: 20,
+    turnInMsg: "Miaou ! Je savais bien que je n'avais pas rêvé ! Merci d'être allé vérifier pour moi.",
+  },
+  {
+    id: 'm_herbes',
+    giverNpc: 'helene',
+    regionId: 'auberge',
+    title: 'Un mot pour Gaspard',
+    summary: "Hélène veut prévenir Gaspard que le brouillard abîme les plantes. Va parler à Gaspard à l'Auberge, puis reviens voir Hélène.",
+    kind: 'talk',
+    targetNpc: 'gaspard',
+    rewardGold: 25,
+    rewardXp: 25,
+    rewardHearts: 20,
+    rewardItem: { key: 'ether', name: '💧 Boisson énergie', qty: 1 },
+    turnInMsg: "Super, merci d'avoir fait passer le message à Gaspard ! Tiens, prends cette boisson énergie.",
+  },
+  {
+    id: 'm_slimes',
+    giverNpc: 'margot',
+    regionId: 'foret',
+    title: 'Dégager le sentier',
+    summary: "Les slimes bloquent la forêt. Bats 2 slimes dans La Forêt d'Émeraude, puis reviens voir Margot.",
+    kind: 'kill',
+    targetEnemies: ['slime', 'mist_slime', 'king_slime'],
+    targetCount: 2,
+    rewardGold: 35,
+    rewardXp: 30,
+    rewardHearts: 20,
+    rewardItem: { key: 'potion', name: '🧪 Boisson soin', qty: 1 },
+    turnInMsg: "Beau boulot ! Le sentier respire déjà mieux. Prends ça pour la suite !",
+  },
+  {
+    id: 'm_chef_slime',
+    giverNpc: 'margot',
+    regionId: 'foret',
+    title: 'Le Chef Slime de la forêt',
+    summary: "Bats le 👑 Chef Slime à l'est de La Forêt d'Émeraude, puis reviens voir Margot pour ta récompense.",
+    kind: 'boss',
+    targetBoss: 'king_slime',
+    rewardGold: 55,
+    rewardXp: 45,
+    rewardHearts: 25,
+    unlocksCompanion: 'margot',
+    turnInMsg: "Incroyable, tu as battu le Chef Slime ! La route du port est libre, et je peux maintenant rejoindre ton groupe !",
+  },
+  {
+    id: 'm_port_boss',
+    giverNpc: 'thibault',
+    regionId: 'port',
+    title: 'Libérer le grand quai',
+    summary: "Un gros monstre bloque le port. Bats le 👑 Monstre du lac sur le quai, puis reviens voir Thibault.",
+    kind: 'boss',
+    targetBoss: 'abyssal_boss',
+    rewardGold: 65,
     rewardXp: 50,
-    ownerNpc: null,
+    rewardHearts: 25,
+    unlocksCompanion: 'thibault',
+    turnInMsg: "Bravo matelot ! Le port est enfin libre ! Appelle-moi quand tu veux dans ton groupe !",
+  },
+  {
+    id: 'm_ruines_boss',
+    giverNpc: 'elara',
+    regionId: 'ruines',
+    title: 'Le Gardien des ruines',
+    summary: "Bats le 👑 Gardien des ruines au nord de cette salle, puis reviens voir Élara.",
+    kind: 'boss',
+    targetBoss: 'ruin_knight',
+    rewardGold: 75,
+    rewardXp: 60,
+    rewardHearts: 25,
+    turnInMsg: "Merci infiniment, le symbole est enfin libre ! Retourne voir Sybille ou Gaspard pour ouvrir le sommet.",
   },
 ];
 
@@ -198,6 +353,7 @@ export function createWorldScene(bridge) {
       this.portals = [];
       this.interactables = [];
       this.collectibles = [];
+      this.partySprites = [];
       this.nearestTarget = null;
       this.walkGrid = [];
       this.mapW = 0;
@@ -314,6 +470,7 @@ export function createWorldScene(bridge) {
       propsLayer.setDepth(2);
       canopyLayer.setDepth(20);
       colLayer.setVisible(false);
+      this.upgradeMapTrees(map, propsLayer, canopyLayer);
       colLayer.setCollisionByExclusion([-1, 0]);
 
       this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
@@ -351,6 +508,7 @@ export function createWorldScene(bridge) {
       this.portals = [];
       this.interactables = [];
       this.collectibles = [];
+      this.partySprites = [];
 
       const triggerLayer = map.getObjectLayer('triggers');
       let enemyIdx = 0;
@@ -549,6 +707,289 @@ export function createWorldScene(bridge) {
 
       // Batch-preload contextual openings & voices for all NPCs in this room on entrance!
       bridge.preloadRoom(this.regionId, this.npcs.map((n) => n.info));
+    }
+
+    ensureTreeTextures() {
+      if (this.textures.exists('snestree_oak_trunk')) return;
+
+      const makeCanvasTex = (key, w, h, drawFn) => {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        drawFn(ctx);
+        this.textures.addCanvas(key, c);
+      };
+
+      const fillEllipse = (ctx, cx, cy, rx, ry, color) => {
+        ctx.fillStyle = color;
+        for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+          for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+            const nx = (x - cx) / rx;
+            const ny = (y - cy) / ry;
+            if (nx * nx + ny * ny <= 1.0) ctx.fillRect(x, y, 1, 1);
+          }
+        }
+      };
+
+      // 1. Lush 16-bit SNES Oak Trunk (24x24, centered on collision tile, extends up so zero gap!)
+      makeCanvasTex('snestree_oak_trunk', 24, 24, (ctx) => {
+        fillEllipse(ctx, 12, 18.5, 9, 4, 'rgba(14, 34, 18, 0.42)');
+        fillEllipse(ctx, 12, 18.5, 6.5, 2.8, 'rgba(12, 28, 14, 0.45)');
+        // Dark bark outline
+        ctx.fillStyle = '#382112';
+        ctx.fillRect(8, 1, 8, 18);
+        ctx.fillRect(7, 16, 10, 4);
+        ctx.fillRect(6, 18, 12, 2);
+        // Warm mid bark
+        ctx.fillStyle = '#7c4b28';
+        ctx.fillRect(9, 1, 6, 17);
+        ctx.fillRect(8, 16, 8, 3);
+        ctx.fillRect(7, 18, 10, 1);
+        // Sunlit left bark highlight
+        ctx.fillStyle = '#9f653a';
+        ctx.fillRect(9, 3, 2, 15);
+        ctx.fillRect(8, 17, 2, 2);
+        // Shaded right bark + grain
+        ctx.fillStyle = '#5a341b';
+        ctx.fillRect(13, 3, 2, 15);
+        ctx.fillRect(11, 7, 1, 2);
+        ctx.fillRect(12, 11, 1, 3);
+        ctx.fillRect(11, 15, 1, 2);
+        // Deep overhang shadow where canopy meets trunk
+        ctx.fillStyle = '#472814';
+        ctx.fillRect(9, 1, 6, 5);
+      });
+
+      // 2. Lush 16-bit SNES Oak Canopy (36x34, multi-lobed foliage with 4 emerald shades)
+      makeCanvasTex('snestree_oak_canopy', 36, 34, (ctx) => {
+        const lobes = [
+          [18, 16, 11.5], [11, 14, 7.8], [25, 14, 7.8], [18, 8.5, 7.6],
+          [9.5, 21.5, 6.8], [26.5, 21.5, 6.8], [18, 23.5, 8.6],
+        ];
+        for (const [cx, cy, r] of lobes) fillEllipse(ctx, cx, cy, r + 1.1, r + 1.0, '#16361c');
+        for (const [cx, cy, r] of lobes) fillEllipse(ctx, cx, cy, r, r - 0.2, '#275e2c');
+        const mid = [
+          [17, 14, 9.8], [11, 12.5, 6.5], [24, 13, 6.4], [18, 8.5, 6.5],
+          [10, 19.5, 5.4], [25, 19.5, 5.0], [17, 20.5, 6.8],
+        ];
+        for (const [cx, cy, r] of mid) fillEllipse(ctx, cx, cy, r, r - 0.3, '#3c853a');
+        const hi = [
+          [15, 8.5, 4.8], [10.5, 12, 3.8], [21, 9.5, 3.6], [15, 15, 3.8], [23, 14.5, 3.0], [11, 18, 2.8],
+        ];
+        for (const [cx, cy, r] of hi) fillEllipse(ctx, cx, cy, r, r - 0.3, '#60ab4c');
+        // Dappled sunlit leaf pixels
+        ctx.fillStyle = '#89cc62';
+        for (const [x, y] of [[13,6],[14,5],[16,6],[18,5],[9,10],[10,9],[12,11],[20,8],[22,9],[14,13],[16,14],[10,16],[23,13]]) {
+          ctx.fillRect(x, y, 1, 1);
+        }
+        // Subtle dark leaf crevices
+        ctx.fillStyle = '#1d4922';
+        for (const [x, y] of [[12,17],[13,18],[21,17],[22,18],[16,22],[17,23],[18,22],[8,23],[9,24],[26,23],[25,24],[15,11],[21,12]]) {
+          ctx.fillRect(x, y, 1, 1);
+        }
+      });
+
+      // 3. Snowy Mountain Pine Canopy (36x36 for Cime du Griffon!)
+      makeCanvasTex('snestree_pine_canopy', 36, 36, (ctx) => {
+        const tiers = [
+          { yTop: 2,  yBot: 14, halfW: 9 },
+          { yTop: 9,  yBot: 22, halfW: 12 },
+          { yTop: 16, yBot: 31, halfW: 15 },
+        ];
+        for (const t of tiers) {
+          for (let y = t.yTop; y <= t.yBot; y++) {
+            const frac = (y - t.yTop) / Math.max(1, t.yBot - t.yTop);
+            const hw = Math.round(1 + frac * t.halfW);
+            ctx.fillStyle = '#122a30';
+            ctx.fillRect(18 - hw - 1, y, (hw + 1) * 2, 1);
+            ctx.fillStyle = frac > 0.72 ? '#1f4c52' : '#2e6b6e';
+            ctx.fillRect(18 - hw, y, hw * 2, 1);
+            // Snow-dusted upper boughs
+            if (frac < 0.42) {
+              ctx.fillStyle = '#d7f0ff';
+              ctx.fillRect(18 - hw + 1, y, Math.max(2, hw * 2 - 2), 1);
+            } else if (frac < 0.56) {
+              ctx.fillStyle = '#9ac8e0';
+              ctx.fillRect(18 - hw + 1, y, Math.max(2, hw - 1), 1);
+            }
+          }
+        }
+      });
+    }
+
+    upgradeMapTrees(map, propsLayer, canopyLayer) {
+      if (!propsLayer || !canopyLayer) return;
+      this.ensureTreeTextures();
+
+      // Classify tiles from griffon_tileset once using an offscreen pixel read
+      let tileKinds = this.registry.get('griffon_tile_kinds');
+      if (!tileKinds) {
+        tileKinds = {};
+        try {
+          const img = this.textures.get('griffon_tileset')?.getSourceImage?.();
+          if (img && img.width && img.height) {
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const cols = Math.floor(img.width / 16);
+            const rows = Math.floor(img.height / 16);
+            for (let gy = 0; gy < rows; gy++) {
+              for (let gx = 0; gx < cols; gx++) {
+                const gid = gy * cols + gx + 1;
+                const d = ctx.getImageData(gx * 16, gy * 16, 16, 16).data;
+                let brown = 0, green = 0, snow = 0, opaque = 0;
+                for (let p = 0; p < d.length; p += 4) {
+                  if (d[p + 3] < 80) continue;
+                  opaque++;
+                  const r = d[p], g = d[p + 1], b = d[p + 2];
+                  if (r > 70 && r < 185 && g > 30 && g < 125 && b < 85 && r - g > 20) brown++;
+                  if (g > 45 && g > r + 8 && g > b + 4) green++;
+                  if (r > 180 && g > 195 && b > 205) snow++;
+                }
+                if (opaque > 16) {
+                  if (brown > 22 && brown > green) tileKinds[gid] = 'trunk';
+                  else if (green > 28 || (snow > 30 && green > 10)) tileKinds[gid] = 'foliage';
+                }
+              }
+            }
+            this.registry.set('griffon_tile_kinds', tileKinds);
+          }
+        } catch (_) {
+          tileKinds = {};
+        }
+      }
+
+      // Pass 1: Detect every tree trunk tile BEFORE clearing any overlapping canopy tiles
+      const trees = [];
+      for (let ty = 2; ty < map.height; ty++) {
+        for (let tx = 0; tx < map.width; tx++) {
+          const pTile = propsLayer.getTileAt(tx, ty);
+          if (!pTile || pTile.index <= 0) continue;
+          const above1 = canopyLayer.getTileAt(tx, ty - 1);
+          const above2 = canopyLayer.getTileAt(tx, ty - 2);
+          if (!above1 || above1.index <= 0 || !above2 || above2.index <= 0) continue;
+
+          const pKind = tileKinds[pTile.index];
+          const cKind = tileKinds[above1.index];
+          // Match when pixel-classified as trunk+foliage OR when tileKinds empty (fallback structural check)
+          const hasCatalog = Object.keys(tileKinds).length > 0;
+          if (hasCatalog && pKind !== 'trunk') continue;
+          if (hasCatalog && cKind && cKind !== 'foliage') continue;
+
+          // Determine whether the old 2x2 canopy extends right (+1) or left (-1)
+          const rightAbove = canopyLayer.getTileAt(tx + 1, ty - 1);
+          const leftAbove = canopyLayer.getTileAt(tx - 1, ty - 1);
+          const spanRight = Boolean(rightAbove && rightAbove.index > 0);
+          const spanLeft = !spanRight && Boolean(leftAbove && leftAbove.index > 0);
+          trees.push({ tx, ty, spanRight, spanLeft });
+        }
+      }
+
+      if (!trees.length) return;
+      const isSnow = this.regionId === 'cime';
+      const canKey = isSnow ? 'snestree_pine_canopy' : 'snestree_oak_canopy';
+
+      // Pass 2: Replace old ugly orb+post tiles with crisp centered 16-bit SNES trees!
+      for (const tr of trees) {
+        propsLayer.removeTileAt(tr.tx, tr.ty);
+        canopyLayer.removeTileAt(tr.tx, tr.ty - 1);
+        canopyLayer.removeTileAt(tr.tx, tr.ty - 2);
+        if (tr.spanRight) {
+          canopyLayer.removeTileAt(tr.tx + 1, tr.ty - 1);
+          canopyLayer.removeTileAt(tr.tx + 1, tr.ty - 2);
+        } else if (tr.spanLeft) {
+          canopyLayer.removeTileAt(tr.tx - 1, tr.ty - 1);
+          canopyLayer.removeTileAt(tr.tx - 1, tr.ty - 2);
+        }
+
+        const cx = tr.tx * 16 + 8;
+        const cy = tr.ty * 16 + 8;
+        this.add.image(cx, cy, 'snestree_oak_trunk').setDepth(3);
+        this.add.image(cx, cy - (isSnow ? 21 : 19), canKey).setDepth(21);
+      }
+    }
+
+    fanOutParty(talkingNpcInfo) {
+      this.tuckInParty(true);
+      if (!this.player?.active) return;
+      const activeIds = (bridge.saveState.party?.active || []).filter((id) => id !== talkingNpcInfo?.id);
+      if (!activeIds.length) return;
+
+      // Determine perpendicular side offsets relative to where the hero is facing!
+      const sideVectors = {
+        up:    [{ dx: -19, dy: 4 },  { dx: 19, dy: 4 }],
+        down:  [{ dx: -19, dy: -4 }, { dx: 19, dy: -4 }],
+        left:  [{ dx: 5,   dy: -18 },{ dx: 5,  dy: 18 }],
+        right: [{ dx: -5,  dy: -18 },{ dx: -5, dy: 18 }],
+      }[this.facing || 'down'];
+
+      activeIds.slice(0, 2).forEach((compId, idx) => {
+        const meta = COMPANIONS[compId];
+        if (!meta || !this.textures.exists(meta.sprite)) return;
+        const off = sideVectors[idx] || { dx: -18, dy: 0 };
+        const targetX = Math.max(12, Math.min(this.mapW * 16 - 12, this.player.x + off.dx));
+        const targetY = Math.max(12, Math.min(this.mapH * 16 - 12, this.player.y + off.dy));
+
+        const frame = meta.isCat ? 0 : this.getNpcFrame(this.facing || 'down');
+        const spr = this.add.sprite(this.player.x, this.player.y, meta.sprite, frame)
+          .setDepth(9.6)
+          .setAlpha(0.15);
+        if (meta.isCat && meta.idleAnim && this.anims.exists(meta.idleAnim)) {
+          spr.play(meta.idleAnim);
+        }
+
+        const lbl = this.add.text(this.player.x, this.player.y - 18, meta.name, {
+          fontFamily: 'Trebuchet MS, sans-serif', fontSize: '7px', color: '#c8ffdc',
+          backgroundColor: 'rgba(12,26,38,0.78)', padding: { x: 2, y: 1 },
+        }).setOrigin(0.5).setDepth(25).setAlpha(0);
+
+        this.tweens.add({
+          targets: spr,
+          x: targetX,
+          y: targetY,
+          alpha: 1,
+          duration: 240,
+          ease: 'Cubic.easeOut',
+        });
+        this.tweens.add({
+          targets: lbl,
+          x: targetX,
+          y: targetY - 18,
+          alpha: 1,
+          duration: 240,
+          ease: 'Cubic.easeOut',
+        });
+
+        this.partySprites.push({ id: compId, sprite: spr, label: lbl });
+      });
+    }
+
+    tuckInParty(instant = false) {
+      if (!Array.isArray(this.partySprites) || !this.partySprites.length) return;
+      const toHide = this.partySprites.splice(0, this.partySprites.length);
+      for (const item of toHide) {
+        if (instant || !this.player?.active) {
+          try { item.sprite?.destroy(); } catch (_) {}
+          try { item.label?.destroy(); } catch (_) {}
+        } else {
+          this.tweens.add({
+            targets: [item.sprite, item.label],
+            x: this.player.x,
+            y: this.player.y,
+            alpha: 0,
+            duration: 210,
+            ease: 'Cubic.easeIn',
+            onComplete: () => {
+              try { item.sprite?.destroy(); } catch (_) {}
+              try { item.label?.destroy(); } catch (_) {}
+            },
+          });
+        }
+      }
     }
 
     spawnEnemy({ key, enemyId, name, x, y, tint, scale, sprite: sprKey = 'slime', anim = 'slime-hop' }) {
@@ -1086,6 +1527,15 @@ export function createWorldScene(bridge) {
           this.collectibles.splice(i, 1);
           bridge.onCollectibleFound?.(col.meta);
           this.showFloatingText(`${col.meta.icon} ${col.meta.name} !`, '#ffe46b');
+          this.refreshNpcMarkers();
+        }
+      }
+
+      // Check spot-based NPC missions (e.g. inspecting the glowing Village fountain for Pipo!)
+      if (bridge.checkMissionSpot) {
+        const spotMsg = bridge.checkMissionSpot(this.regionId, this.player.x, this.player.y);
+        if (spotMsg) {
+          this.showFloatingText('✨ Indice trouvé !', '#9de8ff');
           this.refreshNpcMarkers();
         }
       }

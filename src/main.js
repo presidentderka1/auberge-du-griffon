@@ -1,7 +1,7 @@
 // Entry Point: Save State v3, HUD, Smart Dialogue, Tactical Battles, Shops (Hélène & Mireille), Quest Board & Phaser 4.3
 import { getApiKey, setApiKey, getCloudTtsKey, setCloudTtsKey, getCloudTtsUsage, setCloudTtsCapEnabled, resetCloudTtsUsage, runApiDiagnostics, generateDynamicQuest } from './api.js';
 import { AudioManager } from './audio.js';
-import { createWorldScene, REGIONS, CAST, COLLECTIBLES } from './world.js';
+import { createWorldScene, REGIONS, CAST, COLLECTIBLES, COMPANIONS, NPC_MISSIONS } from './world.js';
 import { DialogueController, getRelationshipInfo } from './dialogue.js';
 import { createBattleScene, CombatController } from './combat.js';
 import { getActiveFlaggedWords } from './vocab.js';
@@ -116,6 +116,9 @@ function createDefaultSave() {
     inventory: { potion: 2, hiPotion: 0, ether: 1 },
     relationships: {},
     collectibles: { found: [], returned: [] },
+    party: { unlocked: [], active: [] },
+    npcMissions: {},
+    perks: { innPotion: false, mireilleUpgrade: false, vitalityApplied: false },
     unlockedRegions: ['auberge', 'village', 'foret'],
     story: { defeatedBosses: [], metNpcs: [], oathAwakened: false, completed: false, battlesWon: 0 },
     quests: [],
@@ -138,6 +141,12 @@ function hydrateSave(parsed) {
       found: Array.isArray(parsed.collectibles?.found) ? parsed.collectibles.found : [],
       returned: Array.isArray(parsed.collectibles?.returned) ? parsed.collectibles.returned : [],
     },
+    party: {
+      unlocked: Array.isArray(parsed.party?.unlocked) ? parsed.party.unlocked : [],
+      active: Array.isArray(parsed.party?.active) ? parsed.party.active.slice(0, 2) : [],
+    },
+    npcMissions: { ...(parsed.npcMissions || {}) },
+    perks: { ...def.perks, ...(parsed.perks || {}) },
     story: {
       ...def.story,
       ...(parsed.story || {}),
@@ -302,9 +311,11 @@ function getPlayerStats() {
   const p = saveState.player;
   const w = getGearItem(saveState.equipment.weapon);
   const a = getGearItem(saveState.equipment.armor);
+  const masterBonusAtk = saveState.perks?.mireilleUpgrade ? 4 : 0;
+  const masterBonusDef = saveState.perks?.mireilleUpgrade ? 3 : 0;
   return {
-    atk: 9 + (p.level - 1) * 2 + (w ? w.bonus : 0) + (saveState.story.oathAwakened ? 4 : 0),
-    def: 1 + Math.floor((p.level - 1) / 2) + (a ? a.bonus : 0),
+    atk: 9 + (p.level - 1) * 2 + (w ? w.bonus : 0) + (saveState.story.oathAwakened ? 4 : 0) + masterBonusAtk,
+    def: 1 + Math.floor((p.level - 1) / 2) + (a ? a.bonus : 0) + masterBonusDef,
     weaponName: w ? w.name : 'Bâton simple',
     armorName: a ? a.name : 'Veste simple',
   };
@@ -337,9 +348,19 @@ function performInnRest() {
     saveState.player.mp = saveState.player.maxMp;
     defeatedInSession.clear(); // Respawn forest slimes after resting at the Inn!
     persistSaveState();
+    syncPhase7Progress();
+    persistSaveState();
     updateHud();
     updateStoryHud();
-    showToast("✨ Tu as super bien dormi à l'Auberge du Griffon !");
+    updateMissionsHud();
+    if (saveState.perks?.innPotion) {
+      saveState.inventory.potion = (saveState.inventory.potion || 0) + 1;
+      persistSaveState();
+      updateHud();
+      showToast("✨ Super repos ! Gaspard t'offre +1 🧪 Boisson soin (Fève dorée) !", 3800);
+    } else {
+      showToast("✨ Tu as super bien dormi à l'Auberge du Griffon !");
+    }
   });
 }
 
@@ -361,6 +382,281 @@ function renderCloudTtsMeter() {
   if (chk) chk.checked = usage.capEnabled;
 }
 
+
+// ============================================================
+// Phase 7: Party System, Collectible Milestones & Tracked NPC Missions
+// ============================================================
+function syncPhase7Progress() {
+  if (!saveState.party) saveState.party = { unlocked: [], active: [] };
+  if (!saveState.npcMissions) saveState.npcMissions = {};
+  if (!saveState.perks) saveState.perks = { innPotion: false, mireilleUpgrade: false, vitalityApplied: false };
+
+  const returned = saveState.collectibles?.returned || [];
+  const found = saveState.collectibles?.found || [];
+
+  // Retroactively unlock companions & perks from already-returned relics or >=50 friendship!
+  for (const c of COLLECTIBLES) {
+    if (returned.includes(c.id)) {
+      if (c.unlocksCompanion && !saveState.party.unlocked.includes(c.unlocksCompanion)) {
+        saveState.party.unlocked.push(c.unlocksCompanion);
+      }
+      if (c.perk === 'inn_potion') saveState.perks.innPotion = true;
+      if (c.perk === 'mireille_masterwork') saveState.perks.mireilleUpgrade = true;
+    }
+  }
+  for (const compId of Object.keys(COMPANIONS)) {
+    if ((saveState.relationships?.[compId] || 0) >= 50 && !saveState.party.unlocked.includes(compId)) {
+      saveState.party.unlocked.push(compId);
+    }
+  }
+
+  // 4/6 Collectibles Milestone: permanent +10 maxHp & +6 maxMp!
+  if (found.length >= 4 && !saveState.perks.vitalityApplied) {
+    saveState.perks.vitalityApplied = true;
+    saveState.player.maxHp += 10;
+    saveState.player.maxMp += 6;
+    saveState.player.hp = Math.min(saveState.player.maxHp, saveState.player.hp + 10);
+    saveState.player.mp = Math.min(saveState.player.maxMp, saveState.player.mp + 6);
+  }
+
+  // Credit any already-defeated bosses for active/accepted boss missions
+  const bosses = saveState.story?.defeatedBosses || [];
+  for (const m of NPC_MISSIONS) {
+    const st = saveState.npcMissions[m.id];
+    if (st && st.status === 'active' && m.kind === 'boss' && bosses.includes(m.targetBoss)) {
+      st.status = 'ready';
+      st.progress = 1;
+    }
+  }
+}
+
+function unlockCompanion(compId, announce = true) {
+  if (!COMPANIONS[compId]) return;
+  if (!saveState.party) saveState.party = { unlocked: [], active: [] };
+  if (saveState.party.unlocked.includes(compId)) return;
+  saveState.party.unlocked.push(compId);
+  // Auto-join if there's an open slot in your 2-companion party!
+  if (saveState.party.active.length < 2 && !saveState.party.active.includes(compId)) {
+    saveState.party.active.push(compId);
+    if (announce) {
+      showToast(`🤝 ${COMPANIONS[compId].icon} ${COMPANIONS[compId].name} rejoint ton groupe !`, 4200);
+    }
+  } else if (announce) {
+    showToast(`🤝 ${COMPANIONS[compId].icon} ${COMPANIONS[compId].name} peut rejoindre ton groupe (voir 🧪 Sac) !`, 4200);
+  }
+  persistSaveState();
+}
+
+function toggleCompanionInParty(compId) {
+  if (!saveState.party) saveState.party = { unlocked: [], active: [] };
+  const idx = saveState.party.active.indexOf(compId);
+  const meta = COMPANIONS[compId];
+  if (!meta) return;
+  if (idx !== -1) {
+    saveState.party.active.splice(idx, 1);
+    showToast(`👋 ${meta.name} se repose à l'auberge.`);
+  } else {
+    if (saveState.party.active.length >= 2) {
+      const removed = saveState.party.active.shift();
+      showToast(`🔄 ${meta.name} remplace ${COMPANIONS[removed]?.name || removed} dans le groupe !`);
+    } else {
+      showToast(`🤝 ${meta.icon} ${meta.name} rejoint ton groupe !`);
+    }
+    saveState.party.active.push(compId);
+  }
+  persistSaveState();
+  renderPartyInBag();
+}
+
+function getCompanionActionForNpc(npcId) {
+  if (!COMPANIONS[npcId]) return null;
+  syncPhase7Progress();
+  if (!saveState.party.unlocked.includes(npcId)) return null;
+  const inParty = saveState.party.active.includes(npcId);
+  return {
+    inParty,
+    label: inParty ? `✅ ${COMPANIONS[npcId].name} est dans ton groupe (Retirer)` : `🤝 Inviter ${COMPANIONS[npcId].name} dans le groupe`,
+  };
+}
+
+function getActiveCompanionNames(excludeNpcId = null) {
+  return (saveState.party?.active || [])
+    .filter((id) => id !== excludeNpcId)
+    .map((id) => COMPANIONS[id]?.name)
+    .filter(Boolean);
+}
+
+function getLocalCollectibleHint(regionId) {
+  const found = saveState.collectibles?.found || [];
+  const item = COLLECTIBLES.find((c) => c.regionId === regionId && !found.includes(c.id));
+  if (!item) return null;
+  return `${item.name} (${item.desc})`;
+}
+
+function updateMissionsHud() {
+  const btn = document.getElementById('btn-missions');
+  if (!btn) return;
+  const npcActive = NPC_MISSIONS.filter((m) => {
+    const s = saveState.npcMissions?.[m.id]?.status;
+    return s === 'active' || s === 'ready';
+  });
+  const readyCount = npcActive.filter((m) => saveState.npcMissions?.[m.id]?.status === 'ready').length;
+  const boardActive = (saveState.quests || []).filter((q) => !q.completed).length;
+  const total = npcActive.length + boardActive;
+  btn.textContent = readyCount > 0 ? `📋 ${total} (${readyCount} ✅)` : `📋 ${total}`;
+  btn.classList.toggle('has-ready', readyCount > 0);
+}
+
+function handleNpcTalkedForMissions(npcInfo) {
+  if (!npcInfo) return;
+  if (!saveState.npcMissions) saveState.npcMissions = {};
+  let changed = false;
+
+  // 1. Check if talking to this NPC completes any 'talk' mission (e.g. Hélène's message to Gaspard!)
+  for (const m of NPC_MISSIONS) {
+    const st = saveState.npcMissions[m.id];
+    if (st && st.status === 'active' && m.kind === 'talk' && m.targetNpc === npcInfo.id) {
+      st.status = 'ready';
+      st.progress = 1;
+      changed = true;
+      audio.playSfx('chime');
+      showToast(`✅ Mission « ${m.title} » prête ! Retourne voir ${CAST[m.giverNpc]?.name || m.giverNpc} !`, 4200);
+    }
+  }
+
+  // 2. Auto-assign any new NPC mission offered by this character!
+  const bosses = saveState.story?.defeatedBosses || [];
+  for (const m of NPC_MISSIONS) {
+    if (m.giverNpc !== npcInfo.id) continue;
+    if (saveState.npcMissions[m.id]) continue;
+    // Wait until m_slimes is done before auto-giving m_chef_slime? No—allow both if Chef Slime isn't beaten, or auto-ready if beaten!
+    const alreadyBeatBoss = m.kind === 'boss' && bosses.includes(m.targetBoss);
+    saveState.npcMissions[m.id] = {
+      status: alreadyBeatBoss ? 'ready' : 'active',
+      progress: alreadyBeatBoss ? 1 : 0,
+    };
+    changed = true;
+    showToast(
+      alreadyBeatBoss
+        ? `📋 Mission accomplie : ${m.title} — valide ta récompense !`
+        : `📋 Nouvelle mission : ${m.title}`,
+      3800
+    );
+  }
+
+  if (changed) {
+    persistSaveState();
+    updateMissionsHud();
+    activeScene?.refreshNpcMarkers?.();
+  }
+}
+
+function getTurnInMissionsForNpc(npcId) {
+  return NPC_MISSIONS.filter((m) => m.giverNpc === npcId && saveState.npcMissions?.[m.id]?.status === 'ready');
+}
+
+function turnInNpcMission(mis) {
+  if (!saveState.npcMissions) saveState.npcMissions = {};
+  saveState.npcMissions[mis.id] = { status: 'completed', progress: mis.targetCount || 1 };
+  saveState.player.gold += mis.rewardGold || 0;
+  saveState.linguistics.xp = Math.min(1000, (saveState.linguistics.xp || 0) + (mis.rewardXp || 0));
+  const extras = [`+${mis.rewardGold} pièces`, `+${mis.rewardXp} XP`];
+  if (mis.rewardItem) {
+    saveState.inventory[mis.rewardItem.key] = (saveState.inventory[mis.rewardItem.key] || 0) + (mis.rewardItem.qty || 1);
+    extras.push(`+${mis.rewardItem.qty || 1} ${mis.rewardItem.name}`);
+  }
+  if (mis.unlocksCompanion) {
+    unlockCompanion(mis.unlocksCompanion, false);
+    extras.push(`🤝 ${COMPANIONS[mis.unlocksCompanion]?.name || mis.unlocksCompanion} recruté !`);
+  }
+  persistSaveState();
+  updateHud();
+  updateMissionsHud();
+  activeScene?.refreshNpcMarkers?.();
+  return { summary: `🎁 Récompense : ${extras.join(' · ')}` };
+}
+
+function recordMissionEnemyKill(enemyId, storyBoss) {
+  if (!saveState.npcMissions) saveState.npcMissions = {};
+  const notes = [];
+  let changed = false;
+  for (const m of NPC_MISSIONS) {
+    const st = saveState.npcMissions[m.id];
+    if (!st || st.status !== 'active') continue;
+    if (m.kind === 'kill' && (m.targetEnemies || []).includes(enemyId)) {
+      st.progress = Math.min(m.targetCount, (st.progress || 0) + 1);
+      changed = true;
+      if (st.progress >= m.targetCount) {
+        st.status = 'ready';
+        notes.push(`Mission « ${m.title} » terminée — retourne voir ${CAST[m.giverNpc]?.name} !`);
+      } else {
+        notes.push(`${m.title} (${st.progress}/${m.targetCount})`);
+      }
+    } else if (m.kind === 'boss' && storyBoss && m.targetBoss === storyBoss) {
+      st.status = 'ready';
+      st.progress = 1;
+      changed = true;
+      notes.push(`Mission « ${m.title} » terminée — retourne voir ${CAST[m.giverNpc]?.name} !`);
+    }
+  }
+  if (changed) {
+    persistSaveState();
+    updateMissionsHud();
+  }
+  return notes;
+}
+
+function checkMissionSpot(regionId, px, py) {
+  for (const m of NPC_MISSIONS) {
+    if (m.kind !== 'spot' || m.targetRegion !== regionId) continue;
+    const st = saveState.npcMissions?.[m.id];
+    if (!st || st.status !== 'active') continue;
+    const dist = Math.hypot(px - m.targetX, py - m.targetY);
+    if (dist <= (m.targetRadius || 36)) {
+      st.status = 'ready';
+      st.progress = 1;
+      persistSaveState();
+      updateMissionsHud();
+      audio.playSfx('relic');
+      showToast(m.spotToast || `✅ Mission « ${m.title} » prête !`, 4500);
+      return m.spotToast || m.title;
+    }
+  }
+  return null;
+}
+
+function renderPartyInBag() {
+  const box = document.getElementById('bag-party-list');
+  const title = document.getElementById('bag-party-title');
+  if (!box) return;
+  syncPhase7Progress();
+  const active = saveState.party.active || [];
+  const unlocked = saveState.party.unlocked || [];
+  if (title) title.textContent = `👥 Mon groupe (${active.length}/2 actifs · ${unlocked.length}/6 recrutés)`;
+  box.innerHTML = '';
+
+  for (const meta of Object.values(COMPANIONS)) {
+    const isUnlocked = unlocked.includes(meta.id);
+    const isActive = active.includes(meta.id);
+    const row = document.createElement('div');
+    row.className = isActive ? 'party-row party-active' : 'party-row';
+    row.style.opacity = isUnlocked ? '1' : '0.58';
+    row.innerHTML = `<div><strong>${meta.icon} ${meta.name} · ${meta.role}</strong><div class="item-desc">${isUnlocked ? meta.perkDesc : `🔒 ${meta.unlockHint}`}</div></div>`;
+
+    if (isUnlocked) {
+      const btn = document.createElement('button');
+      btn.className = isActive ? 'snes-btn' : 'snes-btn snes-btn-primary';
+      btn.textContent = isActive ? 'Retirer' : 'Ajouter';
+      btn.addEventListener('click', () => {
+        audio.playSfx('blip');
+        toggleCompanionInParty(meta.id);
+      });
+      row.appendChild(btn);
+    }
+    box.appendChild(row);
+  }
+}
+
 function getHeldRelicsForNpc(npcId) {
   const found = saveState.collectibles?.found || [];
   const returned = saveState.collectibles?.returned || [];
@@ -370,16 +666,22 @@ function getHeldRelicsForNpc(npcId) {
 }
 
 function getNpcMarker(npcId) {
-  if (getHeldRelicsForNpc(npcId).length > 0) {
+  if (getTurnInMissionsForNpc(npcId).length > 0 || getHeldRelicsForNpc(npcId).length > 0) {
     return { symbol: '?', color: '#6bff9c' };
   }
   if (saveState.chapter === 4 && !saveState.story?.oathAwakened && (npcId === 'sybille' || npcId === 'gaspard')) {
     return { symbol: '?', color: '#ffe46b' };
   }
+  const hasTalkMissionTarget = NPC_MISSIONS.some(
+    (m) => m.kind === 'talk' && m.targetNpc === npcId && saveState.npcMissions?.[m.id]?.status === 'active'
+  );
+  const hasNewNpcMission = NPC_MISSIONS.some(
+    (m) => m.giverNpc === npcId && !saveState.npcMissions?.[m.id]
+  );
   const hasQuestStep = (saveState.quests || []).some(
     (q) => !q.completed && q.steps.some((s) => !s.done && s.npcId === npcId)
   );
-  if (hasQuestStep) {
+  if (hasTalkMissionTarget || hasNewNpcMission || hasQuestStep) {
     return { symbol: '!', color: '#ffe46b' };
   }
   if (saveState.chapter === 2 && npcId === 'thibault') return { symbol: '!', color: '#ffe46b' };
@@ -393,12 +695,25 @@ function getNpcMarker(npcId) {
 }
 
 function renderRelicsInBag() {
+  renderPartyInBag();
   const box = document.getElementById('bag-relics-list');
   const title = document.getElementById('bag-relics-title');
+  const mileBox = document.getElementById('bag-milestones-list');
   if (!box) return;
   const found = saveState.collectibles?.found || [];
   const returned = saveState.collectibles?.returned || [];
   if (title) title.textContent = `🏺 Objets trouvés (${found.length}/${COLLECTIBLES.length})`;
+
+  if (mileBox) {
+    const milestones = [
+      { need: 2, label: '🍀 2/6 · +15% butin combat' },
+      { need: 4, label: '💪 4/6 · +10 PV & +6 PM max' },
+      { need: 6, label: '👑 6/6 · +20% pièces & XP' },
+    ];
+    mileBox.innerHTML = milestones
+      .map((ms) => `<div class="${found.length >= ms.need ? 'milestone-chip milestone-done' : 'milestone-chip'}">${found.length >= ms.need ? '✅ ' : '🔒 '}${ms.label}</div>`)
+      .join('');
+  }
   box.innerHTML = '';
   for (const c of COLLECTIBLES) {
     const isFound = found.includes(c.id);
@@ -666,16 +981,41 @@ const dialogue = new DialogueController({
     const x = relic.turnInXp || 30;
     saveState.player.gold += g;
     saveState.linguistics.xp = Math.min(1000, (saveState.linguistics.xp || 0) + x);
+    const notes = [`+${g} pièces`, `+${x} XP`];
+    if (relic.perk === 'inn_potion') {
+      saveState.perks.innPotion = true;
+      notes.push('🧪 +1 Boisson offerte au repos');
+    }
+    if (relic.perk === 'mireille_masterwork') {
+      saveState.perks.mireilleUpgrade = true;
+      notes.push('⚔️ +4 ATQ · +3 DÉF permanent !');
+    }
+    if (relic.unlocksCompanion) {
+      unlockCompanion(relic.unlocksCompanion, false);
+      notes.push(`🤝 ${COMPANIONS[relic.unlocksCompanion]?.name} disponible !`);
+    }
     persistSaveState();
     updateHud();
-    return { summary: `🎁 Cadeau : +${g} pièces · +${x} XP` };
+    return { summary: `🎁 Cadeau : ${notes.join(' · ')}` };
   },
   onRelationshipChanged: (npcId, score, delta) => {
+    if (score >= 50 && COMPANIONS[npcId]) {
+      unlockCompanion(npcId, true);
+    }
     activeScene?.refreshNpcMarkers?.();
     if (delta > 0) activeScene?.showFloatingText(`💖 +${delta}`, '#ff9ec4');
     else if (delta < 0) activeScene?.showFloatingText(`💔 ${delta}`, '#ff7c8a');
   },
   onMarkersDirty: () => activeScene?.refreshNpcMarkers?.(),
+  onDialogueOpen: (npcInfo) => activeScene?.fanOutParty?.(npcInfo),
+  onDialogueClose: () => activeScene?.tuckInParty?.(false),
+  onNpcTalked: handleNpcTalkedForMissions,
+  getTurnInMissionsForNpc,
+  onTurnInMission: turnInNpcMission,
+  getCompanionActionForNpc,
+  onToggleCompanion: toggleCompanionInParty,
+  getActiveCompanionNames,
+  getLocalCollectibleHint,
 });
 
 const combat = new CombatController({
@@ -684,6 +1024,7 @@ const combat = new CombatController({
   audio,
   showToast,
   getPlayerStats,
+  onRecordKill: recordMissionEnemyKill,
   onBattleEnd: (res) => {
     if (res.won) {
       saveState.story.battlesWon = (saveState.story.battlesWon || 0) + 1;
@@ -720,7 +1061,43 @@ function isModalOpen() {
 
 // Dynamic Tavern Quest Board
 const questModal = document.getElementById('quest-modal');
+function renderNpcMissionsList() {
+  const box = document.getElementById('npc-missions-list');
+  if (!box) return;
+  box.innerHTML = '';
+  const visible = NPC_MISSIONS.filter((m) => saveState.npcMissions?.[m.id]);
+  if (!visible.length) {
+    box.innerHTML = `<p class="item-desc">Parle aux habitants (Pipo, Hélène, Margot, Thibault, Élara) pour recevoir leurs missions !</p>`;
+    return;
+  }
+  // Sort: ready first, then active, then completed
+  const order = { ready: 0, active: 1, completed: 2 };
+  visible.sort((a, b) => (order[saveState.npcMissions[a.id]?.status] ?? 9) - (order[saveState.npcMissions[b.id]?.status] ?? 9));
+
+  for (const m of visible) {
+    const st = saveState.npcMissions[m.id];
+    const giverName = CAST[m.giverNpc]?.name || m.giverNpc;
+    const card = document.createElement('div');
+    card.className = st.status === 'completed' ? 'quest-card quest-done' : 'quest-card';
+    const badge =
+      st.status === 'completed' ? '✅ Terminée'
+      : st.status === 'ready' ? `🎁 Prête ! Va voir ${giverName}`
+      : m.kind === 'kill' ? `🔥 En cours (${st.progress || 0}/${m.targetCount})`
+      : '🔥 En cours';
+    card.innerHTML = `
+      <div class="quest-head">
+        <strong>${st.status === 'ready' ? '🎁 ' : st.status === 'completed' ? '✅ ' : '🎯 '}${m.title}</strong>
+        <span class="quest-reward">🪙 ${m.rewardGold} · +${m.rewardXp} XP</span>
+      </div>
+      <p class="item-desc">${m.summary}</p>
+      <div class="quest-vocab">${badge}</div>
+    `;
+    box.appendChild(card);
+  }
+}
+
 function renderQuestList() {
+  renderNpcMissionsList();
   const list = document.getElementById('quest-list');
   list.innerHTML = '';
   const quests = saveState.quests || [];
@@ -822,18 +1199,23 @@ const bridge = {
     });
   },
   getNpcMarker,
+  checkMissionSpot,
   onCollectibleFound(meta) {
     if (!saveState.collectibles) saveState.collectibles = { found: [], returned: [] };
     if (saveState.collectibles.found.includes(meta.id)) return;
     saveState.collectibles.found.push(meta.id);
     if (meta.rewardGold) saveState.player.gold += meta.rewardGold;
     if (meta.rewardXp) saveState.linguistics.xp = Math.min(1000, (saveState.linguistics.xp || 0) + meta.rewardXp);
-    if (meta.healHp) saveState.player.hp = Math.min(saveState.player.maxHp, saveState.player.hp + meta.healHp);
+    const count = saveState.collectibles.found.length;
+    syncPhase7Progress();
     persistSaveState();
     updateHud();
     audio.playSfx('relic');
     const extra = meta.ownerNpc ? ` · À donner à ${CAST[meta.ownerNpc]?.name || meta.ownerNpc} !` : '';
-    showToast(`${meta.icon} Trouvé : ${meta.name} (+${meta.rewardGold || 0} pièces)${extra}`);
+    showToast(`${meta.icon} Trouvé : ${meta.name} (+${meta.rewardGold || 0} pièces)${extra}`, 4000);
+    if (count === 2) setTimeout(() => showToast('🍀 Palier 2/6 débloqué : +15% chances de butin en combat !', 4000), 2600);
+    else if (count === 4) setTimeout(() => showToast('💪 Palier 4/6 débloqué : +10 PV max et +6 PM max permanents !', 4200), 2600);
+    else if (count === 6) setTimeout(() => showToast('👑 Palier 6/6 Maître Explorateur : +20% pièces & XP en combat !', 4500), 2600);
   },
   updateActionHint(label) {
     const btn = document.getElementById('btn-action');
@@ -856,6 +1238,7 @@ document.querySelectorAll('.dpad-btn').forEach((btn) => {
 document.getElementById('btn-action').addEventListener('click', () => activeScene?.tryInteract());
 
 // HUD Buttons
+document.getElementById('btn-missions').addEventListener('click', () => openQuestBoard());
 document.getElementById('btn-log').addEventListener('click', () => { clearDpad(); audio.playSfx('blip'); dialogue.openLogModal(); });
 
 const bagModal = document.getElementById('bag-modal');
@@ -1033,8 +1416,11 @@ document.getElementById('input-import-file').addEventListener('change', async (e
     audio.ttsQuality = saveState.settings.ttsQuality;
     audio.setVolumes({ bgm: saveState.settings.bgmVolume, voice: saveState.settings.voiceVolume });
     persistSaveState();
+    syncPhase7Progress();
+    persistSaveState();
     updateHud();
     updateStoryHud();
+    updateMissionsHud();
     renderRelicsInBag();
     activeScene?.refreshNpcMarkers?.();
     showToast('📥 Sauvegarde importée !');

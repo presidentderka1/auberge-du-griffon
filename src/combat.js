@@ -1,43 +1,53 @@
-// Phase 6.3: Animated SNES Battle Scene, Combo Gauge, Audio-Only Lesson Parry/Counter & Loot/XP
+// Phase 7: Ground-Up Elevated 3/4 Battle Arena (Chromebook + Phone), Dynamic FX, Autonomous Party, Audio-Only Lesson Parry & Victory Summary
 import { getBattleVocabQuestion, flagWord, recordCleanEncounters } from './vocab.js';
 import { forgivingEquals } from './dialogue.js';
+import { COMPANIONS } from './world.js';
 
 export const ENEMIES = {
   slime: {
     id: 'slime', name: 'Slime vert', sprite: 'slime', anim: 'slime-hop',
-    maxHp: 46, atk: 8, xp: 22, gold: 16, tint: 0xffffff, scale: 1.55, isBoss: false,
+    maxHp: 46, atk: 8, xp: 22, gold: 16, tint: 0xffffff, scaleMul: 0.92, isBoss: false,
+    drops: [{ key: 'potion', name: '🧪 Boisson soin', chance: 0.35 }],
   },
   mist_slime: {
     id: 'mist_slime', name: 'Slime gris', sprite: 'slime', anim: 'slime-hop',
-    maxHp: 62, atk: 11, xp: 32, gold: 24, tint: 0x9fa8ff, scale: 1.75, isBoss: false,
+    maxHp: 62, atk: 11, xp: 32, gold: 24, tint: 0x9fa8ff, scaleMul: 1.0, isBoss: false,
+    drops: [{ key: 'potion', name: '🧪 Boisson soin', chance: 0.30 }, { key: 'ether', name: '💧 Boisson énergie', chance: 0.20 }],
   },
   king_slime: {
     id: 'king_slime', name: 'Chef Slime', sprite: 'slime', anim: 'slime-hop',
-    maxHp: 110, atk: 14, xp: 75, gold: 65, tint: 0xd980ff, scale: 2.35, isBoss: true, storyBoss: 'king_slime',
+    maxHp: 110, atk: 14, xp: 75, gold: 65, tint: 0xd980ff, scaleMul: 1.32, isBoss: true, storyBoss: 'king_slime',
+    drops: [{ key: 'hiPotion', name: '🏺 Grande boisson soin', chance: 1.0 }],
   },
   harbor_slime: {
     id: 'harbor_slime', name: 'Slime du port', sprite: 'slime', anim: 'slime-hop',
-    maxHp: 78, atk: 13, xp: 40, gold: 30, tint: 0x6ce5ff, scale: 1.8, isBoss: false,
+    maxHp: 78, atk: 13, xp: 40, gold: 30, tint: 0x6ce5ff, scaleMul: 1.02, isBoss: false,
+    drops: [{ key: 'ether', name: '💧 Boisson énergie', chance: 0.35 }],
   },
   abyssal_boss: {
     id: 'abyssal_boss', name: 'Monstre du lac', sprite: 'slime', anim: 'slime-hop',
-    maxHp: 145, atk: 17, xp: 95, gold: 85, tint: 0x3ad1ff, scale: 2.55, isBoss: true, storyBoss: 'abyssal_boss',
+    maxHp: 145, atk: 17, xp: 95, gold: 85, tint: 0x3ad1ff, scaleMul: 1.4, isBoss: true, storyBoss: 'abyssal_boss',
+    drops: [{ key: 'hiPotion', name: '🏺 Grande boisson soin', chance: 1.0 }],
   },
   shadow_wraith: {
     id: 'shadow_wraith', name: 'Ombre bizarre', sprite: 'shadow', anim: 'shadow-float',
-    maxHp: 96, atk: 16, xp: 52, gold: 42, tint: 0xffffff, scale: 2.0, isBoss: false,
+    maxHp: 96, atk: 16, xp: 52, gold: 42, tint: 0xffffff, scaleMul: 1.06, isBoss: false,
+    drops: [{ key: 'ether', name: '💧 Boisson énergie', chance: 0.38 }],
   },
   ruin_knight: {
     id: 'ruin_knight', name: 'Gardien des ruines', sprite: 'shadow', anim: 'shadow-float',
-    maxHp: 175, atk: 20, xp: 120, gold: 110, tint: 0xff9ec4, scale: 2.55, isBoss: true, storyBoss: 'ruin_knight',
+    maxHp: 175, atk: 20, xp: 120, gold: 110, tint: 0xff9ec4, scaleMul: 1.36, isBoss: true, storyBoss: 'ruin_knight',
+    drops: [{ key: 'hiPotion', name: '🏺 Grande boisson soin', chance: 1.0 }],
   },
   summit_shade: {
     id: 'summit_shade', name: 'Ombre du sommet', sprite: 'shadow', anim: 'shadow-float',
-    maxHp: 120, atk: 19, xp: 68, gold: 55, tint: 0x9ef0ff, scale: 2.2, isBoss: false,
+    maxHp: 120, atk: 19, xp: 68, gold: 55, tint: 0x9ef0ff, scaleMul: 1.15, isBoss: false,
+    drops: [{ key: 'hiPotion', name: '🏺 Grande boisson soin', chance: 0.30 }, { key: 'ether', name: '💧 Boisson énergie', chance: 0.30 }],
   },
   malakor: {
     id: 'malakor', name: 'Malakor', sprite: 'malakor', anim: 'malakor-idle',
-    maxHp: 250, atk: 23, xp: 200, gold: 250, tint: 0xffffff, scale: 2.7, isBoss: true, isFinalBoss: true, storyBoss: 'malakor',
+    maxHp: 250, atk: 23, xp: 200, gold: 250, tint: 0xffffff, scaleMul: 1.42, isBoss: true, isFinalBoss: true, storyBoss: 'malakor',
+    drops: [{ key: 'hiPotion', name: '🏺 Grande boisson soin', chance: 1.0 }],
   },
 };
 
@@ -73,30 +83,59 @@ export function createBattleScene(bridge) {
       this.returnRegion = data.returnRegion || 'foret';
       this.returnSpawn = data.returnSpawn || null;
       this.enemyKey = data.enemyKey || null;
+      this.arenaObjects = [];
+      this.companionSprites = [];
+      this.idleTweens = [];
     }
 
     create() {
       this.isShutDown = false;
       const { width, height } = this.scale;
       this.buildArena(width, height);
-      this._onResize = (sz) => this.layoutSprites(sz.width, sz.height);
+
+      this._onResize = (sz) => {
+        if (this.isShutDown) return;
+        this.buildArena(sz.width, sz.height);
+        this.layoutSprites(sz.width, sz.height);
+      };
       this.scale.on('resize', this._onResize);
       this.events.once('shutdown', () => {
         this.isShutDown = true;
         if (this._onResize) this.scale.off('resize', this._onResize);
       });
 
-      // Animated Hero on right (facing left, row 7 idle = frame 24)
-      this.heroSprite = this.add.sprite(0, 0, 'hero', 24).setScale(2.3).setDepth(10);
-      // Animated Enemy / Boss on left
+      // Animated Hero (facing left, row 7 idle = frame 24)
+      this.heroSprite = this.add.sprite(0, 0, 'hero', 24).setDepth(14);
+
+      // Animated Enemy / Boss
       const sprKey = this.enemySpec.sprite || 'slime';
       this.enemySprite = this.add.sprite(0, 0, sprKey, 0)
-        .setScale(this.enemySpec.scale)
         .setTint(this.enemySpec.tint)
         .setFlipX(sprKey === 'slime')
-        .setDepth(10);
+        .setDepth(12);
       if (this.enemySpec.anim && this.anims.exists(this.enemySpec.anim)) {
         this.enemySprite.play(this.enemySpec.anim);
+      }
+
+      // Active Party Companions (up to 2, flanking the Hero in 3/4 diagonal formation!)
+      this.companionSprites = [];
+      const activeParty = (bridge.saveState.party?.active || []).slice(0, 2);
+      for (const compId of activeParty) {
+        const meta = COMPANIONS[compId];
+        if (!meta || !this.textures.exists(meta.sprite)) continue;
+        // Left-facing frame for 32x32 humanoids is 12; cats/sloth use frame 0 + flipX to face enemy on left!
+        const startFrame = meta.isCat ? 0 : 12;
+        const spr = this.add.sprite(0, 0, meta.sprite, startFrame).setDepth(13);
+        if (meta.isCat) {
+          spr.setFlipX(true);
+          if (meta.idleAnim && this.anims.exists(meta.idleAnim)) spr.play(meta.idleAnim);
+        }
+        const shadow = this.add.ellipse(0, 0, 44, 14, 0x050912, 0.44).setDepth(6);
+        const tag = this.add.text(0, 0, meta.name, {
+          fontFamily: 'Trebuchet MS, sans-serif', fontSize: '11px', fontStyle: 'bold',
+          color: '#d4ffe3', stroke: '#080b18', strokeThickness: 3,
+        }).setOrigin(0.5).setDepth(18);
+        this.companionSprites.push({ id: compId, meta, sprite: spr, shadow, tag, home: { x: 0, y: 0 } });
       }
 
       this.layoutSprites(width, height);
@@ -114,69 +153,194 @@ export function createBattleScene(bridge) {
       });
     }
 
+    computeStageMetrics(w, h) {
+      const width = w || this.scale?.width || window.innerWidth || 360;
+      const height = h || this.scale?.height || window.innerHeight || 640;
+      const isWide = width >= 720;
+      // Reserve clean space for top bars (~85px) and bottom command deck (~36% wide, ~42% tall phone)
+      const stageTop = Math.max(76, height * 0.12);
+      const stageBot = height * (isWide ? 0.62 : 0.56);
+      const stageMidY = (stageTop + stageBot) * 0.52;
+      const horizonY = stageTop + (stageBot - stageTop) * 0.26;
+      // Scale sprites cleanly to viewport so Chromebook feels bold & phone stays crisp!
+      const baseScale = Math.max(2.1, Math.min(3.9, (stageBot - stageTop) / 108));
+      return { width, height, isWide, stageTop, stageBot, stageMidY, horizonY, baseScale };
+    }
+
     buildArena(w, h) {
+      if (Array.isArray(this.arenaObjects)) {
+        for (const obj of this.arenaObjects) {
+          try { obj.destroy(); } catch (_) {}
+        }
+      }
+      this.arenaObjects = [];
+
+      const m = this.computeStageMetrics(w, h);
       const reg = this.returnRegion || 'foret';
       const palettes = {
-        foret:  { skyTop: 0x16224a, skyBot: 0x2a4a5e, moon: 0xfff8dc, sill: 0x173138, floor: 0x2d6140, pad: 0x3f824e },
-        port:   { skyTop: 0x142646, skyBot: 0x2c5678, moon: 0xdff6ff, sill: 0x183854, floor: 0x265978, pad: 0x8e6240 },
-        ruines: { skyTop: 0x19122e, skyBot: 0x3a2258, moon: 0xd9a8ff, sill: 0x251a3d, floor: 0x312c46, pad: 0x484066 },
-        cime:   { skyTop: 0x120b24, skyBot: 0x4b1f5e, moon: 0xffd0e8, sill: 0x241c38, floor: 0x4d536e, pad: 0x73799c },
+        foret: {
+          skyTop: 0x0f1a3d, skyBot: 0x264c5e, moon: 0xfff5cc,
+          farHill: 0x162f3b, nearHill: 0x1c4238,
+          groundNear: 0x1f4931, groundFar: 0x2e6b43,
+          ringOuter: 0x3b844e, ringInner: 0x4ca15d, rim: 0x8be68c,
+          mote: 0xc8ff9e,
+        },
+        port: {
+          skyTop: 0x0d1d3b, skyBot: 0x24557a, moon: 0xdff6ff,
+          farHill: 0x143352, nearHill: 0x194266,
+          groundNear: 0x1c4666, groundFar: 0x2a668a,
+          ringOuter: 0x6f4d32, ringInner: 0x8d6342, rim: 0xd9b382,
+          mote: 0xc9f2ff,
+        },
+        ruines: {
+          skyTop: 0x120b24, skyBot: 0x391e59, moon: 0xe3b8ff,
+          farHill: 0x211438, nearHill: 0x2f1d4d,
+          groundNear: 0x241e38, groundFar: 0x382f54,
+          ringOuter: 0x493f6b, ringInner: 0x5d5285, rim: 0xc79eff,
+          mote: 0xd896ff,
+        },
+        cime: {
+          skyTop: 0x0c0820, skyBot: 0x431c59, moon: 0xffd4eb,
+          farHill: 0x1e1936, nearHill: 0x2c284a,
+          groundNear: 0x3c4360, groundFar: 0x5d6688,
+          ringOuter: 0x6e789c, ringInner: 0x8a95ba, rim: 0xdcf4ff,
+          mote: 0xebf8ff,
+        },
       };
       const pal = palettes[reg] || palettes.foret;
+      const track = (obj) => { this.arenaObjects.push(obj); return obj; };
 
-      const sky = this.add.graphics().setDepth(0);
+      // 1. Deep atmospheric sky gradient
+      const sky = track(this.add.graphics().setDepth(0));
       sky.fillGradientStyle(pal.skyTop, pal.skyTop, pal.skyBot, pal.skyBot, 1);
-      sky.fillRect(0, 0, Math.max(w, 1600), Math.max(h, 1200));
+      sky.fillRect(0, 0, m.width, m.height);
 
-      this.add.circle(w * 0.22, h * 0.16, 28, pal.moon, 0.22).setDepth(1);
-      this.add.circle(w * 0.22, h * 0.16, 18, pal.moon, 0.88).setDepth(1);
+      // Subtle twinkling stars in upper sky
+      for (let i = 0; i < 18; i++) {
+        const sx = ((i * 97 + 31) % 100) / 100 * m.width;
+        const sy = ((i * 53 + 17) % 100) / 100 * (m.horizonY * 0.88);
+        const st = track(this.add.circle(sx, sy, (i % 2) ? 1.4 : 2.1, pal.moon, 0.55).setDepth(1));
+        this.tweens.add({ targets: st, alpha: 0.15, duration: 1400 + (i % 5) * 350, yoyo: true, repeat: -1 });
+      }
 
-      const bg = this.add.graphics().setDepth(2);
-      bg.fillStyle(pal.sill, 1);
+      // Moon glow
+      track(this.add.circle(m.width * 0.2, m.horizonY * 0.55, 42, pal.moon, 0.14).setDepth(1));
+      track(this.add.circle(m.width * 0.2, m.horizonY * 0.55, 22, pal.moon, 0.86).setDepth(1));
+
+      // 2. Layered parallax background silhouettes (elevated horizon!)
+      const bg = track(this.add.graphics().setDepth(2));
+      bg.fillStyle(pal.farHill, 1);
+      for (let x = -40; x < m.width + 80; x += 90) {
+        const hh = 34 + ((x * 7) % 28);
+        bg.fillEllipse(x + 45, m.horizonY + 8, 120, hh * 2);
+      }
+
+      bg.fillStyle(pal.nearHill, 1);
       if (reg === 'ruines' || reg === 'cime') {
-        for (let x = 20; x < Math.max(w, 1400); x += 86) {
-          const ph = 55 + ((x * 11) % 45);
-          bg.fillRect(x, h * 0.44 - ph, 22, ph);
+        for (let x = 18; x < m.width + 40; x += 78) {
+          const ph = 42 + ((x * 13) % 44);
+          bg.fillRect(x, m.horizonY - ph + 14, 20, ph);
+          bg.fillRect(x - 4, m.horizonY - ph + 10, 28, 6);
         }
       } else {
-        for (let x = -20; x < Math.max(w, 1400); x += 48) {
-          const th = 70 + ((x * 13) % 42);
-          bg.fillTriangle(x, h * 0.44, x + 28, h * 0.44 - th, x + 56, h * 0.44);
+        for (let x = -20; x < m.width + 40; x += 42) {
+          const th = 44 + ((x * 17) % 34);
+          bg.fillTriangle(x, m.horizonY + 12, x + 24, m.horizonY + 12 - th, x + 48, m.horizonY + 12);
         }
       }
 
-      const ground = this.add.graphics().setDepth(3);
-      ground.fillStyle(pal.floor, 1);
-      ground.fillRect(0, h * 0.42, Math.max(w, 1600), h);
-      ground.fillStyle(pal.pad, 1);
-      ground.fillEllipse(w * 0.5, h * 0.47, w * 0.92, 92);
+      // 3. Elevated 3/4 Perspective Ground Plane (depth-graded from horizon down to bottom)
+      const ground = track(this.add.graphics().setDepth(3));
+      ground.fillGradientStyle(pal.groundFar, pal.groundFar, pal.groundNear, pal.groundNear, 1);
+      ground.fillRect(0, m.horizonY, m.width, m.height - m.horizonY);
 
-      this.enemyShadow = this.add.ellipse(0, 0, 68, 20, 0x091214, 0.45).setDepth(5);
-      this.heroShadow = this.add.ellipse(0, 0, 52, 16, 0x091214, 0.45).setDepth(5);
-    }
+      // Subtle perspective horizon bands for true 3/4 depth!
+      const bandCount = 6;
+      for (let i = 0; i < bandCount; i++) {
+        const t = i / bandCount;
+        const by = m.horizonY + Math.pow(t, 1.45) * (m.height - m.horizonY);
+        ground.fillStyle(0xffffff, 0.035);
+        ground.fillRect(0, by, m.width, 2);
+      }
 
-    playPhaseTwoAura() {
-      bridge.audio.playSfx('boss_roar');
-      this.cameras.main.flash(350, 210, 90, 255);
-      this.cameras.main.shake(260, 0.014);
-      this.spawnBurst('enemy', 0xd980ff, 26);
-      this.enemySprite.setTint(0xff96d4);
-      this.spawnDamageNumber('enemy', '⚡ PHASE 2 — SUPER ÉNERVÉ !', '#ff96d4', true);
+      // Dramatic 3/4 tilted battleground arena oval right in the action zone!
+      const arenaW = Math.min(m.width * 0.90, 820);
+      const arenaH = Math.max(108, (m.stageBot - m.horizonY) * 0.72);
+      const arenaY = m.stageMidY + 18;
+      ground.fillStyle(0x060b14, 0.34);
+      ground.fillEllipse(m.width * 0.5, arenaY + 8, arenaW + 14, arenaH + 10);
+      ground.fillStyle(pal.ringOuter, 0.92);
+      ground.fillEllipse(m.width * 0.5, arenaY, arenaW, arenaH);
+      ground.fillStyle(pal.ringInner, 0.86);
+      ground.fillEllipse(m.width * 0.5, arenaY - 2, arenaW * 0.82, arenaH * 0.72);
+      ground.lineStyle(2, pal.rim, 0.32);
+      ground.strokeEllipse(m.width * 0.5, arenaY, arenaW * 0.92, arenaH * 0.86);
+
+      // 4. Region ambient battle particles (floating fireflies / mist / embers / snow)
+      for (let i = 0; i < 14; i++) {
+        const px = ((i * 83 + 19) % 100) / 100 * m.width;
+        const py = m.stageTop + (((i * 61 + 29) % 100) / 100) * (m.stageBot - m.stageTop);
+        const mote = track(this.add.circle(px, py, 2.2, pal.mote, 0.55).setDepth(16));
+        this.tweens.add({
+          targets: mote,
+          x: px + (i % 2 ? 26 : -26),
+          y: py + (reg === 'cime' ? 28 : -22),
+          alpha: 0.12,
+          duration: 2100 + (i % 4) * 500,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+
+      // 5. Dynamic Shadows (positioned by layoutSprites)
+      this.enemyShadow = track(this.add.ellipse(0, 0, 92, 26, 0x050912, 0.48).setDepth(6));
+      this.heroShadow = track(this.add.ellipse(0, 0, 74, 22, 0x050912, 0.48).setDepth(6));
     }
 
     layoutSprites(w, h) {
       if (this.isShutDown) return;
-      const width = w || this.scale?.width || window.innerWidth || 360;
-      const height = h || this.scale?.height || window.innerHeight || 640;
-      const groundY = Math.min(height * 0.38, 250);
-      const ex = width * 0.27;
-      const hx = width * 0.73;
-      this.enemyHome = { x: ex, y: groundY };
-      this.heroHome = { x: hx, y: groundY };
-      if (this.enemySprite?.active) this.enemySprite.setPosition(ex, groundY);
-      if (this.heroSprite?.active) this.heroSprite.setPosition(hx, groundY);
-      if (this.enemyShadow?.active) this.enemyShadow.setPosition(ex, groundY + 26);
-      if (this.heroShadow?.active) this.heroShadow.setPosition(hx, groundY + 24);
+      const m = this.computeStageMetrics(w, h);
+      const spread = Math.min(m.width * 0.23, 230);
+      const ex = m.width * 0.5 - spread;
+      const ey = m.stageMidY - 8;
+      const hx = m.width * 0.5 + spread * 0.88;
+      const hy = m.stageMidY + 18;
+
+      this.enemyHome = { x: ex, y: ey };
+      this.heroHome = { x: hx, y: hy };
+
+      const heroScale = m.baseScale;
+      const enemyScale = m.baseScale * (this.enemySpec.scaleMul || 1.0);
+
+      if (this.enemySprite?.active) {
+        this.enemySprite.setPosition(ex, ey).setScale(enemyScale);
+      }
+      if (this.heroSprite?.active) {
+        this.heroSprite.setPosition(hx, hy).setScale(heroScale);
+      }
+      if (this.enemyShadow?.active) {
+        this.enemyShadow.setPosition(ex, ey + enemyScale * 14).setDisplaySize(enemyScale * 34, enemyScale * 10);
+      }
+      if (this.heroShadow?.active) {
+        this.heroShadow.setPosition(hx, hy + heroScale * 12).setDisplaySize(heroScale * 26, heroScale * 8);
+      }
+
+      // Diagonal 3/4 flanking formation for active companions!
+      const compScale = m.baseScale * 1.18; // 32x32 companion sprites match 64x64 hero nicely!
+      const slots = [
+        { dx: heroScale * 16, dy: -heroScale * 13 }, // slightly behind & up-right
+        { dx: heroScale * 20, dy: heroScale * 11 },  // slightly behind & down-right
+      ];
+      this.companionSprites.forEach((c, idx) => {
+        const sl = slots[idx] || slots[0];
+        const cx = Math.min(m.width - 34, hx + sl.dx);
+        const cy = hy + sl.dy;
+        c.home = { x: cx, y: cy };
+        if (c.sprite?.active) c.sprite.setPosition(cx, cy).setScale(compScale);
+        if (c.shadow?.active) c.shadow.setPosition(cx, cy + compScale * 9).setDisplaySize(compScale * 14, compScale * 4.5);
+        if (c.tag?.active) c.tag.setPosition(cx, cy - compScale * 15);
+      });
     }
 
     ensureHomes() {
@@ -185,37 +349,67 @@ export function createBattleScene(bridge) {
       }
     }
 
-    spawnDamageNumber(target, text, color = '#ffffff', big = false) {
+    playPhaseTwoAura() {
       this.ensureHomes();
-      const pos = target === 'enemy' ? this.enemyHome : this.heroHome;
-      const label = this.add.text(pos.x, pos.y - 28, text, {
+      bridge.audio.playSfx('boss_roar');
+      this.cameras.main.flash(360, 210, 90, 255);
+      this.cameras.main.shake(280, 0.015);
+      this.spawnRing('enemy', 0xd980ff, 95);
+      this.spawnBurst('enemy', 0xd980ff, 26);
+      this.enemySprite.setTint(0xff96d4);
+      this.spawnDamageNumber('enemy', '⚡ PHASE 2 — SUPER ÉNERVÉ !', '#ff96d4', true);
+    }
+
+    spawnDamageNumber(target, text, color = '#ffffff', big = false, customPos = null) {
+      this.ensureHomes();
+      const pos = customPos || (target === 'enemy' ? this.enemyHome : this.heroHome);
+      const label = this.add.text(pos.x, pos.y - 34, text, {
         fontFamily: 'Trebuchet MS, sans-serif',
-        fontSize: big ? '22px' : '17px',
+        fontSize: big ? '24px' : '18px',
         fontStyle: 'bold',
         color,
         stroke: '#080b18',
-        strokeThickness: 4,
-      }).setOrigin(0.5).setDepth(40);
+        strokeThickness: 5,
+      }).setOrigin(0.5).setDepth(42);
       this.tweens.add({
         targets: label,
-        y: label.y - 42,
+        y: label.y - 46,
         alpha: 0,
-        duration: 950,
+        duration: 1000,
         ease: 'Cubic.easeOut',
         onComplete: () => label.destroy(),
       });
     }
 
-    spawnBurst(target, color = 0xffe46b, count = 12) {
+    spawnQuipBubble(pos, text) {
+      const bubble = this.add.text(pos.x, pos.y - 44, `« ${text} »`, {
+        fontFamily: 'Trebuchet MS, sans-serif',
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#fff6d6',
+        backgroundColor: 'rgba(14, 22, 54, 0.92)',
+        padding: { x: 6, y: 3 },
+      }).setOrigin(0.5).setDepth(44);
+      this.tweens.add({
+        targets: bubble,
+        y: bubble.y - 16,
+        alpha: 0,
+        delay: 620,
+        duration: 380,
+        onComplete: () => bubble.destroy(),
+      });
+    }
+
+    spawnBurst(target, color = 0xffe46b, count = 14, customPos = null) {
       this.ensureHomes();
-      const pos = target === 'enemy' ? this.enemyHome : this.heroHome;
+      const pos = customPos || (target === 'enemy' ? this.enemyHome : this.heroHome);
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count;
-        const p = this.add.circle(pos.x, pos.y, 4.5, color, 0.95).setDepth(35);
+        const p = this.add.circle(pos.x, pos.y, 4.8, color, 0.95).setDepth(35);
         this.tweens.add({
           targets: p,
-          x: pos.x + Math.cos(angle) * (32 + Math.random() * 24),
-          y: pos.y + Math.sin(angle) * (24 + Math.random() * 20),
+          x: pos.x + Math.cos(angle) * (36 + Math.random() * 28),
+          y: pos.y + Math.sin(angle) * (26 + Math.random() * 22),
           alpha: 0,
           scale: 0.2,
           duration: 420,
@@ -224,29 +418,190 @@ export function createBattleScene(bridge) {
       }
     }
 
-    playHeroStrike({ damage, isCrit = false, spellColor = null, onDone }) {
+    spawnRing(target, color = 0x76d6ff, radius = 64, customPos = null) {
+      this.ensureHomes();
+      const pos = customPos || (target === 'enemy' ? this.enemyHome : this.heroHome);
+      const ring = this.add.circle(pos.x, pos.y, 12, color, 0).setDepth(34);
+      ring.setStrokeStyle(4, color, 0.95);
+      this.tweens.add({
+        targets: ring,
+        scale: radius / 12,
+        alpha: 0,
+        duration: 360,
+        ease: 'Cubic.easeOut',
+        onComplete: () => ring.destroy(),
+      });
+    }
+
+    spawnSlashArc(pos, color = 0xffffff, big = false) {
+      const g = this.add.graphics().setDepth(36);
+      g.lineStyle(big ? 7 : 5, color, 0.95);
+      g.beginPath();
+      g.arc(pos.x, pos.y, big ? 48 : 36, window.Phaser.Math.DegToRad(-125), window.Phaser.Math.DegToRad(35), false);
+      g.strokePath();
+      this.tweens.add({
+        targets: g,
+        alpha: 0,
+        scaleX: 1.15,
+        duration: 240,
+        onComplete: () => g.destroy(),
+      });
+    }
+
+    spawnLightningBolt(pos) {
+      const g = this.add.graphics().setDepth(38);
+      g.lineStyle(5, 0xffe46b, 1);
+      g.beginPath();
+      g.moveTo(pos.x + 12, 0);
+      g.lineTo(pos.x - 14, pos.y * 0.35);
+      g.lineTo(pos.x + 10, pos.y * 0.65);
+      g.lineTo(pos.x - 4, pos.y + 8);
+      g.strokePath();
+      g.lineStyle(2, 0xffffff, 1);
+      g.strokePath();
+      this.cameras.main.flash(180, 255, 245, 190);
+      this.tweens.add({ targets: g, alpha: 0, duration: 300, onComplete: () => g.destroy() });
+    }
+
+    spawnProjectile(fromPos, toPos, color, onHit) {
+      const orb = this.add.circle(fromPos.x - 20, fromPos.y - 10, 10, color, 0.95).setDepth(37);
+      const glow = this.add.circle(fromPos.x - 20, fromPos.y - 10, 18, color, 0.35).setDepth(36);
+      this.tweens.add({
+        targets: [orb, glow],
+        x: toPos.x,
+        y: toPos.y - 6,
+        duration: 240,
+        ease: 'Quad.easeIn',
+        onComplete: () => {
+          orb.destroy();
+          glow.destroy();
+          onHit?.();
+        },
+      });
+    }
+
+    playZoomPunch() {
+      if (!this.cameras?.main) return;
+      this.cameras.main.zoomTo(1.06, 100);
+      this.time.delayedCall(140, () => {
+        if (!this.isShutDown && this.cameras?.main) this.cameras.main.zoomTo(1.0, 180);
+      });
+    }
+
+    playHeroStrike({ damage, isCrit = false, spellId = null, spellColor = null, onDone }) {
       this.ensureHomes();
       const hx = this.heroHome.x;
+      const hy = this.heroHome.y;
+
+      const triggerImpact = () => {
+        bridge.audio.playSfx(spellColor ? 'spell' : isCrit ? 'crit' : 'slash');
+        if (spellId === 'storm') this.spawnLightningBolt(this.enemyHome);
+        else if (!spellColor) this.spawnSlashArc(this.enemyHome, isCrit ? 0xffe46b : 0xffffff, isCrit);
+        this.spawnRing('enemy', spellColor || (isCrit ? 0xffe46b : 0xffffff), isCrit ? 74 : 52);
+        this.spawnBurst('enemy', spellColor || (isCrit ? 0xffe46b : 0xffffff), isCrit ? 20 : 12);
+
+        this.enemySprite.setTintFill(0xffffff);
+        // Knockback recoil on enemy
+        this.tweens.add({
+          targets: this.enemySprite,
+          x: this.enemyHome.x - (isCrit ? 18 : 10),
+          duration: 85,
+          yoyo: true,
+        });
+        this.cameras.main.shake(isCrit ? 190 : 95, isCrit ? 0.011 : 0.0045);
+        if (isCrit) this.playZoomPunch();
+        this.spawnDamageNumber('enemy', isCrit ? `CRITIQUE ! -${damage}` : `-${damage}`, isCrit ? '#ffe46b' : '#ffffff', isCrit);
+
+        this.time.delayedCall(110, () => {
+          if (this.enemySprite?.active) this.enemySprite.setTint(this.enemySpec.tint);
+          this.tweens.add({
+            targets: this.heroSprite,
+            x: hx,
+            y: hy,
+            duration: 200,
+            ease: 'Quad.easeInOut',
+            onComplete: () => onDone?.(),
+          });
+        });
+      };
+
+      if (spellId === 'fire' || spellId === 'ice') {
+        this.tweens.add({
+          targets: this.heroSprite,
+          x: hx - 22,
+          duration: 140,
+          ease: 'Quad.easeOut',
+          onComplete: () => this.spawnProjectile(this.heroHome, this.enemyHome, spellColor, triggerImpact),
+        });
+      } else {
+        this.tweens.add({
+          targets: this.heroSprite,
+          x: spellColor ? hx - 24 : this.enemyHome.x + 62,
+          y: spellColor ? hy : this.enemyHome.y + 4,
+          duration: 185,
+          ease: 'Quad.easeOut',
+          onComplete: triggerImpact,
+        });
+      }
+    }
+
+    playHeroHeal({ amount, label = null, color = '#6bff9c', onDone }) {
+      this.ensureHomes();
+      bridge.audio.playSfx('heal');
+      this.spawnRing('hero', 0x6bff9c, 60);
+      this.spawnBurst('hero', 0x6bff9c, 16);
+      this.spawnDamageNumber('hero', label || `+${amount} PV`, color, false);
+      this.time.delayedCall(420, () => onDone?.());
+    }
+
+    playCompanionAction({ compId, quip, kind = 'attack', amount = 0, color = 0xffe46b, onDone }) {
+      this.ensureHomes();
+      const entry = this.companionSprites.find((c) => c.id === compId);
+      if (!entry?.sprite?.active) {
+        onDone?.();
+        return;
+      }
+
+      if (quip) this.spawnQuipBubble(entry.home, quip);
+
+      if (kind === 'heal') {
+        this.tweens.add({
+          targets: entry.sprite,
+          y: entry.home.y - 12,
+          duration: 130,
+          yoyo: true,
+          onComplete: () => {
+            bridge.audio.playSfx('heal');
+            this.spawnRing('hero', 0x6bff9c, 54);
+            this.spawnBurst('hero', 0x6bff9c, 12);
+            this.spawnDamageNumber('hero', `+${amount} PV`, '#6bff9c', false);
+            this.time.delayedCall(260, () => onDone?.());
+          },
+        });
+        return;
+      }
+
+      // Fast lunge toward enemy + quick strike!
       this.tweens.add({
-        targets: this.heroSprite,
-        x: spellColor ? hx - 22 : this.enemyHome.x + 54,
-        duration: 180,
+        targets: entry.sprite,
+        x: entry.home.x - 36,
+        y: entry.home.y - 6,
+        duration: 130,
         ease: 'Quad.easeOut',
         onComplete: () => {
-          bridge.audio.playSfx(spellColor ? 'spell' : isCrit ? 'crit' : 'slash');
-          this.spawnBurst('enemy', spellColor || (isCrit ? 0xffe46b : 0xffffff), isCrit ? 18 : 11);
-          this.enemySprite.setTintFill(0xffffff);
-          this.cameras.main.shake(isCrit ? 170 : 90, isCrit ? 0.01 : 0.004);
-          this.spawnDamageNumber('enemy', isCrit ? `CRITIQUE ! -${damage}` : `-${damage}`, isCrit ? '#ffe46b' : '#ffffff', isCrit);
+          bridge.audio.playSfx(kind === 'music' ? 'chime' : 'slash');
+          this.spawnBurst('enemy', color, 10);
+          if (this.enemySprite?.active) this.enemySprite.setTintFill(0xffffff);
+          if (amount > 0) this.spawnDamageNumber('enemy', `-${amount}`, '#c8ffdc', false);
+          if (kind === 'music') this.spawnDamageNumber('hero', '+3 PM', '#7bc4ff', false);
 
-          // Classic 75ms SNES hit-stop flash
-          this.time.delayedCall(95, () => {
-            this.enemySprite.setTint(this.enemySpec.tint);
+          this.time.delayedCall(85, () => {
+            if (this.enemySprite?.active) this.enemySprite.setTint(this.enemySpec.tint);
             this.tweens.add({
-              targets: this.heroSprite,
-              x: hx,
-              duration: 210,
-              ease: 'Quad.easeInOut',
+              targets: entry.sprite,
+              x: entry.home.x,
+              y: entry.home.y,
+              duration: 160,
               onComplete: () => onDone?.(),
             });
           });
@@ -254,30 +609,27 @@ export function createBattleScene(bridge) {
       });
     }
 
-    playHeroHeal({ amount, label = null, color = '#6bff9c', onDone }) {
-      bridge.audio.playSfx('heal');
-      this.spawnBurst('hero', 0x6bff9c, 14);
-      this.spawnDamageNumber('hero', label || `+${amount} PV`, color, false);
-      this.time.delayedCall(420, () => onDone?.());
-    }
-
     playEnemyAttack({ damage, parried = false, counterDamage = 0, onDone }) {
       this.ensureHomes();
       const ex = this.enemyHome.x;
+      const ey = this.enemyHome.y;
       this.tweens.add({
         targets: this.enemySprite,
-        x: this.heroHome.x - 54,
+        x: this.heroHome.x - 62,
+        y: this.heroHome.y - 4,
         duration: 200,
         ease: 'Quad.easeIn',
         onComplete: () => {
           if (parried) {
             bridge.audio.playSfx('parry');
-            this.spawnBurst('hero', 0x76d6ff, 14);
+            this.spawnRing('hero', 0x76d6ff, 68);
+            this.spawnBurst('hero', 0x76d6ff, 16);
             this.spawnDamageNumber('hero', 'BLOQUÉ ! 0', '#76d6ff', true);
             this.tweens.add({
               targets: this.enemySprite,
               x: ex,
-              duration: 220,
+              y: ey,
+              duration: 210,
               onComplete: () => {
                 if (counterDamage > 0) {
                   this.playHeroStrike({ damage: counterDamage, isCrit: true, onDone });
@@ -289,14 +641,16 @@ export function createBattleScene(bridge) {
           } else {
             bridge.audio.playSfx('hit');
             this.heroSprite.setTintFill(0xff6b7a);
-            this.cameras.main.shake(120, 0.007);
+            this.tweens.add({ targets: this.heroSprite, x: this.heroHome.x + 14, duration: 85, yoyo: true });
+            this.cameras.main.shake(130, 0.008);
             this.spawnDamageNumber('hero', `-${damage}`, '#ff7c8a', false);
             this.time.delayedCall(110, () => {
-              this.heroSprite.clearTint();
+              if (this.heroSprite?.active) this.heroSprite.clearTint();
               this.tweens.add({
                 targets: this.enemySprite,
                 x: ex,
-                duration: 220,
+                y: ey,
+                duration: 210,
                 onComplete: () => onDone?.(),
               });
             });
@@ -306,13 +660,15 @@ export function createBattleScene(bridge) {
     }
 
     playEnemyDefeat(onDone) {
+      this.ensureHomes();
       bridge.audio.playSfx('victory');
-      this.spawnBurst('enemy', 0xffe46b, 22);
+      this.spawnRing('enemy', 0xffe46b, 92);
+      this.spawnBurst('enemy', 0xffe46b, 26);
       this.tweens.add({
         targets: this.enemySprite,
         alpha: 0,
         scale: 0.2,
-        duration: 550,
+        duration: 520,
         onComplete: () => onDone?.(),
       });
     }
@@ -320,13 +676,14 @@ export function createBattleScene(bridge) {
 }
 
 export class CombatController {
-  constructor({ saveState, persist, audio, showToast, getPlayerStats, onBattleEnd }) {
+  constructor({ saveState, persist, audio, showToast, getPlayerStats, onBattleEnd, onRecordKill }) {
     this.saveState = saveState;
     this.persist = persist;
     this.audio = audio;
     this.showToast = showToast;
     this.getPlayerStats = getPlayerStats;
     this.onBattleEnd = onBattleEnd;
+    this.onRecordKill = onRecordKill;
 
     this.scene = null;
     this.active = false;
@@ -336,8 +693,12 @@ export class CombatController {
     this.combo = 0;
     this.turnCount = 0;
     this.pendingTelegraph = false;
+    this.enemyWeakened = false;
+    this.lastHeroWasBigPlay = false;
+    this.sybilleHintUsed = false;
     this.returnInfo = null;
     this.cleanWordsThisBattle = [];
+    this.masteredThisBattle = [];
     this.usedWordsThisBattle = new Set();
     this.recentBattleWords = [];
     this.lastBattleWord = '';
@@ -366,8 +727,12 @@ export class CombatController {
     this.combo = 0;
     this.turnCount = 0;
     this.pendingTelegraph = false;
+    this.enemyWeakened = false;
+    this.lastHeroWasBigPlay = false;
+    this.sybilleHintUsed = false;
     this.returnInfo = info;
     this.cleanWordsThisBattle = [];
+    this.masteredThisBattle = [];
     this.usedWordsThisBattle = new Set();
     this.usedIncantations = new Set();
     this.phaseTwoTriggered = false;
@@ -377,7 +742,13 @@ export class CombatController {
     document.getElementById('battle-ui').classList.remove('hidden');
 
     this.updateBattleHud();
-    this.showCommandDeck(`${this.enemySpec.name} arrive devant toi ! À toi de jouer.`);
+    const partyNames = this.getActiveParty().map((id) => COMPANIONS[id]?.name).filter(Boolean);
+    const partyTag = partyNames.length ? ` (${partyNames.join(' & ')} à tes côtés !)` : '';
+    this.showCommandDeck(`${this.enemySpec.name} arrive devant toi !${partyTag}`);
+  }
+
+  getActiveParty() {
+    return (this.saveState.party?.active || []).slice(0, 2);
   }
 
   getComboMultiplier() {
@@ -429,6 +800,14 @@ export class CombatController {
     return area;
   }
 
+  maybePickSybilleCrossout(options, correct) {
+    if (!this.getActiveParty().includes('sybille') || this.sybilleHintUsed) return null;
+    const wrong = options.filter((o) => o !== correct);
+    if (!wrong.length) return null;
+    this.sybilleHintUsed = true;
+    return wrong[Math.floor(Math.random() * wrong.length)];
+  }
+
   // ============================================================
   // 1. ⚔️ ATTACK (Vocab Strike — draws heavily from flagged vocab!)
   // ============================================================
@@ -444,9 +823,11 @@ export class CombatController {
 
     const startedAt = performance.now();
     const spokenPrompt = `Ça veut dire quoi « ${q.fr} » ?`;
+    const crossedOut = this.maybePickSybilleCrossout(q.options, q.correct);
+    const sybTag = crossedOut ? ' · 📖 Indice de Sybille !' : '';
 
     const area = this.showChallengeArea(
-      q.fromFlagged ? '⚔️ Attaque vocabulaire (📌 Mot à revoir !)' : '⚔️ Attaque vocabulaire'
+      (q.fromFlagged ? '⚔️ Attaque vocabulaire (📌 Mot à revoir !)' : '⚔️ Attaque vocabulaire') + sybTag
     );
 
     const promptRow = document.createElement('div');
@@ -459,7 +840,6 @@ export class CombatController {
     promptRow.appendChild(spk);
     area.appendChild(promptRow);
 
-    // Speak full French sentence so words like 'ranger' are NEVER pronounced in English!
     this.audio.speak(spokenPrompt, { voiceName: 'Aoede', rate: 1.0 });
 
     const grid = document.createElement('div');
@@ -467,7 +847,13 @@ export class CombatController {
     for (const opt of q.options) {
       const btn = document.createElement('button');
       btn.className = 'snes-btn';
-      btn.textContent = opt;
+      if (opt === crossedOut) {
+        btn.disabled = true;
+        btn.textContent = `❌ ${opt}`;
+        btn.style.textDecoration = 'line-through';
+      } else {
+        btn.textContent = opt;
+      }
       btn.addEventListener('click', () => {
         if (this.busy) return;
         this.busy = true;
@@ -480,6 +866,7 @@ export class CombatController {
           this.cleanWordsThisBattle.push(q.fr);
           const fastBonus = elapsed < 4500 ? 1.15 : 1.0;
           const isCrit = Math.random() < 0.15 + this.combo * 0.08;
+          this.lastHeroWasBigPlay = isCrit;
           const dmg = Math.max(
             6,
             Math.round((stats.atk + Math.floor(Math.random() * 4)) * this.getComboMultiplier() * fastBonus * (isCrit ? 1.45 : 1.0))
@@ -493,6 +880,7 @@ export class CombatController {
           });
         } else {
           this.combo = 0;
+          this.lastHeroWasBigPlay = false;
           flagWord(this.saveState, { surface: q.fr, lemma: q.fr, translation: q.correct });
           this.persist();
           this.audio.playSfx('miss');
@@ -508,7 +896,7 @@ export class CombatController {
   }
 
   // ============================================================
-  // 2. ✨ MAGIC (Incantation — Fill-in-the-Blank Phrase Construction)
+  // 2. ✨ MAGIC (Special Phrase Construction)
   // ============================================================
   openMagicMenu() {
     if (!this.active || this.busy) return;
@@ -601,26 +989,31 @@ export class CombatController {
         this.combo += 1;
         this.updateBattleHud();
         if (spell.id === 'heal') {
+          this.lastHeroWasBigPlay = false;
           const gain = Math.min(28 + this.combo * 3, this.saveState.player.maxHp - this.saveState.player.hp);
           this.saveState.player.hp += gain;
           this.persist();
           this.updateBattleHud();
-          this.scene.playHeroHeal({ amount: gain, onDone: () => this.enemyTurn() });
+          this.scene.playHeroHeal({ amount: gain, onDone: () => this.afterPlayerAction() });
         } else {
           const stats = this.getPlayerStats();
+          const isCrit = this.combo >= 2;
+          this.lastHeroWasBigPlay = isCrit;
           const dmg = Math.round((stats.atk + 5) * spell.power * this.getComboMultiplier());
           this.enemyHp = Math.max(0, this.enemyHp - dmg);
           this.persist();
           this.updateBattleHud();
           this.scene.playHeroStrike({
             damage: dmg,
-            isCrit: this.combo >= 2,
+            isCrit,
+            spellId: spell.id,
             spellColor: spell.color,
             onDone: () => this.afterPlayerAction(),
           });
         }
       } else {
         this.combo = 0;
+        this.lastHeroWasBigPlay = false;
         this.audio.playSfx('miss');
         this.persist();
         this.updateBattleHud();
@@ -650,7 +1043,6 @@ export class CombatController {
     this.audio.playSfx('blip');
 
     const excludeSet = new Set([...this.usedWordsThisBattle, ...this.recentBattleWords.slice(-5)]);
-    // Strongly prioritize 📌 tracked words (85%) for ear-training parry!
     const q = getBattleVocabQuestion(this.saveState, excludeSet, this.lastBattleWord, 0.85);
     this.usedWordsThisBattle.add(q.fr);
     this.lastBattleWord = q.fr;
@@ -658,10 +1050,13 @@ export class CombatController {
     if (this.recentBattleWords.length > 10) this.recentBattleWords = this.recentBattleWords.slice(-10);
 
     const spokenPrompt = `Ça veut dire quoi « ${q.fr} » ?`;
+    const crossedOut = this.maybePickSybilleCrossout(q.options, q.correct);
+    const sybTag = crossedOut ? ' · 📖 Indice de Sybille !' : '';
+
     const area = this.showChallengeArea(
-      q.fromFlagged
+      (q.fromFlagged
         ? '🛡️ Contre audio (📌 Mot à revoir · texte caché !)'
-        : '🛡️ Contre audio — Écoute et choisis le bon sens (texte caché !)'
+        : '🛡️ Contre audio — Écoute et choisis le bon sens (texte caché !)') + sybTag
     );
 
     const audioBar = document.createElement('div');
@@ -680,7 +1075,6 @@ export class CombatController {
     audioBar.appendChild(slowBtn);
     area.appendChild(audioBar);
 
-    // Speak French lesson word/idiom immediately (audio-only, text hidden!)
     this.audio.speak(spokenPrompt, { voiceName: 'Aoede', rate: 1.0 });
 
     const grid = document.createElement('div');
@@ -688,7 +1082,13 @@ export class CombatController {
     for (const opt of q.options) {
       const btn = document.createElement('button');
       btn.className = 'snes-btn';
-      btn.textContent = opt;
+      if (opt === crossedOut) {
+        btn.disabled = true;
+        btn.textContent = `❌ ${opt}`;
+        btn.style.textDecoration = 'line-through';
+      } else {
+        btn.textContent = opt;
+      }
       btn.addEventListener('click', () => {
         if (this.busy) return;
         this.busy = true;
@@ -697,9 +1097,10 @@ export class CombatController {
         this.pendingTelegraph = false;
 
         if (ok) {
-          this.combo += 2; // Big reward for audio-only listening recall!
-          // Credit organic mastery immediately (do not also push to cleanWordsThisBattle so it isn't double-counted at victory)
+          this.combo += 2;
+          this.lastHeroWasBigPlay = true;
           const mastered = recordCleanEncounters(this.saveState, [q.fr], new Set());
+          for (const m of mastered) this.masteredThisBattle.push(m.lemma);
           this.persist();
 
           const stats = this.getPlayerStats();
@@ -716,6 +1117,7 @@ export class CombatController {
           });
         } else {
           this.combo = 0;
+          this.lastHeroWasBigPlay = false;
           flagWord(this.saveState, { surface: q.fr, lemma: q.fr, translation: q.correct });
           const stats = this.getPlayerStats();
           const dmg = Math.max(3, Math.round(this.enemySpec.atk * 1.35) - stats.def);
@@ -745,9 +1147,9 @@ export class CombatController {
     const inv = this.saveState.inventory;
 
     const items = [
-      { key: 'potion',      label: '🧪 Boisson soin (+25 PV)',      qty: inv.potion || 0,      hp: 25, mp: 0 },
-      { key: 'hiPotion',    label: '🏺 Grande boisson soin (+55 PV)',       qty: inv.hiPotion || 0,    hp: 55, mp: 0 },
-      { key: 'ether',       label: '💧 Boisson énergie (+15 PM)',         qty: inv.ether || 0,       hp: 0,  mp: 15 },
+      { key: 'potion',      label: '🧪 Boisson soin (+25 PV)',        qty: inv.potion || 0,      hp: 25, mp: 0 },
+      { key: 'hiPotion',    label: '🏺 Grande boisson soin (+55 PV)', qty: inv.hiPotion || 0,    hp: 55, mp: 0 },
+      { key: 'ether',       label: '💧 Boisson énergie (+15 PM)',     qty: inv.ether || 0,       hp: 0,  mp: 15 },
     ];
 
     const list = document.createElement('div');
@@ -760,6 +1162,7 @@ export class CombatController {
       btn.addEventListener('click', () => {
         if (this.busy) return;
         this.busy = true;
+        this.lastHeroWasBigPlay = false;
         inv[it.key] -= 1;
         const p = this.saveState.player;
         if (it.hp) {
@@ -767,13 +1170,13 @@ export class CombatController {
           p.hp += g;
           this.persist();
           this.updateBattleHud();
-          this.scene.playHeroHeal({ amount: g, onDone: () => this.enemyTurn() });
+          this.scene.playHeroHeal({ amount: g, onDone: () => this.afterPlayerAction() });
         } else {
           const g = Math.min(it.mp, p.maxMp - p.mp);
           p.mp += g;
           this.persist();
           this.updateBattleHud();
-          this.scene.playHeroHeal({ amount: g, label: `+${g} PM`, color: '#7bc4ff', onDone: () => this.enemyTurn() });
+          this.scene.playHeroHeal({ amount: g, label: `+${g} PM`, color: '#7bc4ff', onDone: () => this.afterPlayerAction() });
         }
       });
       list.appendChild(btn);
@@ -787,13 +1190,109 @@ export class CombatController {
     area.appendChild(back);
   }
 
+  // ============================================================
+  // 5. 👥 AUTONOMOUS, SNAPPY COMPANION TURNS (Zero Babysitting!)
+  // ============================================================
+  runCompanionTurns(skipEnemyTurn = false) {
+    const party = this.getActiveParty();
+    if (!party.length || !this.active || this.enemyHp <= 0) {
+      if (this.enemyHp <= 0) this.handleVictory();
+      else if (skipEnemyTurn) this.prepareNextPlayerTurn();
+      else this.enemyTurn();
+      return;
+    }
+
+    const sid = this.battleSessionId;
+    const p = this.saveState.player;
+    const baseAtk = this.getPlayerStats().atk;
+    let idx = 0;
+
+    const runNext = () => {
+      if (sid !== this.battleSessionId || !this.active) return;
+      if (this.enemyHp <= 0) {
+        this.handleVictory();
+        return;
+      }
+      if (idx >= party.length) {
+        if (skipEnemyTurn) this.prepareNextPlayerTurn();
+        else this.enemyTurn();
+        return;
+      }
+
+      const compId = party[idx++];
+      const meta = COMPANIONS[compId];
+      if (!meta) { runNext(); return; }
+
+      const pickQuip = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+      if (compId === 'meme' && p.hp < p.maxHp * 0.85) {
+        const healAmt = Math.min(10 + Math.floor(p.level * 1.5), p.maxHp - p.hp);
+        p.hp += healAmt;
+        this.persist();
+        this.updateBattleHud();
+        this.scene.playCompanionAction({
+          compId,
+          quip: pickQuip(meta.quipsHeal),
+          kind: 'heal',
+          amount: healAmt,
+          color: 0x6bff9c,
+          onDone: runNext,
+        });
+        return;
+      }
+
+      let dmg = Math.max(4, Math.round(baseAtk * 0.55) + Math.floor(Math.random() * 4));
+      let kind = 'attack';
+      let color = 0xffe46b;
+
+      if (compId === 'meme') {
+        dmg = Math.max(4, Math.round(baseAtk * 0.45));
+        this.enemyWeakened = true;
+        color = 0xffd08a;
+      } else if (compId === 'pipo') {
+        dmg = Math.max(5, Math.round(baseAtk * 0.62) + Math.floor(Math.random() * 3));
+        color = 0xffa654;
+      } else if (compId === 'leo') {
+        dmg = Math.max(4, Math.round(baseAtk * 0.48));
+        kind = 'music';
+        color = 0x76d6ff;
+        p.mp = Math.min(p.maxMp, p.mp + 3);
+      } else if (compId === 'margot') {
+        const mul = this.lastHeroWasBigPlay ? 1.05 : 0.72;
+        dmg = Math.max(6, Math.round(baseAtk * mul));
+        color = 0x6bff9c;
+      } else if (compId === 'sybille') {
+        dmg = Math.max(5, Math.round(baseAtk * 0.60));
+        color = 0xc79eff;
+      } else if (compId === 'thibault') {
+        const lowHpBonus = this.enemyHp <= this.enemySpec.maxHp * 0.5 ? 1.1 : 0.68;
+        dmg = Math.max(6, Math.round(baseAtk * lowHpBonus));
+        color = 0x6ce5ff;
+      }
+
+      this.enemyHp = Math.max(0, this.enemyHp - dmg);
+      this.persist();
+      this.updateBattleHud();
+      this.scene.playCompanionAction({
+        compId,
+        quip: pickQuip(meta.quipsHit),
+        kind,
+        amount: dmg,
+        color,
+        onDone: runNext,
+      });
+    };
+
+    runNext();
+  }
+
   afterPlayerAction(skipEnemyTurn = false) {
     if (!this.active) return;
     if (this.enemyHp <= 0) {
       this.handleVictory();
       return;
     }
-    // Seigneur Malakor Phase 2 Transformation at 50% HP!
+    // Malakor Phase 2 Transformation at 50% HP!
     if (this.enemySpec.isFinalBoss && !this.phaseTwoTriggered && this.enemyHp <= this.enemySpec.maxHp * 0.5) {
       this.phaseTwoTriggered = true;
       this.scene.playPhaseTwoAura();
@@ -808,23 +1307,23 @@ export class CombatController {
       }, 900);
       return;
     }
-    if (skipEnemyTurn) {
-      this.prepareNextPlayerTurn();
-    } else {
-      this.enemyTurn();
-    }
+    // Let active party companions take their snappy autonomous turns before enemy moves!
+    this.runCompanionTurns(skipEnemyTurn);
   }
 
   enemyTurn() {
     if (!this.active) return;
     this.turnCount += 1;
 
-    // If enemy had charged a heavy attack and player didn't parry, it hits harder!
     const stats = this.getPlayerStats();
     const isHeavy = Boolean(this.pendingTelegraph);
     this.pendingTelegraph = false;
 
-    const raw = isHeavy ? Math.round(this.enemySpec.atk * 1.45) : this.enemySpec.atk + Math.floor(Math.random() * 3);
+    let raw = isHeavy ? Math.round(this.enemySpec.atk * 1.45) : this.enemySpec.atk + Math.floor(Math.random() * 3);
+    if (this.enemyWeakened) {
+      raw = Math.round(raw * 0.75);
+      this.enemyWeakened = false;
+    }
     const dmg = Math.max(2, raw - stats.def);
     this.saveState.player.hp = Math.max(0, this.saveState.player.hp - dmg);
     this.persist();
@@ -847,7 +1346,6 @@ export class CombatController {
   }
 
   prepareNextPlayerTurn() {
-    // Every 2nd turn (or 45% chance), enemy charges a heavy attack -> audio-only lesson parry chance!
     if (this.turnCount % 2 === 1 || Math.random() < 0.4) {
       this.pendingTelegraph = true;
       this.showCommandDeck("⚠️ L'ennemi prépare une grosse attaque ! Appuie sur 🛡️ Bloquer (vocab audio) pour contrer !");
@@ -860,15 +1358,40 @@ export class CombatController {
   handleVictory() {
     this.busy = true;
     const p = this.saveState.player;
-    p.gold += this.enemySpec.gold;
-    p.xp += this.enemySpec.xp;
+    const party = this.getActiveParty();
+    const foundRelics = (this.saveState.collectibles?.found || []).length;
+
+    // Léo (+15%) and 6/6 Master Explorer Charm (+20%) bonuses!
+    const rewardMul = (party.includes('leo') ? 1.15 : 1.0) * (foundRelics >= 6 ? 1.2 : 1.0);
+    const goldEarned = Math.round(this.enemySpec.gold * rewardMul);
+    const xpEarned = Math.round(this.enemySpec.xp * rewardMul);
+
+    p.gold += goldEarned;
+    p.xp += xpEarned;
     this.saveState.linguistics.xp = Math.min(1000, (this.saveState.linguistics.xp || 0) + (this.enemySpec.isBoss ? 30 : 15));
 
+    // Chance-based Item Drops (boosted by Pipo +20% and 2/6 Porte-bonheur charm +15%!)
+    const dropBonus = (party.includes('pipo') ? 0.20 : 0) + (foundRelics >= 2 ? 0.15 : 0);
+    const droppedItems = [];
+    for (const d of this.enemySpec.drops || []) {
+      if (Math.random() < Math.min(1, d.chance + dropBonus)) {
+        this.saveState.inventory[d.key] = (this.saveState.inventory[d.key] || 0) + 1;
+        droppedItems.push(d.name);
+        break; // Max 1 drop per enemy to keep loot rewarding & clean
+      }
+    }
+
     // Credit organic spaced repetition for clean vocab strikes!
-    const mastered = recordCleanEncounters(this.saveState, this.cleanWordsThisBattle, new Set());
+    const newlyMastered = recordCleanEncounters(this.saveState, this.cleanWordsThisBattle, new Set());
+    for (const m of newlyMastered) {
+      if (!this.masteredThisBattle.includes(m.lemma)) this.masteredThisBattle.push(m.lemma);
+    }
+
+    // Credit tracked NPC Missions right away so the victory card can announce mission updates!
+    const missionNotes = this.onRecordKill ? this.onRecordKill(this.enemySpec.id, this.enemySpec.storyBoss || null) : [];
 
     // RPG Level-up check
-    let leveledUp = false;
+    let levelsGained = 0;
     while (p.xp >= p.level * 45) {
       p.xp -= p.level * 45;
       p.level += 1;
@@ -876,19 +1399,49 @@ export class CombatController {
       p.maxMp += 3;
       p.hp = p.maxHp;
       p.mp = p.maxMp;
-      leveledUp = true;
+      levelsGained += 1;
     }
+    const nextLvlXp = p.level * 45;
+    const xpRemaining = Math.max(0, nextLvlXp - p.xp);
+    const xpPct = Math.min(100, Math.round((p.xp / nextLvlXp) * 100));
     this.persist();
 
     this.scene.playEnemyDefeat(() => {
       const area = this.showChallengeArea(`🏆 Victoire contre ${this.enemySpec.name} !`);
-      const summary = document.createElement('div');
-      summary.className = 'tile-sentence';
-      summary.innerHTML =
-        `🪙 +${this.enemySpec.gold} pièces · ⭐ +${this.enemySpec.xp} XP Combat` +
-        (leveledUp ? `<br><strong>🎉 NIVEAU ${p.level} ! (+6 PV max, +3 PM max, tout remis à fond)</strong>` : '') +
-        (mastered.length ? `<br>🌟 Maîtrisé : ${mastered.map((m) => m.lemma).join(', ')}` : '');
-      area.appendChild(summary);
+      const card = document.createElement('div');
+      card.className = 'btl-victory-card';
+
+      const bonusTags = [];
+      if (party.includes('leo')) bonusTags.push('🎸 Léo +15%');
+      if (foundRelics >= 6) bonusTags.push('👑 Explorateur +20%');
+      const bonusStr = bonusTags.length ? ` (${bonusTags.join(' · ')})` : '';
+
+      const lootPills = [
+        `<span class="loot-pill loot-pill-gold">🪙 +${goldEarned} pièces</span>`,
+        `<span class="loot-pill">⭐ +${xpEarned} XP Combat</span>`,
+        ...droppedItems.map((nm) => `<span class="loot-pill loot-pill-drop">🎁 Butin : ${nm}</span>`),
+        ...(levelsGained > 0 ? [`<span class="loot-pill loot-pill-lvl">🎉 NIVEAU ${p.level} ! (+${levelsGained * 6} PV · +${levelsGained * 3} PM · +${levelsGained * 2} ATQ)</span>`] : []),
+      ].join('');
+
+      const masteryHtml = this.masteredThisBattle.length
+        ? `<div class="item-desc" style="color:#a7f7c4;">🌟 Maîtrisé en français : <strong>${this.masteredThisBattle.join(', ')}</strong></div>`
+        : '';
+
+      const missionHtml = (missionNotes || []).length
+        ? `<div class="item-desc" style="color:#ffe48f;">📋 ${missionNotes.join(' · ')}</div>`
+        : '';
+
+      card.innerHTML = `
+        <div class="btl-xp-head">
+          <span>⭐ Niveau ${p.level}${bonusStr}</span>
+          <span>${p.xp} / ${nextLvlXp} XP (encore ${xpRemaining} XP avant Niv.${p.level + 1})</span>
+        </div>
+        <div class="xp-bar-track"><div class="xp-bar-fill" style="width:${xpPct}%"></div></div>
+        <div class="btl-loot-row">${lootPills}</div>
+        ${masteryHtml}
+        ${missionHtml}
+      `;
+      area.appendChild(card);
 
       const cont = document.createElement('button');
       cont.className = 'snes-btn snes-btn-primary';
