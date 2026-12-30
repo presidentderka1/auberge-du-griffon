@@ -92,11 +92,13 @@ export function createBattleScene(bridge) {
     }
 
     create() {
+      this.isShutDown = false;
       const { width, height } = this.scale;
       this.buildArena(width, height);
       this._onResize = (sz) => this.layoutSprites(sz.width, sz.height);
       this.scale.on('resize', this._onResize);
       this.events.once('shutdown', () => {
+        this.isShutDown = true;
         if (this._onResize) this.scale.off('resize', this._onResize);
       });
 
@@ -179,19 +181,28 @@ export function createBattleScene(bridge) {
     }
 
     layoutSprites(w, h) {
-      if (!this.sys?.isActive?.()) return;
-      const groundY = Math.min(h * 0.38, 250);
-      const ex = w * 0.27;
-      const hx = w * 0.73;
+      if (this.isShutDown) return;
+      const width = w || this.scale?.width || window.innerWidth || 360;
+      const height = h || this.scale?.height || window.innerHeight || 640;
+      const groundY = Math.min(height * 0.38, 250);
+      const ex = width * 0.27;
+      const hx = width * 0.73;
       this.enemyHome = { x: ex, y: groundY };
       this.heroHome = { x: hx, y: groundY };
-      if (this.enemySprite) this.enemySprite.setPosition(ex, groundY);
-      if (this.heroSprite) this.heroSprite.setPosition(hx, groundY);
-      if (this.enemyShadow) this.enemyShadow.setPosition(ex, groundY + 26);
-      if (this.heroShadow) this.heroShadow.setPosition(hx, groundY + 24);
+      if (this.enemySprite?.active) this.enemySprite.setPosition(ex, groundY);
+      if (this.heroSprite?.active) this.heroSprite.setPosition(hx, groundY);
+      if (this.enemyShadow?.active) this.enemyShadow.setPosition(ex, groundY + 26);
+      if (this.heroShadow?.active) this.heroShadow.setPosition(hx, groundY + 24);
+    }
+
+    ensureHomes() {
+      if (!this.heroHome || !this.enemyHome) {
+        this.layoutSprites(this.scale?.width, this.scale?.height);
+      }
     }
 
     spawnDamageNumber(target, text, color = '#ffffff', big = false) {
+      this.ensureHomes();
       const pos = target === 'enemy' ? this.enemyHome : this.heroHome;
       const label = this.add.text(pos.x, pos.y - 28, text, {
         fontFamily: 'Trebuchet MS, sans-serif',
@@ -212,6 +223,7 @@ export function createBattleScene(bridge) {
     }
 
     spawnBurst(target, color = 0xffe46b, count = 12) {
+      this.ensureHomes();
       const pos = target === 'enemy' ? this.enemyHome : this.heroHome;
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count;
@@ -229,6 +241,7 @@ export function createBattleScene(bridge) {
     }
 
     playHeroStrike({ damage, isCrit = false, spellColor = null, onDone }) {
+      this.ensureHomes();
       const hx = this.heroHome.x;
       this.tweens.add({
         targets: this.heroSprite,
@@ -265,6 +278,7 @@ export function createBattleScene(bridge) {
     }
 
     playEnemyAttack({ damage, parried = false, counterDamage = 0, onDone }) {
+      this.ensureHomes();
       const ex = this.enemyHome.x;
       this.tweens.add({
         targets: this.enemySprite,
