@@ -10,16 +10,16 @@
   <title>L'Auberge du Griffon : La Promesse Silencieuse</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg" />
-  <link rel="stylesheet" href="./styles.css?v=15" />
+  <link rel="stylesheet" href="./styles.css?v=16" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=15",
-      "./src/audio.js": "./src/audio.js?v=15",
-      "./src/vocab.js": "./src/vocab.js?v=15",
-      "./src/dialogue.js": "./src/dialogue.js?v=15",
-      "./src/combat.js": "./src/combat.js?v=15",
-      "./src/world.js": "./src/world.js?v=15"
+      "./src/api.js": "./src/api.js?v=16",
+      "./src/audio.js": "./src/audio.js?v=16",
+      "./src/vocab.js": "./src/vocab.js?v=16",
+      "./src/dialogue.js": "./src/dialogue.js?v=16",
+      "./src/combat.js": "./src/combat.js?v=16",
+      "./src/world.js": "./src/world.js?v=16"
     }
   }
   </script>
@@ -452,16 +452,16 @@
 
   <script type="module">
     const statusEl = document.getElementById('boot-status');
-    import('./src/main.js?v=15')
+    import('./src/main.js?v=16')
       .then(() => {
         window.__GRIFFON_BOOTED__ = true;
         if (statusEl) {
-          statusEl.textContent = "✅ Phase 6.2 (Journal d'erreurs + Nuances sociales ♥) prête ! Choisis un profil ci-dessus.";
+          statusEl.textContent = "✅ Phase 6.2.1 (Journal d'erreurs + Nuances sociales ♥) prête ! Choisis un profil ci-dessus.";
           statusEl.style.color = '#7bff9e';
         }
       })
       .catch(async (err) => {
-        const checks = ['./src/main.js?v=15', './src/api.js?v=15', './src/audio.js?v=15', './src/vocab.js?v=15', './src/dialogue.js?v=15', './src/combat.js?v=15', './src/world.js?v=15'];
+        const checks = ['./src/main.js?v=16', './src/api.js?v=16', './src/audio.js?v=16', './src/vocab.js?v=16', './src/dialogue.js?v=16', './src/combat.js?v=16', './src/world.js?v=16'];
         const missing = [];
         for (const url of checks) {
           try {
